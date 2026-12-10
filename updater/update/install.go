@@ -1,0 +1,107 @@
+package update
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+)
+
+// Download fetches the installer the manifest names into dir and returns its path. The file is
+// kept only if its size and SHA-256 match the signed manifest; otherwise it is deleted.
+func Download(ctx context.Context, m Manifest, dir string) (path string, err error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, m.URL, nil)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("User-Agent", "Tranduil-Update")
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("%s: HTTP %d", m.URL, resp.StatusCode)
+	}
+
+	dest := filepath.Join(dir, "Tranduil_"+m.Version+"_installer_x64.exe")
+	f, err := os.Create(dest)
+	if err != nil {
+		return "", err
+	}
+	defer func() {
+		f.Close()
+		if err != nil {
+			os.Remove(dest) // not path: the failing return has already set it to ""
+		}
+	}()
+	h := sha256.New()
+	n, err := io.Copy(io.MultiWriter(f, h), io.LimitReader(resp.Body, m.Size+1))
+	if err != nil {
+		return "", err
+	}
+	if n != m.Size {
+		return "", fmt.Errorf("%w: got %d bytes, feed says %d", ErrHash, n, m.Size)
+	}
+	if hex.EncodeToString(h.Sum(nil)) != strings.ToLower(m.SHA256) {
+		return "", ErrHash
+	}
+	if err = f.Close(); err != nil {
+		return "", err
+	}
+	return dest, nil
+}
+
+// VerifyAuthenticode checks the file's code signature and that the signing certificate is one of
+// the pinned thumbprints. allowUntrustedRoot is for test-signed builds only: it accepts a signature
+// whose root Windows doesn't trust, still only from a pinned certificate.
+func VerifyAuthenticode(path string, thumbprints []string, allowUntrustedRoot bool) error {
+	ps := "$s = Get-AuthenticodeSignature -LiteralPath $env:TRANDUIL_SIGFILE; " +
+		"@{status = [string]$s.Status; thumb = $s.SignerCertificate.Thumbprint} | ConvertTo-Json -Compress"
+	cmd := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", ps)
+	cmd.Env = append(os.Environ(), "TRANDUIL_SIGFILE="+path)
+	out, err := cmd.Output()
+	if err != nil {
+		return fmt.Errorf("%w: can't read signature: %v", ErrSigner, err)
+	}
+	var sig struct {
+		Status string `json:"status"`
+		Thumb  string `json:"thumb"`
+	}
+	if err := json.Unmarshal(out, &sig); err != nil {
+		return fmt.Errorf("%w: %v", ErrSigner, err)
+	}
+	pinned := false
+	for _, t := range thumbprints {
+		if t != "" && strings.EqualFold(t, sig.Thumb) {
+			pinned = true
+		}
+	}
+	switch {
+	case !pinned:
+		return fmt.Errorf("%w (status %s, thumbprint %q)", ErrSigner, sig.Status, sig.Thumb)
+	case sig.Status == "Valid":
+		return nil
+	case allowUntrustedRoot && sig.Status == "UnknownError":
+		return nil
+	default:
+		return fmt.Errorf("%w (status %s)", ErrSigner, sig.Status)
+	}
+}
+
+// Stage runs the installer without launching the browser. If Tranduil is open, Chromium's
+// installer leaves the new version beside the old one and swaps it in at the next launch.
+func Stage(ctx context.Context, installer string) error {
+	cmd := exec.CommandContext(ctx, installer, "--do-not-launch-chrome")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("installer failed: %v: %s", err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
