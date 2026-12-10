@@ -135,3 +135,16 @@ def test_refuses_to_drop_essential_patch(upstream, ours, tmp_path):
 
 def test_only_crlset_is_droppable():
     assert prepare_tree.DROPPABLE == {"crlset.patch"}
+
+
+def test_does_not_copy_git_metadata(upstream, ours, tmp_path):
+    # git's pack files are read-only, so copying .git over an earlier copy fails on Windows
+    # (and the build never needs it).
+    (upstream / ".git" / "objects").mkdir(parents=True)
+    pack = upstream / ".git" / "objects" / "pack.idx"
+    pack.write_text("x")
+    pack.chmod(0o444)
+    work = tmp_path / "work"
+    prepare_tree.prepare(upstream, ours, work)
+    prepare_tree.prepare(upstream, ours, work)  # a second run must not trip over read-only files
+    assert not (work / "ucw" / ".git").exists()
