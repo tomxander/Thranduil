@@ -126,6 +126,8 @@ class Probe:
         path = shutil.which(exe)
         if exe == "7z" and not path:
             return Path(r"C:\Program Files\7-Zip\7z.exe").exists()
+        if exe == "go" and not path:
+            return Path(r"E:\tw\tools\go\bin\go.exe").exists()  # upstream's hash-checked Go, used by tbuild.py
         if exe == "python3" and path and "WindowsApps" in path:
             return False  # the Microsoft Store alias, which upstream says to disable
         return path is not None
