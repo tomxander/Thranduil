@@ -14,7 +14,7 @@ from pathlib import Path
 MIN_FREE_GB = 110
 BUILD_DRIVE = "E"
 MIN_FREE_GB_C = 15
-SDK_VERSION = "10.0.26100.0"
+SDK_VERSION = "10.0.28000.0"  # Chromium 158: build/vs_toolchain.py SDK_VERSION
 PINNED_MODULES = {"httplib2": "0.22.0", "clang": "21.1.7"}
 VS_COMPONENTS = (
     "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
