@@ -102,3 +102,10 @@ def test_needs_sdk_28000_for_chromium_158():
     # Chromium 158's build/vs_toolchain.py: SDK_VERSION = '10.0.28000.0'. 26100 alone fails at gn gen.
     assert check_env.SDK_VERSION == "10.0.28000.0"
     assert not by_name(check_env.run_checks(FakeProbe(sdks=["10.0.26100.0"])))["windows_sdk"].ok
+
+
+def test_c_needs_8_gb_once_toolchain_installed():
+    # Visual Studio and the SDK are installed; the build's temp files go to E:\tw\tmp.
+    assert check_env.MIN_FREE_GB_C == 8
+    assert by_name(check_env.run_checks(FakeProbe(free_gb={"E": 150, "C": 12})))["disk_c"].ok
+    assert not by_name(check_env.run_checks(FakeProbe(free_gb={"E": 150, "C": 5})))["disk_c"].ok

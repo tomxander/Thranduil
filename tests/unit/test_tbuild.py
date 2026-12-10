@@ -113,3 +113,9 @@ def test_preflight_rejects_placeholder_public_key(tmp_path):
 def test_pub_key_is_binary_in_git():
     attrs = (Path(__file__).resolve().parents[2] / ".gitattributes").read_text()
     assert "updater/cmd/tranduil_update/update_pub.key binary" in attrs.splitlines()
+
+
+def test_build_temp_files_go_to_the_work_drive(tmp_path):
+    env = tbuild.build_env({"PATH": "x", "TEMP": r"C:\Users\u\AppData\Local\Temp"}, work=tmp_path)
+    assert env["TEMP"] == env["TMP"] == str(tmp_path / "tmp")
+    assert (tmp_path / "tmp").is_dir() and env["PATH"] == "x"
