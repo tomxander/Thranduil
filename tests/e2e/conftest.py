@@ -76,3 +76,13 @@ def installed_tranduil(tranduil_installer):
     run_installer(tranduil_installer)
     yield TRANDUIL_APP / "chrome.exe"
     uninstall(TRANDUIL_APP)
+
+
+@pytest.fixture(scope="module")
+def installed_tranduil_module():
+    installer = installer_from_env("TRANDUIL_INSTALLER")
+    if (TRANDUIL_APP / "chrome.exe").exists():
+        pytest.skip("Tranduil is already installed for this user; uninstall it before running e2e tests")
+    run_installer(installer)
+    yield TRANDUIL_APP / "chrome.exe"
+    uninstall(TRANDUIL_APP)
