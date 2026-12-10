@@ -43,6 +43,7 @@ def signed_installer(tmp_path, certs):
 
 def make(tmp_path, installer, keypair, certs, **kw):
     out = tmp_path / "release"
+    kw.setdefault("pub_key", keypair[1])
     make_release.make(installer, VERSION, BASE, out, keypair[0],
                       expect_thumbprint=signer.test_thumbprint(certs), **kw)
     return out
@@ -89,17 +90,33 @@ def test_refuses_unsigned_installer(tmp_path, keypair, certs):
         make(tmp_path, exe, keypair, certs)
 
 
-def test_copies_licences(tmp_path, signed_installer, keypair, certs):
+def test_copies_licences_under_distinct_names(tmp_path, signed_installer, keypair, certs):
+    # Review I6: several projects ship a file called LICENSE; none may overwrite another.
     credits = tmp_path / "about_credits.html"
     credits.write_text("<html>credits</html>")
-    lic = tmp_path / "LICENSE"
-    lic.write_text("BSD")
-    out = make(tmp_path, signed_installer, keypair, certs, licences=[credits, lic])
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    (tmp_path / "a" / "LICENSE").write_text("BSD ungoogled")
+    (tmp_path / "b" / "LICENSE").write_text("MIT Tranduil")
+    out = make(tmp_path, signed_installer, keypair, certs, licences={
+        "about_credits.html": credits,
+        "LICENSE.ungoogled-chromium.txt": tmp_path / "a" / "LICENSE",
+        "LICENSE.Tranduil.txt": tmp_path / "b" / "LICENSE",
+    })
+    assert (out / "LICENSES" / "LICENSE.ungoogled-chromium.txt").read_text() == "BSD ungoogled"
+    assert (out / "LICENSES" / "LICENSE.Tranduil.txt").read_text() == "MIT Tranduil"
     assert (out / "LICENSES" / "about_credits.html").read_text() == "<html>credits</html>"
-    assert (out / "LICENSES" / "LICENSE").read_text() == "BSD"
+
+
+def test_refuses_key_the_updater_does_not_embed(tmp_path, signed_installer, keypair, certs):
+    # Review I5: the feed must verify against the public key the updater was built with.
+    import keys
+    keys.new_keypair(tmp_path / "other_priv.key", tmp_path / "other_pub.key")
+    with pytest.raises(ValueError, match="embedded"):
+        make(tmp_path, signed_installer, keypair, certs, pub_key=tmp_path / "other_pub.key")
 
 
 def test_refuses_bad_version(tmp_path, signed_installer, keypair, certs):
     with pytest.raises(ValueError):
         make_release.make(signed_installer, "159.0.8154", BASE, tmp_path / "r", keypair[0],
-                          expect_thumbprint=signer.test_thumbprint(certs))
+                          expect_thumbprint=signer.test_thumbprint(certs), pub_key=keypair[1])

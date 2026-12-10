@@ -1,0 +1,2 @@
+# Raw 32-byte key: never let line-ending conversion touch it.
+updater/cmd/tranduil_update/update_pub.key binary

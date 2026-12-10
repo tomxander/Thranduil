@@ -67,7 +67,8 @@ def test_empty_series_leaves_upstream_series(upstream, ours, tmp_path):
     assert (out / "patches" / "series").read_text() == "a.patch\nb.patch\n"
 
 
-def test_drop_removes_patch_from_series(upstream, ours, tmp_path):
+def test_drop_removes_patch_from_series(upstream, ours, tmp_path, monkeypatch):
+    monkeypatch.setattr(prepare_tree, "DROPPABLE", {"x.patch"})
     (ours / "tranduil" / "y.patch").write_text("y")
     (ours / "series").write_text("x.patch\ny.patch\n")
     out = prepare_tree.prepare(upstream, ours, tmp_path / "work", drop=["x.patch"])
@@ -102,6 +103,7 @@ def test_domsub_exclusion_errors_if_upstream_stops_listing_it(upstream, ours, tm
 
 
 def test_dropping_crlset_keeps_domsub(upstream, ours, tmp_path):
+    assert "crlset.patch" in prepare_tree.DROPPABLE
     (ours / "tranduil" / "crlset.patch").write_text("c")
     (ours / "series").write_text("x.patch\ncrlset.patch\n")
     out = prepare_tree.prepare(upstream, ours, tmp_path / "work", drop=["crlset.patch"])
@@ -120,3 +122,16 @@ def test_rev_adds_version_patch_last(upstream, ours, tmp_path):
 def test_no_rev_no_version_patch(upstream, ours, tmp_path):
     out = prepare_tree.prepare(upstream, ours, tmp_path / "work")
     assert "version.patch" not in (out / "patches" / "series").read_text()
+
+
+def test_refuses_to_drop_essential_patch(upstream, ours, tmp_path):
+    # Review I4: without update-launch.patch installed copies never update; without branding.patch
+    # the build installs over the user's Chromium.
+    (ours / "tranduil" / "update-launch.patch").write_text("u")
+    (ours / "series").write_text("x.patch\nupdate-launch.patch\n")
+    with pytest.raises(ValueError, match="can't be dropped"):
+        prepare_tree.prepare(upstream, ours, tmp_path / "work", drop=["update-launch.patch"])
+
+
+def test_only_crlset_is_droppable():
+    assert prepare_tree.DROPPABLE == {"crlset.patch"}

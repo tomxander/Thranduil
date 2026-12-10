@@ -14,14 +14,20 @@ import json
 import shutil
 from pathlib import Path
 
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
 import keys
 import signer
 import version as versions
 
 
 def make(installer: Path, version: str, base_url: str, out: Path, priv_key: Path,
-         expect_thumbprint: str | None = None, licences: list[Path] | None = None,
-         expect_subject: str | None = None) -> Path:
+         expect_thumbprint: str | None = None, licences: dict[str, Path] | None = None,
+         expect_subject: str | None = None, pub_key: Path = keys.PUB) -> Path:
+    """licences maps the name each file gets in LICENSES/ to its source, so that several projects'
+    files called LICENSE don't overwrite each other. pub_key is the key the updater embeds; the
+    feed's signature must verify against it."""
     versions.as_tuple(version)  # raises on a malformed version
     if not signer.verify(installer, expect_thumbprint=expect_thumbprint, expect_subject=expect_subject):
         raise ValueError(f"{installer} is not signed (or not by the expected certificate)")
@@ -35,12 +41,17 @@ def make(installer: Path, version: str, base_url: str, out: Path, priv_key: Path
                 "sha256": hashlib.sha256(data).hexdigest(), "size": len(data)}
     body = json.dumps(manifest, separators=(",", ":")).encode()
     (out / "stable.json").write_bytes(body)
-    (out / "stable.json.sig").write_bytes(keys.load_private(priv_key).sign(body))
+    sig = keys.load_private(priv_key).sign(body)
+    try:
+        Ed25519PublicKey.from_public_bytes(pub_key.read_bytes()).verify(sig, body)
+    except (ValueError, InvalidSignature) as exc:
+        raise ValueError(f"the signing key doesn't match the key embedded in the updater ({pub_key})") from exc
+    (out / "stable.json.sig").write_bytes(sig)
 
     if licences:
         (out / "LICENSES").mkdir(exist_ok=True)
-        for lic in licences:
-            shutil.copyfile(lic, out / "LICENSES" / lic.name)
+        for dest_name, src in licences.items():
+            shutil.copyfile(src, out / "LICENSES" / dest_name)
 
     sums = [f"{hashlib.sha256((out / n).read_bytes()).hexdigest()}  {n}"
             for n in (name, "stable.json", "stable.json.sig")]

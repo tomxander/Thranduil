@@ -21,6 +21,12 @@ ROOT = Path(__file__).resolve().parents[1]
 # CRLSet component is registered (crlset.patch), so certificate revocation is all it fetches.
 DOMSUB_EXCLUDE = "components/component_updater/component_updater_url_constants.cc"
 
+# Patches a security release may ship without. Dropping crlset.patch only loses revocation updates
+# (upstream keeps the component updater blocked). The others are essential: without branding.patch
+# the build installs over the user's Chromium, without update-launch.patch installed copies never
+# update, and without coexist.patch it takes over Chromium's registry keys.
+DROPPABLE = {"crlset.patch"}
+
 
 def _series(path: Path) -> list[str]:
     if not path.exists():
@@ -49,6 +55,9 @@ def prepare(upstream: Path, ours: Path, work: Path, drop: list[str] | None = Non
     unknown = [d for d in drop if d not in our_series]
     if unknown:
         raise ValueError(f"can't drop {', '.join(unknown)}: not in {ours / 'series'}")
+    essential = [d for d in drop if d not in DROPPABLE]
+    if essential:
+        raise ValueError(f"{', '.join(essential)} can't be dropped: fix it instead (droppable: {sorted(DROPPABLE)})")
     kept = [p for p in our_series if p not in drop]
     for name in kept:
         if not (ours / "tranduil" / name).exists():

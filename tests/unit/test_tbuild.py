@@ -14,7 +14,7 @@ def args(*extra):
 
 def test_stage_order():
     assert tbuild.plan_stages(args()) == [
-        "preflight", "check_env", "fetch_upstream", "prepare_tree", "upstream_build",
+        "preflight", "check_env", "fetch_upstream", "prepare_tree", "clean_source", "upstream_build",
         "build_updater", "sign_binaries", "repack_installer", "sign_installer", "make_release",
     ]
 
@@ -73,3 +73,43 @@ def test_inner_binaries_cover_installed_exes_and_dlls():
     names = {p.name for p in tbuild.inner_binaries(Path("out"))}
     assert {"chrome.exe", "chrome.dll", "chrome_elf.dll", "chrome_proxy.exe", "setup.exe",
             "elevation_service.exe", "notification_helper.exe", "tranduil_update.exe"} <= names
+
+
+def test_clean_source_keeps_download_cache(tmp_path):
+    # Review I3: upstream build.py can't build into an existing source tree.
+    ucw = tmp_path / "ucw"
+    (ucw / "build" / "src" / "out" / "Default").mkdir(parents=True)
+    (ucw / "build" / "download_cache").mkdir(parents=True)
+    (ucw / "build" / "download_cache" / "chromium.tar.xz").write_text("big")
+    tbuild.clean_source(ucw)
+    assert not (ucw / "build" / "src").exists()
+    assert (ucw / "build" / "download_cache" / "chromium.tar.xz").read_text() == "big"
+
+
+def test_clean_source_without_tree_is_fine(tmp_path):
+    tbuild.clean_source(tmp_path / "ucw")
+
+
+def test_preflight_rejects_mismatched_update_key(tmp_path):
+    # Review I5: an updater built with the wrong public key rejects every future update.
+    import keys
+    priv, pub = tmp_path / "priv.key", tmp_path / "pub.key"
+    keys.new_keypair(priv, pub)
+    tbuild.check_update_key(priv, pub)  # matching pair: fine
+    keys.new_keypair(tmp_path / "other_priv.key", tmp_path / "other_pub.key")
+    with pytest.raises(RuntimeError, match="doesn't match"):
+        tbuild.check_update_key(priv, tmp_path / "other_pub.key")
+
+
+def test_preflight_rejects_placeholder_public_key(tmp_path):
+    import keys
+    priv, pub = tmp_path / "priv.key", tmp_path / "pub.key"
+    keys.new_keypair(priv, pub)
+    pub.write_bytes(b"PLACEHOLDER: run python scripts/keys.py new\n")
+    with pytest.raises(RuntimeError, match="doesn't match"):
+        tbuild.check_update_key(priv, pub)
+
+
+def test_pub_key_is_binary_in_git():
+    attrs = (Path(__file__).resolve().parents[2] / ".gitattributes").read_text()
+    assert "updater/cmd/tranduil_update/update_pub.key binary" in attrs.splitlines()

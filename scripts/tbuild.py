@@ -51,10 +51,10 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
 
 def plan_stages(args: argparse.Namespace) -> list[str]:
-    stages = ["preflight", "check_env", "fetch_upstream", "prepare_tree", "upstream_build",
+    stages = ["preflight", "check_env", "fetch_upstream", "prepare_tree", "clean_source", "upstream_build",
               "build_updater", "sign_binaries", "repack_installer", "sign_installer", "make_release"]
     if args.no_chromium_build:
-        stages = [s for s in stages if s not in ("fetch_upstream", "prepare_tree", "upstream_build")]
+        stages = [s for s in stages if s not in ("fetch_upstream", "prepare_tree", "clean_source", "upstream_build")]
     return stages
 
 
@@ -87,6 +87,25 @@ def _run(cmd: list[str], cwd: Path | None = None, env: dict | None = None) -> No
     subprocess.run(list(map(str, cmd)), cwd=cwd, check=True, env=env)
 
 
+def clean_source(ucw: Path) -> None:
+    """Upstream build.py can't build into an existing source tree (it re-unpacks and then fails
+    creating out/Default), so each build starts from a clean build/src. The download cache stays."""
+    src = ucw / "build" / "src"
+    if src.exists():
+        print(f"  removing {src} (the download cache is kept)", flush=True)
+        shutil.rmtree(src)
+
+
+def check_update_key(priv: Path, pub: Path) -> None:
+    """The updater embeds pub; every feed is signed with priv. A mismatch ships an updater that
+    rejects every future update."""
+    import keys
+    from cryptography.hazmat.primitives import serialization as s
+    derived = keys.load_private(priv).public_key().public_bytes(s.Encoding.Raw, s.PublicFormat.Raw)
+    if pub.read_bytes() != derived:
+        raise RuntimeError(f"{pub} doesn't match the private key in {priv}")
+
+
 # --- stages -----------------------------------------------------------------------------
 
 def preflight(args) -> None:
@@ -99,6 +118,7 @@ def preflight(args) -> None:
         signer.make_test_cert(signer.KEYS_DIR)
     if not (signer.KEYS_DIR / "update_priv.key").exists():
         raise RuntimeError("no update-signing key: run python scripts/keys.py new (once, then back it up)")
+    check_update_key(signer.KEYS_DIR / "update_priv.key", ROOT / "updater" / "cmd" / "tranduil_update" / "update_pub.key")
     if not os.environ.get("VCINSTALLDIR"):
         raise RuntimeError("run from an x64 Developer Command Prompt for VS 2022")
 
@@ -115,6 +135,10 @@ def stage_fetch_upstream(args) -> None:
 
 def stage_prepare_tree(args) -> None:
     prepare_tree.prepare(ROOT / "upstream" / "ucw", ROOT / "patches", WORK, drop=args.drop, rev=args.rev)
+
+
+def stage_clean_source(args) -> None:
+    clean_source(UCW)
 
 
 def stage_upstream_build(args) -> None:
@@ -149,8 +173,13 @@ def stage_sign_installer(args) -> None:
 def stage_make_release(args) -> None:
     v = tranduil_version(args)
     credits = OUT / "gen" / "components" / "resources" / "about_credits.html"
-    licences = [credits, UCW / "ungoogled-chromium" / "LICENSE", ROOT / "LICENSE"]
-    missing = [str(p) for p in licences if not p.exists()]
+    licences = {
+        "about_credits.html": credits,  # Chromium and every third-party component it ships
+        "LICENSE.ungoogled-chromium.txt": UCW / "ungoogled-chromium" / "LICENSE",
+        "LICENSE.ungoogled-chromium-windows.txt": UCW / "LICENSE",
+        "LICENSE.Tranduil.txt": ROOT / "LICENSE",
+    }
+    missing = [str(p) for p in licences.values() if not p.exists()]
     if missing:
         raise RuntimeError(f"licence files missing: {missing}")
     dest = WORK / "release" / v
@@ -167,7 +196,7 @@ def stage_make_release(args) -> None:
 
 STAGES = {
     "preflight": preflight, "check_env": stage_check_env, "fetch_upstream": stage_fetch_upstream,
-    "prepare_tree": stage_prepare_tree, "upstream_build": stage_upstream_build,
+    "prepare_tree": stage_prepare_tree, "clean_source": stage_clean_source, "upstream_build": stage_upstream_build,
     "build_updater": stage_build_updater, "sign_binaries": stage_sign_binaries,
     "repack_installer": stage_repack_installer, "sign_installer": stage_sign_installer,
     "make_release": stage_make_release,
