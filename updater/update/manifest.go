@@ -29,7 +29,12 @@ type Manifest struct {
 
 const maxFeedBytes = 64 << 10
 
-var client = &http.Client{Timeout: 30 * time.Second}
+var (
+	feedTimeout  = 30 * time.Second // whole request, for the small feed files
+	downloadIdle = 60 * time.Second // a download fails only after this long with no bytes
+)
+
+func feedClient() *http.Client { return &http.Client{Timeout: feedTimeout} }
 
 func get(ctx context.Context, url string, limit int64) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
@@ -37,7 +42,7 @@ func get(ctx context.Context, url string, limit int64) ([]byte, error) {
 		return nil, err
 	}
 	req.Header.Set("User-Agent", "Tranduil-Update")
-	resp, err := client.Do(req)
+	resp, err := feedClient().Do(req)
 	if err != nil {
 		return nil, err
 	}

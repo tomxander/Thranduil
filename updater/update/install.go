@@ -12,16 +12,28 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // Download fetches the installer the manifest names into dir and returns its path. The file is
 // kept only if its size and SHA-256 match the signed manifest; otherwise it is deleted.
 func Download(ctx context.Context, m Manifest, dir string) (path string, err error) {
+	// No overall deadline: an installer on a slow line can take many minutes. Only a stall ends
+	// it: each read pushes the idle timer back, and the timer cancels the request when it fires.
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	idle := time.AfterFunc(downloadIdle, cancel)
+	defer idle.Stop()
+
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, m.URL, nil)
 	if err != nil {
 		return "", err
 	}
 	req.Header.Set("User-Agent", "Tranduil-Update")
+	client := &http.Client{Transport: &http.Transport{
+		Proxy:                 http.ProxyFromEnvironment,
+		ResponseHeaderTimeout: feedTimeout,
+	}}
 	resp, err := client.Do(req)
 	if err != nil {
 		return "", err
@@ -43,7 +55,8 @@ func Download(ctx context.Context, m Manifest, dir string) (path string, err err
 		}
 	}()
 	h := sha256.New()
-	n, err := io.Copy(io.MultiWriter(f, h), io.LimitReader(resp.Body, m.Size+1))
+	body := idleReader{r: resp.Body, timer: idle}
+	n, err := io.Copy(io.MultiWriter(f, h), io.LimitReader(body, m.Size+1))
 	if err != nil {
 		return "", err
 	}
@@ -104,4 +117,18 @@ func Stage(ctx context.Context, installer string) error {
 		return fmt.Errorf("installer failed: %v: %s", err, strings.TrimSpace(string(out)))
 	}
 	return nil
+}
+
+// idleReader pushes the stall timer back on every read that returns data.
+type idleReader struct {
+	r     io.Reader
+	timer *time.Timer
+}
+
+func (r idleReader) Read(p []byte) (int, error) {
+	n, err := r.r.Read(p)
+	if n > 0 {
+		r.timer.Reset(downloadIdle)
+	}
+	return n, err
 }

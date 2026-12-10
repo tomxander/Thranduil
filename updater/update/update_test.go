@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -240,4 +241,60 @@ func TestStagePassesDoNotLaunch(t *testing.T) {
 	if !strings.Contains(string(got), "--do-not-launch-chrome") {
 		t.Fatalf("installer args: %q", got)
 	}
+}
+
+// Review C2: a big installer on a slow line takes minutes. Only a stalled download may fail.
+func slowServer(t *testing.T, chunks int, gap time.Duration, stallAfter int) (*httptest.Server, []byte) {
+	t.Helper()
+	body := []byte(strings.Repeat("x", chunks*1024))
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+		for i := 0; i < chunks; i++ {
+			if i == stallAfter {
+				select {
+				case <-r.Context().Done():
+				case <-time.After(5 * time.Second):
+				}
+				return
+			}
+			w.Write(body[i*1024 : (i+1)*1024])
+			w.(http.Flusher).Flush()
+			time.Sleep(gap)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	return srv, body
+}
+
+func withTimeouts(t *testing.T, feed, idle time.Duration) {
+	t.Helper()
+	oldFeed, oldIdle := feedTimeout, downloadIdle
+	feedTimeout, downloadIdle = feed, idle
+	t.Cleanup(func() { feedTimeout, downloadIdle = oldFeed, oldIdle })
+}
+
+func TestSlowDownloadLongerThanFeedTimeoutSucceeds(t *testing.T) {
+	withTimeouts(t, 300*time.Millisecond, 500*time.Millisecond)
+	srv, body := slowServer(t, 12, 100*time.Millisecond, -1) // about 1.2 s in total, never idle long
+	sum := sha256.Sum256(body)
+	m := Manifest{Version: "159.0.8154.5801", URL: srv.URL + "/i.exe", SHA256: hex.EncodeToString(sum[:]), Size: int64(len(body))}
+	if _, err := Download(ctx(t), m, t.TempDir()); err != nil {
+		t.Fatalf("slow but steady download failed: %v", err)
+	}
+}
+
+func TestStalledDownloadFails(t *testing.T) {
+	withTimeouts(t, 300*time.Millisecond, 400*time.Millisecond)
+	srv, body := slowServer(t, 12, 10*time.Millisecond, 3)
+	sum := sha256.Sum256(body)
+	m := Manifest{Version: "159.0.8154.5801", URL: srv.URL + "/i.exe", SHA256: hex.EncodeToString(sum[:]), Size: int64(len(body))}
+	dir := t.TempDir()
+	start := time.Now()
+	if _, err := Download(ctx(t), m, dir); err == nil {
+		t.Fatal("stalled download succeeded")
+	}
+	if time.Since(start) > 3*time.Second {
+		t.Fatal("stall not detected promptly")
+	}
+	assertEmpty(t, dir)
 }
