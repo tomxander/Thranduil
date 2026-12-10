@@ -65,8 +65,10 @@ def prepare(upstream: Path, ours: Path, work: Path, drop: list[str] | None = Non
 
     out = work / "ucw"
     out.mkdir(parents=True, exist_ok=True)
+    # Not build/ (Chromium's cache and source tree live there) and not .git (git's read-only pack
+    # files can't be copied over an earlier copy on Windows, and the build never reads them).
     shutil.copytree(upstream, out, dirs_exist_ok=True,
-                    ignore=lambda d, names: ["build"] if Path(d) == upstream else [])
+                    ignore=lambda d, names: [n for n in names if n == ".git" or (Path(d) == upstream and n == "build")])
 
     ours_dir = out / "patches" / "tranduil"
     if ours_dir.exists():
