@@ -7,3 +7,4 @@ __pycache__/
 *.key
 !updater/cmd/tranduil_update/update_pub.key
 .superpowers/
+upstream/ucw/
