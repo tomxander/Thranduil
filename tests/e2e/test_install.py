@@ -66,3 +66,56 @@ def test_coexists_with_ungoogled_chromium(installed_tranduil):
     finally:
         if not chromium_preinstalled:
             uninstall(CHROMIUM_APP)
+
+
+SHARED_KEYS = [  # keys another Chromium-family browser may own; Tranduil must leave them as it found them
+    r"Software\Classes\chromium",
+    r"Software\Classes\Applications\chrome.exe",
+    r"Software\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe",
+    r"Software\Chromium",
+]
+
+
+def snapshot(path):
+    import winreg
+
+    def walk(key, sub):
+        out = {}
+        try:
+            with winreg.OpenKey(key, sub) as k:
+                i = 0
+                while True:
+                    try:
+                        name, value, kind = winreg.EnumValue(k, i)
+                    except OSError:
+                        break
+                    out[(sub, name)] = (value, kind)
+                    i += 1
+                i = 0
+                while True:
+                    try:
+                        child = winreg.EnumKey(k, i)
+                    except OSError:
+                        break
+                    out.update(walk(key, f"{sub}\\{child}"))
+                    i += 1
+        except FileNotFoundError:
+            return {(sub, None): "absent"}
+        return out
+    return walk(winreg.HKEY_CURRENT_USER, path)
+
+
+def test_shared_registry_keys_untouched(tranduil_installer):
+    # Review I1: neither installing nor uninstalling Tranduil may change another browser's keys.
+    if (TRANDUIL_APP / "chrome.exe").exists():
+        pytest.skip("Tranduil is already installed for this user")
+    before = {k: snapshot(k) for k in SHARED_KEYS}
+    run_installer(tranduil_installer)
+    try:
+        during = {k: snapshot(k) for k in SHARED_KEYS}
+        assert during == before, "installing Tranduil changed a shared key"
+    finally:
+        uninstall(TRANDUIL_APP)
+    after = {k: snapshot(k) for k in SHARED_KEYS}
+    assert after == before, "uninstalling Tranduil changed a shared key"
+    assert snapshot(r"Software\Classes\tranduil") == {(r"Software\Classes\tranduil", None): "absent"}

@@ -30,6 +30,10 @@ PATCHES = {
         "chrome/browser/component_updater/registration.cc": lambda t, ids: edits.crlset_registration(t),
         "components/update_client/update_checker.cc": lambda t, ids: edits.crlset_update_checker(t),
     },
+    "coexist.patch": {
+        "chrome/installer/util/shell_util.cc": lambda t, ids: edits.coexist_shell_util(t),
+        "chrome/installer/setup/uninstall.cc": lambda t, ids: edits.coexist_uninstall(t),
+    },
     "update-launch.patch": {
         "chrome/browser/chrome_browser_main_win.cc": lambda t, ids: edits.update_launch_main_win(t),
         "chrome/installer/mini_installer/chrome.release": lambda t, ids: edits.update_launch_release(t),

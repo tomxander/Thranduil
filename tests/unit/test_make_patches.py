@@ -22,6 +22,8 @@ PRISTINE_158 = {  # Chromium 158.0.8127.107's own files, as chromium.googlesourc
     "components/update_client/update_checker.cc": "update_checker.cc.158",
     "chrome/browser/chrome_browser_main_win.cc": "chrome_browser_main_win.cc.158",
     "chrome/installer/mini_installer/chrome.release": "chrome.release.158",
+    "chrome/installer/util/shell_util.cc": "shell_util.cc.158",
+    "chrome/installer/setup/uninstall.cc": "uninstall.cc.158",
 }
 
 

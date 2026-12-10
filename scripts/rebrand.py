@@ -88,6 +88,10 @@ def rebrand_install_modes(text: str, ids: dict) -> str:
     }
     for field, (pattern, value) in strings.items():
         text = _sub_field(text, pattern, lambda m, v=value: f'{m.group(1)}L"{v}"', field)
+    # Its own URL scheme: Chromium's "chromium" would take over chromium:// links, and Tranduil's
+    # uninstall deletes the scheme's key.
+    text = _sub_field(text, r'(\.direct_launch_url_scheme\s*=\s*)"[^"]*"',
+                      lambda m: f'{m.group(1)}"{NAME.lower()}"', "direct_launch_url_scheme")
 
     text = _sub_field(text, r'(\.active_setup_guid\s*=\s*)L"\{[0-9A-Fa-f-]+\}"',
                       lambda m: f'{m.group(1)}L"{{{ids["active_setup_guid"]}}}"', "active_setup_guid")

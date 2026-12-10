@@ -121,3 +121,38 @@ def update_launch_release(text: str) -> str:
     """chrome/installer/mini_installer/chrome.release: ship the updater beside chrome.dll."""
     line = "resources.pak: %(VersionDir)s\\\n"
     return _replace_once(text, line, line + "tranduil_update.exe: %(VersionDir)s\\\n", "resources.pak entry")
+
+
+# --- coexist.patch -----------------------------------------------------------------------------
+# Chromium registers App Paths\chrome.exe (keyed on the exe name, so shared with Chromium and a
+# per-user Chrome) and deletes it, plus Classes\Applications\chrome.exe, on uninstall. Tranduil
+# does neither, so installing or removing it never touches another browser's keys.
+
+def coexist_shell_util(text: str) -> str:
+    r"""chrome/installer/util/shell_util.cc: don't register App Paths\chrome.exe."""
+    block = (
+        "  std::wstring app_path_key =\n"
+        "      base::StrCat({ShellUtil::kAppPathsRegistryKey, kFilePathSeparator,\n"
+        "                    chrome_exe.BaseName().value()});\n"
+        "  entries->push_back(\n"
+        "      std::make_unique<RegistryEntry>(app_path_key, chrome_exe.value()));\n"
+        "  entries->push_back(std::make_unique<RegistryEntry>(\n"
+        "      app_path_key, ShellUtil::kAppPathsRegistryPathName,\n"
+        "      chrome_exe.DirName().value()));\n")
+    return _replace_once(text, block,
+        "  // Tranduil: no App Paths entry. It is keyed on the exe name, which Chromium and Chrome share.\n",
+        "App Paths registration")
+
+
+def coexist_uninstall(text: str) -> str:
+    r"""chrome/installer/setup/uninstall.cc: leave the shared App Paths and Applications keys."""
+    start_marker = "  // Delete the App Paths and Applications keys that let Explorer find Chrome:\n"
+    end_marker = "  DeleteRegistryKey(root, app_path_key, WorkItem::kWow64Default);\n"
+    if text.count(start_marker) != 1 or text.count(end_marker) != 1:
+        raise FieldNotFound("App Paths/Applications deletion in uninstall.cc")
+    start = text.index(start_marker)
+    end = text.index(end_marker, start) + len(end_marker)
+    return (text[:start] +
+            "  // Tranduil: App Paths\\chrome.exe and Classes\\Applications\\chrome.exe are keyed on the exe\n"
+            "  // name, which Chromium and Chrome share; Tranduil never writes them, so it leaves them alone.\n" +
+            text[end:])

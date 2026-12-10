@@ -119,3 +119,10 @@ def test_branding_file():
     for line in out.splitlines():
         if line.startswith(("COMPANY_", "PRODUCT_")):
             assert "Chromium" not in line, line
+
+
+def test_direct_launch_scheme_is_tranduils():
+    # Review I1: "chromium" would take over chromium:// links, and Tranduil's uninstall deletes it.
+    out = rebrand.rebrand_install_modes((FIX / "chromium_install_modes.h.158").read_text(), IDS)
+    assert '.direct_launch_url_scheme = "tranduil"' in out
+    assert '.direct_launch_url_scheme = "chromium"' not in out

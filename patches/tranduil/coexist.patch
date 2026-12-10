@@ -1,0 +1,42 @@
+--- a/chrome/installer/util/shell_util.cc
++++ b/chrome/installer/util/shell_util.cc
+@@ -444,14 +444,7 @@
+     const base::FilePath& chrome_exe,
+     const std::wstring& suffix,
+     std::vector<std::unique_ptr<RegistryEntry>>* entries) {
+-  std::wstring app_path_key =
+-      base::StrCat({ShellUtil::kAppPathsRegistryKey, kFilePathSeparator,
+-                    chrome_exe.BaseName().value()});
+-  entries->push_back(
+-      std::make_unique<RegistryEntry>(app_path_key, chrome_exe.value()));
+-  entries->push_back(std::make_unique<RegistryEntry>(
+-      app_path_key, ShellUtil::kAppPathsRegistryPathName,
+-      chrome_exe.DirName().value()));
++  // Tranduil: no App Paths entry. It is keyed on the exe name, which Chromium and Chrome share.
+ 
+   const std::wstring html_prog_id(GetBrowserProgId(suffix));
+   for (auto association : ShellUtil::kPotentialFileAssociations) {
+--- a/chrome/installer/setup/uninstall.cc
++++ b/chrome/installer/setup/uninstall.cc
+@@ -701,19 +701,8 @@
+       root, ShellUtil::kRegRegisteredApplications, WorkItem::kWow64Default,
+       install_static::GetBaseAppName().append(browser_entry_suffix));
+ 
+-  // Delete the App Paths and Applications keys that let Explorer find Chrome:
+-  // http://msdn.microsoft.com/en-us/library/windows/desktop/ee872121
+-  std::wstring app_key(ShellUtil::kRegClasses);
+-  app_key.push_back(base::FilePath::kSeparators[0]);
+-  app_key.append(L"Applications");
+-  app_key.push_back(base::FilePath::kSeparators[0]);
+-  app_key.append(installer::kChromeExe);
+-  DeleteRegistryKey(root, app_key, WorkItem::kWow64Default);
+-
+-  std::wstring app_path_key(ShellUtil::kAppPathsRegistryKey);
+-  app_path_key.push_back(base::FilePath::kSeparators[0]);
+-  app_path_key.append(installer::kChromeExe);
+-  DeleteRegistryKey(root, app_path_key, WorkItem::kWow64Default);
++  // Tranduil: App Paths\chrome.exe and Classes\Applications\chrome.exe are keyed on the exe
++  // name, which Chromium and Chrome share; Tranduil never writes them, so it leaves them alone.
+ 
+   // Cleanup OpenWithList and OpenWithProgids:
+   // http://msdn.microsoft.com/en-us/library/bb166549
