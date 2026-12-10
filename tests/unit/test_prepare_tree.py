@@ -14,7 +14,7 @@ def upstream(tmp_path):
     (up / "patches" / "ungoogled-chromium" / "windows").mkdir(parents=True)
     (up / "patches" / "series").write_text("a.patch\nb.patch\n")
     (up / "build.py").write_text("# upstream build\n")
-    (up / "domain_substitution.list").write_text("chrome/foo.cc\ncomponents/component_updater/configurator_impl.cc\n")
+    (up / "domain_substitution.list").write_text("chrome/foo.cc\ncomponents/component_updater/component_updater_url_constants.cc\n")
     return up
 
 
@@ -77,3 +77,46 @@ def test_drop_removes_patch_from_series(upstream, ours, tmp_path):
 def test_drop_unknown_patch_errors(upstream, ours, tmp_path):
     with pytest.raises(ValueError, match="nope.patch"):
         prepare_tree.prepare(upstream, ours, tmp_path / "work", drop=["nope.patch"])
+
+
+DOMSUB_EXCLUDED = "components/component_updater/component_updater_url_constants.cc"
+
+
+def test_excludes_component_updater_from_domsub(upstream, ours, tmp_path):
+    (ours / "tranduil" / "crlset.patch").write_text("c")
+    (ours / "series").write_text("crlset.patch\n")
+    (upstream / "ungoogled-chromium").mkdir()
+    (upstream / "ungoogled-chromium" / "domain_substitution.list").write_text(f"a.cc\n{DOMSUB_EXCLUDED}\nb.cc\n")
+    (upstream / "domain_substitution.list").write_text(f"a.cc\n{DOMSUB_EXCLUDED}\n")
+    out = prepare_tree.prepare(upstream, ours, tmp_path / "work")
+    assert (out / "ungoogled-chromium" / "domain_substitution.list").read_text() == "a.cc\nb.cc\n"
+    assert (out / "domain_substitution.list").read_text() == "a.cc\n"
+
+
+def test_domsub_exclusion_errors_if_upstream_stops_listing_it(upstream, ours, tmp_path):
+    (ours / "tranduil" / "crlset.patch").write_text("c")
+    (ours / "series").write_text("crlset.patch\n")
+    (upstream / "domain_substitution.list").write_text("a.cc\n")
+    with pytest.raises(ValueError, match="component_updater_url_constants"):
+        prepare_tree.prepare(upstream, ours, tmp_path / "work")
+
+
+def test_dropping_crlset_keeps_domsub(upstream, ours, tmp_path):
+    (ours / "tranduil" / "crlset.patch").write_text("c")
+    (ours / "series").write_text("x.patch\ncrlset.patch\n")
+    out = prepare_tree.prepare(upstream, ours, tmp_path / "work", drop=["crlset.patch"])
+    assert DOMSUB_EXCLUDED in (out / "domain_substitution.list").read_text()
+
+
+def test_rev_adds_version_patch_last(upstream, ours, tmp_path):
+    (upstream / "ungoogled-chromium").mkdir(exist_ok=True)
+    (upstream / "ungoogled-chromium" / "chromium_version.txt").write_text("158.0.8127.107\n")
+    out = prepare_tree.prepare(upstream, ours, tmp_path / "work", rev=2)
+    series = (out / "patches" / "series").read_text().splitlines()
+    assert series[-1] == "tranduil/version.patch"
+    assert "+PATCH=10702" in (out / "patches" / "tranduil" / "version.patch").read_text()
+
+
+def test_no_rev_no_version_patch(upstream, ours, tmp_path):
+    out = prepare_tree.prepare(upstream, ours, tmp_path / "work")
+    assert "version.patch" not in (out / "patches" / "series").read_text()
