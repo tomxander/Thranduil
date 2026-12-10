@@ -1,0 +1,9 @@
+Search.dmg
+build/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.pfx
+*.key
+!updater/cmd/tranduil_update/update_pub.key
+.superpowers/
