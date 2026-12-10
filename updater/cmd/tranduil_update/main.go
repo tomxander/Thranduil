@@ -92,19 +92,19 @@ func Run(ctx context.Context, cfg Config) (err error) {
 	if !st.LastCheck.IsZero() && now.Sub(st.LastCheck) < checkEvery && now.After(st.LastCheck) {
 		return nil // quiet: no log line, no network
 	}
-	st.LastCheck = now // even if the check fails: try again tomorrow, not on every launch
-	if b, e := json.Marshal(st); e == nil {
-		os.MkdirAll(cfg.StateDir, 0o755)
-		os.WriteFile(statePath, b, 0o644)
-	}
-
 	installed, err := installedVersion(cfg.AppDir)
 	if err != nil {
 		return logLine(cfg, err)
 	}
 	m, err := update.FetchManifest(ctx, cfg.Feed, cfg.PubKey)
 	if err != nil {
-		return logLine(cfg, err)
+		return logLine(cfg, err) // not recorded: the browser asks again in a few hours
+	}
+	// The feed answered with a signed manifest, so this counts as the day's check whatever follows.
+	st.LastCheck = now
+	if b, e := json.Marshal(st); e == nil {
+		os.MkdirAll(cfg.StateDir, 0o755)
+		os.WriteFile(statePath, b, 0o644)
 	}
 	newer, err := update.Newer(installed, m.Version)
 	if err != nil {

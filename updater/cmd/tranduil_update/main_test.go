@@ -162,3 +162,21 @@ func TestVerifyFailureStagesNothing(t *testing.T) {
 		t.Fatal("staged an installer that failed verification")
 	}
 }
+
+// Review I7: starting the browser offline must not use up the day's check.
+func TestOfflineDoesNotUseUpTheDay(t *testing.T) {
+	w := newWorld(t, "158.0.8127.10701", "159.0.8154.5801")
+	feed := w.cfg.Feed
+	w.cfg.Feed = "http://127.0.0.1:1/" // nothing listens on port 1
+	if err := Run(context.Background(), w.cfg); err == nil {
+		t.Fatal("offline check reported success")
+	}
+	w.cfg.Feed = feed
+	w.now = w.now.Add(4 * time.Hour) // the browser asks again 4 hours later
+	if err := Run(context.Background(), w.cfg); err != nil {
+		t.Fatal(err)
+	}
+	if len(w.staged) != 1 {
+		t.Fatal("did not retry after the offline attempt")
+	}
+}
