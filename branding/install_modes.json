@@ -1,0 +1,8 @@
+{
+  "active_setup_guid": "6780553B-F1C5-45B4-9FA3-785A0A9664DB",
+  "toast_activator_clsid": "739411F8-B41B-4372-9EC0-76608C6F4AEE",
+  "elevator_clsid": "79A57F5A-8BEC-4732-A8D8-D3B214CCC00F",
+  "tracing_service_clsid": "88A13F85-5E13-4CCC-81F1-409EF4B97204",
+  "sandbox_sid_prefix": "S-1-15-2-4114442814-1238362919-2436987094-602012288-2410853352-3634404266-",
+  "_note": "Generated once on 11 Dec 2026. Never change: installed copies are keyed on these."
+}

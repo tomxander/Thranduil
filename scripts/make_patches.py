@@ -1,0 +1,74 @@
+"""Writes every Tranduil patch in patches/tranduil/ from the Chromium version upstream is pinned to.
+
+On a Chromium update, run this instead of rebasing patches by hand:
+  python scripts/make_patches.py
+It fails loudly if an edit's anchor has moved, if a patch comes out empty, or if the input is
+already branded (meaning it was read from a tree Tranduil's patches had already touched).
+version.patch is not here: prepare_tree.py makes it at build time.
+"""
+from __future__ import annotations
+
+import difflib
+import json
+import sys
+from pathlib import Path
+
+import edits
+import pristine
+import rebrand
+
+ROOT = Path(__file__).resolve().parents[1]
+
+PATCHES = {
+    "branding.patch": {
+        "chrome/app/chromium_strings.grd": lambda t, ids: rebrand.rebrand_strings(t),
+        "chrome/app/settings_chromium_strings.grdp": lambda t, ids: rebrand.rebrand_strings(t),
+        "chrome/app/theme/chromium/BRANDING": lambda t, ids: rebrand.rebrand_branding(t),
+        "chrome/install_static/chromium_install_modes.h": lambda t, ids: rebrand.rebrand_install_modes(t, ids),
+    },
+    "crlset.patch": {
+        "chrome/browser/component_updater/registration.cc": lambda t, ids: edits.crlset_registration(t),
+        "components/update_client/update_checker.cc": lambda t, ids: edits.crlset_update_checker(t),
+    },
+    "coexist.patch": {
+        "chrome/installer/util/shell_util.cc": lambda t, ids: edits.coexist_shell_util(t),
+        "chrome/installer/setup/uninstall.cc": lambda t, ids: edits.coexist_uninstall(t),
+    },
+    "update-launch.patch": {
+        "chrome/browser/chrome_browser_main_win.cc": lambda t, ids: edits.update_launch_main_win(t),
+        "chrome/installer/mini_installer/chrome.release": lambda t, ids: edits.update_launch_release(t),
+    },
+}
+
+
+def make_all(version: str, ucw: Path, ids: dict, fetch=pristine.fetch_googlesource) -> dict[str, str]:
+    rels = [rel for files in PATCHES.values() for rel in files]
+    texts = pristine.post_upstream(version, rels, ucw, fetch=fetch)
+    for rel, text in texts.items():
+        if "Tranduil" in text:
+            raise ValueError(f"{rel} already mentions Tranduil: read from a tree our patches touched?")
+    made = {}
+    for name, files in PATCHES.items():
+        out = []
+        for rel, edit in files.items():
+            old = texts[rel]
+            out.extend(difflib.unified_diff(old.splitlines(True), edit(old, ids).splitlines(True),
+                                            f"a/{rel}", f"b/{rel}"))
+        if not out:
+            raise ValueError(f"{name} came out empty")
+        made[name] = "".join(out)
+    return made
+
+
+def main() -> int:
+    ucw = ROOT / "upstream" / "ucw"
+    version = (ucw / "ungoogled-chromium" / "chromium_version.txt").read_text().strip()
+    ids = json.loads((ROOT / "branding" / "install_modes.json").read_text())
+    for name, text in make_all(version, ucw, ids).items():
+        (ROOT / "patches" / "tranduil" / name).write_text(text, encoding="utf-8", newline="\n")
+        print(f"wrote patches/tranduil/{name} ({text.count(chr(10))} lines)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

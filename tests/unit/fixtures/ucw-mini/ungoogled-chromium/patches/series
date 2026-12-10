@@ -1,0 +1,4 @@
+core/ungoogled-chromium/disable-ai.patch
+# a comment line
+core/ungoogled-chromium/block-requests.patch
+extra/ungoogled-chromium/remove-uneeded-ui.patch

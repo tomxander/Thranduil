@@ -1,0 +1,76 @@
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import make_patches  # noqa: E402
+import pristine  # noqa: E402
+from rebrand import FieldNotFound  # noqa: E402
+
+FIX = Path(__file__).parent / "fixtures"
+MINI = FIX / "ucw-mini"
+PRISTINE_158 = {  # Chromium 158.0.8127.107's own files, as chromium.googlesource.com serves them
+    "chrome/app/chromium_strings.grd": "chromium_strings.grd.158",
+    "chrome/app/settings_chromium_strings.grdp": "settings_chromium_strings.grdp.158",
+    "chrome/app/theme/chromium/BRANDING": "BRANDING.158",
+    "chrome/install_static/chromium_install_modes.h": "chromium_install_modes.h.158",
+    "chrome/browser/component_updater/registration.cc": "registration.cc.158",
+    "components/update_client/update_checker.cc": "update_checker.cc.158",
+    "chrome/browser/chrome_browser_main_win.cc": "chrome_browser_main_win.cc.158",
+    "chrome/installer/mini_installer/chrome.release": "chrome.release.158",
+    "chrome/installer/util/shell_util.cc": "shell_util.cc.158",
+    "chrome/installer/setup/uninstall.cc": "uninstall.cc.158",
+}
+
+
+def fake_fetch(version, rel):
+    assert version == "158.0.8127.107"
+    return (FIX / PRISTINE_158[rel]).read_text(encoding="utf-8")
+
+
+IDS = json.loads((ROOT / "branding" / "install_modes.json").read_text())
+
+
+def test_upstream_patches_applied_in_series_order():
+    files = pristine.post_upstream("158.0.8127.107", list(PRISTINE_158), MINI, fetch=fake_fetch)
+    assert files["components/update_client/update_checker.cc"] == (FIX / "update_checker.cc.158-ucw").read_text()
+    assert files["chrome/browser/component_updater/registration.cc"] == (FIX / "registration.cc.158-ucw").read_text()
+
+
+def test_tranduil_patches_are_not_upstream():
+    files = pristine.post_upstream("158.0.8127.107", ["chrome/app/theme/chromium/BRANDING"], MINI, fetch=fake_fetch)
+    assert "Tranduil" not in files["chrome/app/theme/chromium/BRANDING"]
+
+
+@pytest.mark.parametrize("name", list(make_patches.PATCHES))
+def test_committed_patches_regenerate_exactly(name):
+    # The committed patch must be what the generator makes; otherwise someone hand-edited it.
+    made = make_patches.make_all("158.0.8127.107", MINI, IDS, fetch=fake_fetch)
+    assert made[name] == (ROOT / "patches" / "tranduil" / name).read_text(encoding="utf-8")
+
+
+def test_refuses_already_branded_input():
+    def branded(version, rel):
+        return fake_fetch(version, rel).replace("Chromium", "Tranduil", 1)
+    with pytest.raises(ValueError, match="already"):
+        make_patches.make_all("158.0.8127.107", MINI, IDS, fetch=branded)
+
+
+def test_refuses_empty_patch(monkeypatch):
+    monkeypatch.setitem(make_patches.PATCHES, "noop.patch",
+                        {"chrome/app/theme/chromium/BRANDING": lambda text, ids: text})
+    with pytest.raises(ValueError, match="noop.patch.*empty"):
+        make_patches.make_all("158.0.8127.107", MINI, IDS, fetch=fake_fetch)
+
+
+def test_moved_anchor_fails_loudly():
+    def moved(version, rel):
+        text = fake_fetch(version, rel)
+        return text.replace("RegisterComponentsForUpdate", "RegisterAllComponents") \
+            if rel.endswith("registration.cc") else text
+    with pytest.raises(FieldNotFound):
+        make_patches.make_all("158.0.8127.107", MINI, IDS, fetch=moved)
