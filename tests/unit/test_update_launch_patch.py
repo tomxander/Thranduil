@@ -27,7 +27,7 @@ def test_launches_updater_off_ui_thread_after_a_minute(tmp_path):
     start = cc.index("void ChromeBrowserMainPartsWin::PostBrowserStart() {")
     body = cc[start:cc.index("\n}\n", start)]
     assert "base::ThreadPool::PostDelayedTask(" in body
-    assert "base::MayBlock()" in body and "base::Seconds(60)" in body
+    assert "base::MayBlock()" in body and "kTranduilUpdateFirstDelay" in body
     assert "&LaunchTranduilUpdater" in body
 
 
@@ -43,3 +43,13 @@ def test_updater_runs_hidden_and_detached(tmp_path):
 def test_installer_ships_updater_beside_chrome_dll(tmp_path):
     rel = applied(tmp_path)["chrome/installer/mini_installer/chrome.release"]
     assert "tranduil_update.exe: %(VersionDir)s\\" in rel.splitlines()
+
+
+def test_rechecks_every_few_hours(tmp_path):
+    # Review I7: a browser left open for weeks must still update. The updater's own 24-hour clock
+    # keeps real checks to once a day.
+    cc = applied(tmp_path)["chrome/browser/chrome_browser_main_win.cc"]
+    assert "constexpr base::TimeDelta kTranduilUpdateInterval = base::Hours(4);" in cc
+    fn = cc[cc.index("void LaunchTranduilUpdater() {"):]
+    fn = fn[:fn.index("\n}\n")]
+    assert "base::BindOnce(&LaunchTranduilUpdater), kTranduilUpdateInterval);" in fn

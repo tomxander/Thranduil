@@ -1,0 +1,5 @@
+--- a/base/unrelated.cc
++++ b/base/unrelated.cc
+@@ -1 +1 @@
+-a
++b

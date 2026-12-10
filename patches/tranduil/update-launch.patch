@@ -16,29 +16,35 @@
  #include "base/scoped_native_library.h"
  #include "base/strings/cstring_view.h"
  #include "base/strings/string_number_conversions.h"
-@@ -591,6 +593,21 @@
+@@ -591,6 +593,27 @@
    }
  }
  
 +
 +// Tranduil: tranduil_update.exe sits beside chrome.dll and checks for an update at most once a
-+// day. It runs hidden and detached; nothing here waits for it or reads its result.
++// day (it keeps its own clock). The browser asks it every few hours, so a browser left open for
++// weeks still updates. It runs hidden and detached; nothing here waits for it.
++constexpr base::TimeDelta kTranduilUpdateFirstDelay = base::Seconds(60);
++constexpr base::TimeDelta kTranduilUpdateInterval = base::Hours(4);
++
 +void LaunchTranduilUpdater() {
 +  base::FilePath dir;
-+  if (!base::PathService::Get(base::DIR_MODULE, &dir)) {
-+    return;
++  if (base::PathService::Get(base::DIR_MODULE, &dir)) {
++    base::CommandLine cmd(dir.Append(FILE_PATH_LITERAL("tranduil_update.exe")));
++    cmd.AppendSwitch("check");
++    base::LaunchOptions options;
++    options.start_hidden = true;
++    options.force_breakaway_from_job_ = true;
++    base::LaunchProcess(cmd, options);
 +  }
-+  base::CommandLine cmd(dir.Append(FILE_PATH_LITERAL("tranduil_update.exe")));
-+  cmd.AppendSwitch("check");
-+  base::LaunchOptions options;
-+  options.start_hidden = true;
-+  options.force_breakaway_from_job_ = true;
-+  base::LaunchProcess(cmd, options);
++  base::ThreadPool::PostDelayedTask(
++      FROM_HERE, {base::MayBlock(), base::TaskPriority::BEST_EFFORT},
++      base::BindOnce(&LaunchTranduilUpdater), kTranduilUpdateInterval);
 +}
  }  // namespace
  
  void MaybeLoadAllImportsForCoreDlls(
-@@ -895,6 +912,11 @@
+@@ -895,6 +918,11 @@
    }
  
    base::ImportantFileWriterCleaner::GetInstance().Start();
@@ -46,7 +52,7 @@
 +  // Tranduil: check for an update a minute after launch, off the UI thread.
 +  base::ThreadPool::PostDelayedTask(
 +      FROM_HERE, {base::MayBlock(), base::TaskPriority::BEST_EFFORT},
-+      base::BindOnce(&LaunchTranduilUpdater), base::Seconds(60));
++      base::BindOnce(&LaunchTranduilUpdater), kTranduilUpdateFirstDelay);
  }
  
  // static
