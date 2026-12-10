@@ -11,13 +11,17 @@ in the next revision.
    `git ls-remote https://github.com/ungoogled-software/ungoogled-chromium-windows.git refs/tags/<tag>`
 2. **Bump the pin:** put the tag and commit in `upstream/ucw.pin`, then run
    `python scripts/fetch_upstream.py`.
-3. **Regenerate branding:** branding is generated rather than hand-rebased. After the first
-   `tbuild.py` run has unpacked and patched the tree, run
-   `python scripts/make_branding_patch.py E:\tw\ucw\build\src`.
-4. **Check our other patches.** `crlset.patch` and `update-launch.patch` are small. If one fails,
-   either fix it, or `--drop` it for this release and note why in the changelog.
-   - **Never drop `crlset.patch` without understanding the effect:** dropping it keeps the
-     component updater blocked (no revocation updates); it doesn't open other Google traffic.
+3. **Regenerate Tranduil's patches:** run `python scripts/make_patches.py`. It reads Chromium's own
+   files for the new version from chromium.googlesource.com, applies only the upstream patches that
+   touch them, and rewrites every file in `patches/tranduil/`. Never regenerate or hand-edit a
+   patch against `E:\tw\ucw\build\src`: by then domain substitution has run and Tranduil's patches
+   may already be applied, so the result won't apply. If an edit's anchor has moved, the script
+   stops and names it; update the matching function in `scripts/edits.py` or `scripts/rebrand.py`.
+   Then run `python -m pytest tests/unit`.
+4. **If a patch can't be fixed in time:** only `crlset.patch` may be dropped (`--drop crlset.patch`).
+   Without it, upstream keeps the component updater blocked, so the release loses certificate
+   revocation updates and gains no traffic. Note it in the changelog and restore it next revision.
+   `branding.patch`, `coexist.patch` and `update-launch.patch` can't be dropped: fix them.
 5. **Build:** from an x64 Developer Command Prompt for VS 2022:
 
    ```

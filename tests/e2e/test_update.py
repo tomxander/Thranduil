@@ -104,3 +104,16 @@ def test_install_and_update_under_unicode_profile_path(feed, tmp_path):
         assert f"staged {NEW}" in last_log_line(state)
     finally:
         uninstall(TRANDUIL_APP)
+
+
+def test_browser_starts_the_updater(old_installed):
+    # Review I8: proves update-launch.patch works at run time (DIR_MODULE, job breakaway, the
+    # delayed post), not just that the patch text is right.
+    log = LOCAL / "Tranduil" / "Update" / "update.log"
+    before = log.read_text().count("\n") if log.exists() else 0
+    p = launch(old_installed)
+    try:
+        time.sleep(75)  # the first check is 60 s after launch
+    finally:
+        close(p)
+    assert log.exists() and log.read_text().count("\n") > before, "the browser never ran tranduil_update.exe"
