@@ -1,0 +1,50 @@
+# Releasing Tranduil
+
+The rule: a Tranduil release follows each ungoogled-chromium-windows release within **7 days**.
+Security beats features. If a Tranduil patch won't apply, ship without it (`--drop`) and fix it
+in the next revision.
+
+## When upstream tags a release
+
+1. **Look:** https://github.com/ungoogled-software/ungoogled-chromium-windows/tags. Note the tag (for
+   example `159.0.8154.58-1.1`) and its commit:
+   `git ls-remote https://github.com/ungoogled-software/ungoogled-chromium-windows.git refs/tags/<tag>`
+2. **Bump the pin:** put the tag and commit in `upstream/ucw.pin`, then run
+   `python scripts/fetch_upstream.py`.
+3. **Regenerate branding:** branding is generated rather than hand-rebased. After the first
+   `tbuild.py` run has unpacked and patched the tree, run
+   `python scripts/make_branding_patch.py E:\tw\ucw\build\src`.
+4. **Check our other patches.** `crlset.patch` and `update-launch.patch` are small. If one fails,
+   either fix it, or `--drop` it for this release and note why in the changelog.
+   - **Never drop `crlset.patch` without understanding the effect:** dropping it keeps the
+     component updater blocked (no revocation updates); it doesn't open other Google traffic.
+5. **Build:** from an x64 Developer Command Prompt for VS 2022:
+
+   ```
+   python scripts/tbuild.py --rev 1 --sign azure --base-url https://<site>/tranduil/update
+   ```
+
+   Use `--rev 1` for a new Chromium version. For a Tranduil-only fix on the same Chromium, use the
+   next number (2, 3, ...). The version becomes `MAJOR.MINOR.BUILD.(PATCH*100 + rev)`.
+6. **Test:**
+   - `python -m pytest tests/unit` must be all green;
+   - then the e2e tests, with `TRANDUIL_INSTALLER` set to the new installer;
+   - and the update rehearsal, with `TRANDUIL_OLD_INSTALLER` and `TRANDUIL_NEW_RELEASE` set.
+7. **Network audit:** if `test_network_audit.py` shows a new host, the website's "what leaves your
+   PC" table must change before the release goes out, or the host must be removed.
+8. **Publish:** upload everything in `E:\tw\release\<version>\` to the site's `tranduil/update/`
+   folder. Upload `stable.json` and `stable.json.sig` **last**, so no copy ever sees a manifest
+   for an installer that isn't there yet.
+
+## Keys
+
+| Key | Where | If lost |
+|---|---|---|
+| Update-signing key (Ed25519) | `%USERPROFILE%\.tranduil-keys\update_priv.key`, made once by `python scripts/keys.py new` | Installed copies can't update any more. Make a new key and ship a build that people must install by hand. **Keep an offline backup.** |
+| Code-signing (Azure Trusted Signing) | Azure account; `TRANDUIL_AZURE_METADATA`, `TRANDUIL_AZURE_DLIB`, `TRANDUIL_RELEASE_THUMBPRINTS` | A new certificate thumbprint means installed updaters reject new installers. Add the new thumbprint in a release signed with the old one before switching. |
+| Test code-signing | `%USERPROFILE%\.tranduil-keys\test-codesign.pfx` | Run `tbuild.py --sign test` and it makes a new one. Test builds only. |
+
+## Build machine
+
+`python scripts/check_env.py` lists what's missing. Build times and disk use are in
+`docs/build-notes.md`.
