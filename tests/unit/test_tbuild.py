@@ -26,7 +26,7 @@ def test_skip_upstream_build_for_repack_only():
 
 
 def test_azure_without_config_stops_before_build(monkeypatch):
-    for var in ("TRANDUIL_AZURE_METADATA", "TRANDUIL_AZURE_DLIB", "TRANDUIL_RELEASE_THUMBPRINTS"):
+    for var in ("TRANDUIL_AZURE_METADATA", "TRANDUIL_AZURE_DLIB", "TRANDUIL_RELEASE_SUBJECT"):
         monkeypatch.delenv(var, raising=False)
     a = tbuild.parse_args(["--rev", "1", "--sign", "azure", "--base-url", "https://x.invalid/u"])
     with pytest.raises(tbuild.StageFailed, match="preflight"):
@@ -43,11 +43,25 @@ def test_test_signing_pins_test_cert(tmp_path, monkeypatch):
     assert "main.defaultFeed=http://127.0.0.1:8765/" in flags
 
 
-def test_release_signing_never_allows_untrusted(monkeypatch):
-    monkeypatch.setenv("TRANDUIL_RELEASE_THUMBPRINTS", "AA,BB")
+SUBJECT = "CN=Tom Alexander, O=Tom Alexander, L=Kochi, S=Kerala, C=IN"
+
+
+def test_release_signing_pins_subject_not_thumbprint(monkeypatch):
+    # Review C3: Azure Trusted Signing renews its certificate about daily.
+    monkeypatch.setenv("TRANDUIL_RELEASE_SUBJECT", SUBJECT)
     a = tbuild.parse_args(["--rev", "1", "--sign", "azure", "--base-url", "https://x.invalid/u"])
     flags = tbuild.updater_ldflags(a)
-    assert "main.thumbprints=AA,BB" in flags and "main.allowUntrusted=false" in flags
+    assert f'-X "main.signerSubject={SUBJECT}"' in flags
+    assert "main.thumbprints=" not in flags and "main.allowUntrusted=true" not in flags
+
+
+def test_azure_preflight_needs_subject(monkeypatch):
+    monkeypatch.setenv("TRANDUIL_AZURE_METADATA", "m.json")
+    monkeypatch.setenv("TRANDUIL_AZURE_DLIB", "d.dll")
+    monkeypatch.delenv("TRANDUIL_RELEASE_SUBJECT", raising=False)
+    a = tbuild.parse_args(["--rev", "1", "--sign", "azure", "--base-url", "https://x.invalid/u"])
+    with pytest.raises(tbuild.StageFailed, match="TRANDUIL_RELEASE_SUBJECT"):
+        tbuild.run(a, only=["preflight"])
 
 
 def test_rev_required():

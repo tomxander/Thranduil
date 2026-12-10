@@ -92,10 +92,18 @@ def _signature(path: Path) -> dict:
     return json.loads(out.stdout)
 
 
-def verify(path: Path, expect_thumbprint: str | None = None) -> bool:
-    """True when the file's signature is intact and either chains to a trusted root or, for the
-    test certificate, was made by the pinned thumbprint."""
+def verify(path: Path, expect_thumbprint: str | None = None, expect_subject: str | None = None) -> bool:
+    """True when the file's signature is intact and matches the pin.
+
+    expect_subject (releases): the chain must reach a root Windows trusts and the signing
+    certificate's subject must equal it exactly. Azure Trusted Signing renews its certificate about
+    daily, so releases can't pin a thumbprint.
+    expect_thumbprint (test builds): that exact certificate, even from an untrusted root.
+    Neither: any signature that chains to a trusted root.
+    """
     sig = _signature(path)
+    if expect_subject is not None:
+        return sig["status"] == "Valid" and sig.get("subject") == expect_subject
     if expect_thumbprint is not None and (sig.get("thumb") or "").upper() != expect_thumbprint.upper():
         return False
     if sig["status"] == "Valid":

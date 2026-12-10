@@ -196,35 +196,59 @@ func assertEmpty(t *testing.T, dir string) {
 
 // --- Authenticode ---------------------------------------------------------------
 
-func msSigned(t *testing.T) (string, string) {
+func msSigned(t *testing.T) (path, thumb, subject string) {
 	t.Helper()
-	p := filepath.Join(os.Getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+	path = filepath.Join(os.Getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
 	out, err := exec.Command("powershell", "-NoProfile", "-Command",
-		"(Get-AuthenticodeSignature -LiteralPath '"+p+"').SignerCertificate.Thumbprint").Output()
-	thumb := strings.TrimSpace(string(out))
-	if err != nil || thumb == "" {
+		"$c = (Get-AuthenticodeSignature -LiteralPath '"+path+"').SignerCertificate; $c.Thumbprint; $c.Subject").Output()
+	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+	if err != nil || len(lines) != 2 {
 		t.Skip("no Microsoft-signed exe with an embedded signature to test against")
 	}
-	return p, thumb
+	return path, strings.TrimSpace(lines[0]), strings.TrimSpace(lines[1])
 }
 
-func TestAcceptsPinnedSigner(t *testing.T) {
-	p, thumb := msSigned(t)
-	if err := VerifyAuthenticode(p, []string{thumb}, false); err != nil {
+// Test builds: the pinned test certificate, whose root Windows doesn't trust.
+func TestAcceptsPinnedThumbprint(t *testing.T) {
+	p, thumb, _ := msSigned(t)
+	if err := VerifyAuthenticode(p, Pin{Thumbprints: []string{thumb}}); err != nil {
 		t.Fatal(err)
 	}
 }
 
-func TestRejectsWrongSigner(t *testing.T) {
-	p, _ := msSigned(t)
-	if err := VerifyAuthenticode(p, []string{strings.Repeat("00", 20)}, false); !errors.Is(err, ErrSigner) {
+func TestRejectsWrongThumbprint(t *testing.T) {
+	p, _, _ := msSigned(t)
+	if err := VerifyAuthenticode(p, Pin{Thumbprints: []string{strings.Repeat("00", 20)}}); !errors.Is(err, ErrSigner) {
 		t.Fatalf("want ErrSigner, got %v", err)
+	}
+}
+
+// Releases (review C3): Azure Trusted Signing renews its certificate about daily, so a release is
+// accepted on a fully trusted chain plus the exact subject of Tom's verified identity.
+func TestAcceptsTrustedSubject(t *testing.T) {
+	p, _, subject := msSigned(t)
+	if err := VerifyAuthenticode(p, Pin{Subject: subject}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestRejectsOtherSubject(t *testing.T) {
+	p, _, _ := msSigned(t)
+	if err := VerifyAuthenticode(p, Pin{Subject: "CN=Someone Else, O=Someone Else, C=US"}); !errors.Is(err, ErrSigner) {
+		t.Fatalf("want ErrSigner, got %v", err)
+	}
+}
+
+func TestSubjectModeNeverAllowsUntrustedRoot(t *testing.T) {
+	self, _ := os.Executable() // unsigned
+	if err := VerifyAuthenticode(self, Pin{Subject: "", AllowUntrustedRoot: true}); !errors.Is(err, ErrSigner) {
+		t.Fatalf("an empty pin accepted a file: %v", err)
 	}
 }
 
 func TestRejectsUnsignedExe(t *testing.T) {
 	self, _ := os.Executable() // the go test binary: never signed
-	if err := VerifyAuthenticode(self, []string{strings.Repeat("00", 20)}, true); !errors.Is(err, ErrSigner) {
+	if err := VerifyAuthenticode(self, Pin{Thumbprints: []string{strings.Repeat("00", 20)}, AllowUntrustedRoot: true}); !errors.Is(err, ErrSigner) {
 		t.Fatalf("want ErrSigner, got %v", err)
 	}
 }

@@ -41,7 +41,7 @@ in the next revision.
 | Key | Where | If lost |
 |---|---|---|
 | Update-signing key (Ed25519) | `%USERPROFILE%\.tranduil-keys\update_priv.key`, made once by `python scripts/keys.py new` | Installed copies can't update any more. Make a new key and ship a build that people must install by hand. **Keep an offline backup.** |
-| Code-signing (Azure Trusted Signing) | Azure account; `TRANDUIL_AZURE_METADATA`, `TRANDUIL_AZURE_DLIB`, `TRANDUIL_RELEASE_THUMBPRINTS` | A new certificate thumbprint means installed updaters reject new installers. Add the new thumbprint in a release signed with the old one before switching. |
+| Code-signing (Azure Trusted Signing) | Azure account; `TRANDUIL_AZURE_METADATA`, `TRANDUIL_AZURE_DLIB`, `TRANDUIL_RELEASE_SUBJECT` (the certificate subject exactly as Windows shows it, for example from `Get-AuthenticodeSignature`) | Azure renews the certificate itself about daily, which is fine: installed updaters check the subject and a trusted chain, not the thumbprint. If the validated identity (so the subject) ever changes, ship one release that accepts both subjects before switching. |
 | Test code-signing | `%USERPROFILE%\.tranduil-keys\test-codesign.pfx` | Run `tbuild.py --sign test` and it makes a new one. Test builds only. |
 
 ## Build machine

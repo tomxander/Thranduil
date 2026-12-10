@@ -20,9 +20,10 @@ import version as versions
 
 
 def make(installer: Path, version: str, base_url: str, out: Path, priv_key: Path,
-         expect_thumbprint: str | None = None, licences: list[Path] | None = None) -> Path:
+         expect_thumbprint: str | None = None, licences: list[Path] | None = None,
+         expect_subject: str | None = None) -> Path:
     versions.as_tuple(version)  # raises on a malformed version
-    if not signer.verify(installer, expect_thumbprint=expect_thumbprint):
+    if not signer.verify(installer, expect_thumbprint=expect_thumbprint, expect_subject=expect_subject):
         raise ValueError(f"{installer} is not signed (or not by the expected certificate)")
 
     out.mkdir(parents=True, exist_ok=True)

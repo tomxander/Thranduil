@@ -61,3 +61,18 @@ def test_azure_backend_unconfigured_raises(unsigned_exe, monkeypatch):
     monkeypatch.delenv("TRANDUIL_AZURE_METADATA", raising=False)
     with pytest.raises(RuntimeError, match="Azure Trusted Signing not configured"):
         signer.sign([unsigned_exe], "azure")
+
+
+def test_subject_pin_requires_exact_subject(unsigned_exe, keys):
+    signer.sign([unsigned_exe], "test", keys_dir=keys)
+    # The test certificate isn't trusted, so a subject pin (release mode) must refuse it even when
+    # the subject matches.
+    assert signer.verify(unsigned_exe, expect_subject="CN=Tranduil Test Signing (not trusted)") is False
+
+
+def test_subject_pin_rejects_other_subject():
+    import os
+    ps = os.path.join(os.environ["SystemRoot"], "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+    assert signer.verify(Path(ps), expect_subject="CN=Someone Else") is False
+    subject = signer._signature(Path(ps))["subject"]
+    assert signer.verify(Path(ps), expect_subject=subject) is True

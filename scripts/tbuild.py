@@ -62,19 +62,15 @@ def feed_url(args) -> str:
     return args.base_url.rstrip("/") + "/"
 
 
-def release_thumbprints(args) -> list[str]:
-    if args.sign == "test":
-        return [signer.test_thumbprint(signer.KEYS_DIR)]
-    return [t.strip() for t in os.environ.get("TRANDUIL_RELEASE_THUMBPRINTS", "").split(",") if t.strip()]
-
-
 def updater_ldflags(args) -> str:
-    return " ".join([
-        f"-X main.defaultFeed={feed_url(args)}",
-        f"-X main.thumbprints={','.join(release_thumbprints(args))}",
-        f"-X main.allowUntrusted={'true' if args.sign == 'test' else 'false'}",
-        "-s -w",
-    ])
+    """How the updater recognises Tranduil's installers. Releases pin the certificate subject (Azure
+    renews the certificate itself about daily); test builds pin the test certificate's thumbprint."""
+    flags = [f"-X main.defaultFeed={feed_url(args)}"]
+    if args.sign == "test":
+        flags += [f"-X main.thumbprints={signer.test_thumbprint(signer.KEYS_DIR)}", "-X main.allowUntrusted=true"]
+    else:
+        flags += [f'-X "main.signerSubject={os.environ["TRANDUIL_RELEASE_SUBJECT"]}"']
+    return " ".join(flags + ["-s -w"])
 
 
 def inner_binaries(out: Path) -> list[Path]:
@@ -95,7 +91,7 @@ def _run(cmd: list[str], cwd: Path | None = None, env: dict | None = None) -> No
 
 def preflight(args) -> None:
     if args.sign == "azure":
-        missing = [v for v in ("TRANDUIL_AZURE_METADATA", "TRANDUIL_AZURE_DLIB", "TRANDUIL_RELEASE_THUMBPRINTS")
+        missing = [v for v in ("TRANDUIL_AZURE_METADATA", "TRANDUIL_AZURE_DLIB", "TRANDUIL_RELEASE_SUBJECT")
                    if not os.environ.get(v)]
         if missing:
             raise RuntimeError(f"Azure signing needs {', '.join(missing)}")
@@ -160,9 +156,12 @@ def stage_make_release(args) -> None:
     dest = WORK / "release" / v
     if dest.exists():
         shutil.rmtree(dest)
-    thumb = signer.test_thumbprint(signer.KEYS_DIR) if args.sign == "test" else None
+    if args.sign == "test":
+        pin = {"expect_thumbprint": signer.test_thumbprint(signer.KEYS_DIR)}
+    else:
+        pin = {"expect_subject": os.environ["TRANDUIL_RELEASE_SUBJECT"]}
     make_release.make(OUT / "mini_installer.exe", v, args.base_url, dest, signer.KEYS_DIR / "update_priv.key",
-                      expect_thumbprint=thumb, licences=licences)
+                      licences=licences, **pin)
     print(f"release ready: {dest}")
 
 

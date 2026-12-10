@@ -72,12 +72,23 @@ func Download(ctx context.Context, m Manifest, dir string) (path string, err err
 	return dest, nil
 }
 
-// VerifyAuthenticode checks the file's code signature and that the signing certificate is one of
-// the pinned thumbprints. allowUntrustedRoot is for test-signed builds only: it accepts a signature
-// whose root Windows doesn't trust, still only from a pinned certificate.
-func VerifyAuthenticode(path string, thumbprints []string, allowUntrustedRoot bool) error {
+// Pin says which signer to accept.
+//   - Releases set Subject: the signature must chain to a root Windows trusts and the signing
+//     certificate's subject must equal Subject exactly. Azure Trusted Signing renews its certificate
+//     about daily, so a thumbprint can't be pinned for releases; the subject is Tom's verified identity.
+//   - Test builds set Thumbprints (and AllowUntrustedRoot): only the pinned test certificate, whose
+//     root Windows doesn't trust.
+type Pin struct {
+	Thumbprints        []string
+	Subject            string
+	AllowUntrustedRoot bool
+}
+
+// VerifyAuthenticode checks the file's code signature against the pin.
+func VerifyAuthenticode(path string, p Pin) error {
 	ps := "$s = Get-AuthenticodeSignature -LiteralPath $env:TRANDUIL_SIGFILE; " +
-		"@{status = [string]$s.Status; thumb = $s.SignerCertificate.Thumbprint} | ConvertTo-Json -Compress"
+		"@{status = [string]$s.Status; thumb = $s.SignerCertificate.Thumbprint; " +
+		"subject = $s.SignerCertificate.Subject} | ConvertTo-Json -Compress"
 	cmd := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", ps)
 	cmd.Env = append(os.Environ(), "TRANDUIL_SIGFILE="+path)
 	out, err := cmd.Output()
@@ -85,14 +96,23 @@ func VerifyAuthenticode(path string, thumbprints []string, allowUntrustedRoot bo
 		return fmt.Errorf("%w: can't read signature: %v", ErrSigner, err)
 	}
 	var sig struct {
-		Status string `json:"status"`
-		Thumb  string `json:"thumb"`
+		Status  string `json:"status"`
+		Thumb   string `json:"thumb"`
+		Subject string `json:"subject"`
 	}
 	if err := json.Unmarshal(out, &sig); err != nil {
 		return fmt.Errorf("%w: %v", ErrSigner, err)
 	}
+
+	if p.Subject != "" {
+		if sig.Status == "Valid" && sig.Subject == p.Subject {
+			return nil
+		}
+		return fmt.Errorf("%w (status %s, subject %q)", ErrSigner, sig.Status, sig.Subject)
+	}
+
 	pinned := false
-	for _, t := range thumbprints {
+	for _, t := range p.Thumbprints {
 		if t != "" && strings.EqualFold(t, sig.Thumb) {
 			pinned = true
 		}
@@ -102,7 +122,7 @@ func VerifyAuthenticode(path string, thumbprints []string, allowUntrustedRoot bo
 		return fmt.Errorf("%w (status %s, thumbprint %q)", ErrSigner, sig.Status, sig.Thumb)
 	case sig.Status == "Valid":
 		return nil
-	case allowUntrustedRoot && sig.Status == "UnknownError":
+	case p.AllowUntrustedRoot && sig.Status == "UnknownError":
 		return nil
 	default:
 		return fmt.Errorf("%w (status %s)", ErrSigner, sig.Status)

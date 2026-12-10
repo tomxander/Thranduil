@@ -20,9 +20,11 @@ import (
 	"tranduil/updater/update"
 )
 
-// Set at link time by tbuild.py: -X main.defaultFeed=... -X main.thumbprints=A,B -X main.allowUntrusted=true
+// Set at link time by tbuild.py. Release builds: -X main.signerSubject=<Tom's certificate subject>.
+// Test builds: -X main.thumbprints=<test cert> -X main.allowUntrusted=true.
 var (
 	defaultFeed    = ""
+	signerSubject  = ""
 	thumbprints    = ""
 	allowUntrusted = "false"
 )
@@ -168,8 +170,11 @@ func main() {
 	}
 	cfg := Config{
 		Feed: *feed, StateDir: *stateDir, AppDir: *appDir, PubKey: embeddedPubKey, Now: time.Now,
-		Verify: func(p string) error { return update.VerifyAuthenticode(p, pins, allowUntrusted == "true") },
-		Stage:  update.Stage,
+		Verify: func(p string) error {
+			return update.VerifyAuthenticode(p, update.Pin{Subject: signerSubject, Thumbprints: pins,
+				AllowUntrustedRoot: allowUntrusted == "true"})
+		},
+		Stage: update.Stage,
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	defer cancel()
