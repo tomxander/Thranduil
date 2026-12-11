@@ -1,4 +1,4 @@
 # ungoogled-chromium-windows, pinned. Bump tag and commit together.
 url=https://github.com/ungoogled-software/ungoogled-chromium-windows.git
-tag=158.0.8127.107-1.1
-commit=1beacf7de96951ea34d370a499b95a21ac31292e
+tag=159.0.8154.58-1.1
+commit=c1ce31f871301152b3f3bd7b298fbdd1bcc03add

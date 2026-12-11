@@ -16,7 +16,7 @@
  #include "base/scoped_native_library.h"
  #include "base/strings/cstring_view.h"
  #include "base/strings/string_number_conversions.h"
-@@ -591,6 +593,27 @@
+@@ -583,6 +585,27 @@
    }
  }
  
@@ -44,7 +44,7 @@
  }  // namespace
  
  void MaybeLoadAllImportsForCoreDlls(
-@@ -895,6 +918,11 @@
+@@ -882,6 +905,11 @@
    }
  
    base::ImportantFileWriterCleaner::GetInstance().Start();
