@@ -35,7 +35,7 @@ in the next revision.
    - then the e2e tests, with `TRANDUIL_INSTALLER` set to the new installer;
    - and the update rehearsal, with `TRANDUIL_OLD_INSTALLER` and `TRANDUIL_NEW_RELEASE` set.
 7. **Network audit:** if `test_network_audit.py` shows a new host, the website's "what leaves your
-   PC" table must change before the release goes out, or the host must be removed.
+   PC" table (drafted in `docs/network.md`) must change before the release goes out, or the host must be removed.
 8. **Publish:** upload everything in `E:\tw\release\<version>\` to the site's `tranduil/update/`
    folder. Upload `stable.json` and `stable.json.sig` **last**, so no copy ever sees a manifest
    for an installer that isn't there yet.
