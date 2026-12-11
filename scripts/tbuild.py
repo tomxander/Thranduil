@@ -98,7 +98,7 @@ def clean_source(ucw: Path) -> None:
     src = ucw / "build" / "src"
     if src.exists():
         print(f"  removing {src} (the download cache is kept)", flush=True)
-        shutil.rmtree(src)
+        fetch_upstream._rmtree(src)  # clears read-only git pack files too
 
 
 def check_update_key(priv: Path, pub: Path) -> None:

@@ -109,6 +109,19 @@ def test_clean_source_keeps_download_cache(tmp_path):
     assert (ucw / "build" / "download_cache" / "chromium.tar.xz").read_text() == "big"
 
 
+def test_clean_source_removes_read_only_files(tmp_path):
+    # Git marks pack files read-only on Windows; the 159 build stopped on one in a vendored repo.
+    import os
+    import stat
+    ucw = tmp_path / "ucw"
+    pack = ucw / "build" / "src" / "third_party" / "x" / ".git" / "objects" / "pack" / "pack-1.idx"
+    pack.parent.mkdir(parents=True)
+    pack.write_text("idx")
+    os.chmod(pack, stat.S_IREAD)
+    tbuild.clean_source(ucw)
+    assert not (ucw / "build" / "src").exists()
+
+
 def test_clean_source_without_tree_is_fine(tmp_path):
     tbuild.clean_source(tmp_path / "ucw")
 
