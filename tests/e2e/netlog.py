@@ -1,6 +1,7 @@
 """Reads the hosts a Chromium NetLog (--log-net-log=FILE) shows the browser reaching for.
 
-A host counts if it was resolved, requested, or connected to by IP. Local addresses and internal
+A host counts if it was resolved, requested, or connected to by an IP that DNS did not give for a
+name already counted. Local addresses and internal
 schemes (chrome://, data:, ...) are left out: they never leave the PC.
 """
 from __future__ import annotations
@@ -33,11 +34,26 @@ def _host_of(value: str) -> str | None:
     return value.rsplit(":", 1)[0] if value.count(":") == 1 else value
 
 
+def _resolved_addresses(events: list, names: dict) -> set[str]:
+    """Addresses DNS returned for a name. The name itself is already counted from the resolver."""
+    out = set()
+    for event in events:
+        if not names.get(event.get("type"), "").startswith("HOST_RESOLVER"):
+            continue
+        for result in (event.get("params") or {}).get("results", []) or []:
+            for endpoint in result.get("endpoints", []) if isinstance(result, dict) else []:
+                if isinstance(endpoint, dict) and isinstance(endpoint.get("address"), str):
+                    out.add(endpoint["address"].lower())
+    return out
+
+
 def hosts(path: Path) -> set[str]:
     log = _load(path)
     names = {v: k for k, v in log["constants"]["logEventTypes"].items()}
+    events = log.get("events", [])
+    resolved = _resolved_addresses(events, names)
     found = set()
-    for event in log.get("events", []):
+    for event in events:
         kind = names.get(event.get("type"), "")
         params = event.get("params") or {}
         candidates = []
@@ -47,7 +63,8 @@ def hosts(path: Path) -> set[str]:
             url = urlsplit(params["url"])  # always a URL, even data: with no "//"
             candidates.append(url.hostname if url.scheme in NETWORK_SCHEMES else None)
         if kind == "TCP_CONNECT":
-            candidates.extend(_host_of(a) for a in params.get("address_list", []) if isinstance(a, str))
+            addresses = (_host_of(a) for a in params.get("address_list", []) if isinstance(a, str))
+            candidates.extend(a for a in addresses if a and a.lower() not in resolved)
         for host in candidates:
             if host and host.lower() not in LOCAL:
                 found.add(host.lower())

@@ -48,3 +48,17 @@ def test_truncated_log_still_parses(tmp_path):
     path.write_text(json.dumps({"constants": {"logEventTypes": TYPES}, "events": [
         ev("URL_REQUEST_START_JOB", url="https://a.example/")]})[:-2] + ",\n")
     assert netlog.hosts(path) == {"a.example"}
+
+
+def test_connects_to_resolved_addresses_count_as_the_resolved_host(tmp_path):
+    # Chromium connects to the addresses DNS gave it for a name; those are the name, not new hosts.
+    p = write(tmp_path, [
+        ev("HOST_RESOLVER_MANAGER_REQUEST", host="https://update.googleapis.com"),
+        {**ev("HOST_RESOLVER_DNS_TASK", results=[{"domain_name": "update.googleapis.com", "endpoints": [
+            {"address": "142.250.146.113", "port": 0}, {"address": "2404:6800:4000:100e::66", "port": 0}]}]),
+         "phase": 2},
+        ev("TCP_CONNECT", address_list=["[2404:6800:4000:100e::66]:443"]),
+        ev("TCP_CONNECT", address_list=["142.250.146.113:443"]),
+        ev("TCP_CONNECT", address_list=["203.0.113.9:443"]),
+    ])
+    assert netlog.hosts(p) == {"update.googleapis.com", "203.0.113.9"}
