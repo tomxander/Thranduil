@@ -54,3 +54,25 @@ and `clang 21.1.7`.
 - `tbuild.py --resume` keeps the patched, generated tree and runs only the final ninja step, so a
   failure late in the compile no longer costs the steps already built. Launcher:
   `E:\tw\build-158-resume.cmd`. Attempt 3 resumed with 39,664 steps left and passed metagen.
+
+### 11 Dec 2026, Chromium 158.0.8127.107, attempt 3 (finished)
+
+- `tbuild.py --resume` compiled the remaining 39,664 steps in 4 h 59 min (05:34 to 10:33). With
+  attempt 2's 77 minutes, a full build of this machine's 58,805 steps takes about 6 h 15 min.
+- The longest single step is linking `chrome.dll`, which runs for a long time with no new log lines.
+- `out\Default` holds 14 GB after the build.
+- Output: `E:\tw\release\158.0.8127.10701\` with a 139 MB installer, `stable.json`, its signature and
+  `SHA256SUMS`. The installer, `chrome.exe` and `tranduil_update.exe` carry the test signature.
+- End-to-end install tests pass (version, install paths, signature, shared registry keys).
+
+### Running the end-to-end tests from Claude's desktop app
+
+The desktop app is a packaged Windows app, so anything it writes under `%LOCALAPPDATA%` or
+`%APPDATA%` goes into the app's private copy of those folders. Two things break because of that:
+
+- A Tranduil installed from the app's own shell won't start (side-by-side error 14001): Windows
+  resolves `chrome.exe`'s version-folder manifest outside the package and can't see the files.
+- Python packages installed with `pip --user` are invisible outside the app.
+
+So run the end-to-end tests from a normal terminal: `E:\tw\run-e2e-158.ps1` (Python packages from
+`E:\tw\pydeps`, installed with `pip install --target E:\tw\pydeps -r requirements-dev.txt`).
