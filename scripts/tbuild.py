@@ -142,10 +142,15 @@ def stage_clean_source(args) -> None:
 
 
 def build_env(base: dict, work: Path = WORK) -> dict:
-    """The compile's temporary files go to the work drive, not C:."""
+    """The compile's temporary files go to the work drive, not C:. The gn that
+    build.py bootstraps into out\\Default goes on PATH, where V8's metagen looks."""
     tmp = work / "tmp"
     tmp.mkdir(parents=True, exist_ok=True)
-    return {**base, "TEMP": str(tmp), "TMP": str(tmp)}
+    out = work / "ucw" / "build" / "src" / "out" / "Default"
+    env = {k: v for k, v in base.items() if k.upper() != "PATH"}
+    path = next((v for k, v in base.items() if k.upper() == "PATH"), "")
+    env["PATH"] = f"{out};{path}" if path else str(out)
+    return {**env, "TEMP": str(tmp), "TMP": str(tmp)}
 
 
 def stage_upstream_build(args) -> None:

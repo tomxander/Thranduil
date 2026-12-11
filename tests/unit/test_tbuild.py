@@ -118,4 +118,17 @@ def test_pub_key_is_binary_in_git():
 def test_build_temp_files_go_to_the_work_drive(tmp_path):
     env = tbuild.build_env({"PATH": "x", "TEMP": r"C:\Users\u\AppData\Local\Temp"}, work=tmp_path)
     assert env["TEMP"] == env["TMP"] == str(tmp_path / "tmp")
-    assert (tmp_path / "tmp").is_dir() and env["PATH"] == "x"
+    assert (tmp_path / "tmp").is_dir()
+
+
+def test_build_puts_bootstrapped_gn_on_path(tmp_path):
+    # V8's metagen looks for gn under buildtools\win or on PATH; build.py bootstraps it into out\Default.
+    out = str(tmp_path / "ucw" / "build" / "src" / "out" / "Default")
+    env = tbuild.build_env({"PATH": r"C:\x;C:\y"}, work=tmp_path)
+    assert env["PATH"] == out + r";C:\x;C:\y"
+
+
+def test_build_path_keeps_one_path_key_whatever_its_case(tmp_path):
+    env = tbuild.build_env({"Path": r"C:\x"}, work=tmp_path)
+    assert [k for k in env if k.upper() == "PATH"] == ["PATH"]
+    assert env["PATH"].endswith(r";C:\x")
