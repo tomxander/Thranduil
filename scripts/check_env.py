@@ -13,8 +13,8 @@ from pathlib import Path
 
 MIN_FREE_GB = 110
 BUILD_DRIVE = "E"
-MIN_FREE_GB_C = 15
-SDK_VERSION = "10.0.26100.0"
+MIN_FREE_GB_C = 8  # toolchain installed; build temp files go to E:\tw\tmp (tbuild.py)
+SDK_VERSION = "10.0.28000.0"  # Chromium 158: build/vs_toolchain.py SDK_VERSION
 PINNED_MODULES = {"httplib2": "0.22.0", "clang": "21.1.7"}
 VS_COMPONENTS = (
     "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
@@ -43,7 +43,7 @@ def run_checks(probe) -> list[CheckResult]:
     free_c = probe.free_gb("C")
     results.append(CheckResult(
         "disk_c", free_c >= MIN_FREE_GB_C,
-        f"C: has {free_c} GB free, needs {MIN_FREE_GB_C} GB for Visual Studio and temp files"))
+        f"C: has {free_c} GB free, needs {MIN_FREE_GB_C} GB"))
 
     lp = probe.long_paths_enabled()
     results.append(CheckResult("long_paths", lp, "LongPathsEnabled is " + ("1" if lp else "0, must be 1")))

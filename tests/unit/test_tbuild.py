@@ -25,6 +25,29 @@ def test_skip_upstream_build_for_repack_only():
     assert stages[-4:] == ["sign_binaries", "repack_installer", "sign_installer", "make_release"]
 
 
+def test_resume_keeps_the_tree_and_compiles():
+    stages = tbuild.plan_stages(args("--resume"))
+    assert not {"fetch_upstream", "prepare_tree", "clean_source"} & set(stages)
+    assert stages[stages.index("upstream_build") + 1] == "build_updater"
+
+
+def test_fresh_build_runs_upstream_build_py():
+    cmd, cwd = tbuild.upstream_build_cmd(args())
+    assert cmd[1:] == ["build.py", "--tarball"] and cwd == tbuild.UCW
+
+
+def test_resume_runs_ninja_in_the_existing_tree():
+    cmd, cwd = tbuild.upstream_build_cmd(args("--resume"))
+    assert cwd == tbuild.UCW / "build" / "src"
+    assert cmd == [str(cwd / "third_party" / "ninja" / "ninja.exe"), "-C", r"out\Default",
+                   "chrome", "chromedriver", "mini_installer"]
+
+
+def test_resume_and_no_chromium_build_conflict():
+    with pytest.raises(SystemExit):
+        args("--resume", "--no-chromium-build")
+
+
 def test_azure_without_config_stops_before_build(monkeypatch):
     for var in ("TRANDUIL_AZURE_METADATA", "TRANDUIL_AZURE_DLIB", "TRANDUIL_RELEASE_SUBJECT"):
         monkeypatch.delenv(var, raising=False)
@@ -113,3 +136,22 @@ def test_preflight_rejects_placeholder_public_key(tmp_path):
 def test_pub_key_is_binary_in_git():
     attrs = (Path(__file__).resolve().parents[2] / ".gitattributes").read_text()
     assert "updater/cmd/tranduil_update/update_pub.key binary" in attrs.splitlines()
+
+
+def test_build_temp_files_go_to_the_work_drive(tmp_path):
+    env = tbuild.build_env({"PATH": "x", "TEMP": r"C:\Users\u\AppData\Local\Temp"}, work=tmp_path)
+    assert env["TEMP"] == env["TMP"] == str(tmp_path / "tmp")
+    assert (tmp_path / "tmp").is_dir()
+
+
+def test_build_puts_bootstrapped_gn_on_path(tmp_path):
+    # V8's metagen looks for gn under buildtools\win or on PATH; build.py bootstraps it into out\Default.
+    out = str(tmp_path / "ucw" / "build" / "src" / "out" / "Default")
+    env = tbuild.build_env({"PATH": r"C:\x;C:\y"}, work=tmp_path)
+    assert env["PATH"] == out + r";C:\x;C:\y"
+
+
+def test_build_path_keeps_one_path_key_whatever_its_case(tmp_path):
+    env = tbuild.build_env({"Path": r"C:\x"}, work=tmp_path)
+    assert [k for k in env if k.upper() == "PATH"] == ["PATH"]
+    assert env["PATH"].endswith(r";C:\x")

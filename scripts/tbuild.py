@@ -45,8 +45,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     ap.add_argument("--sign", choices=("test", "azure"), required=True)
     ap.add_argument("--base-url", required=True, help="where the release folder will be served")
     ap.add_argument("--drop", nargs="*", default=[], help="Tranduil patches to leave out")
-    ap.add_argument("--no-chromium-build", action="store_true",
-                    help="reuse the existing Chromium build; only rebuild the updater, sign and repack")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--no-chromium-build", action="store_true",
+                      help="reuse the existing Chromium build; only rebuild the updater, sign and repack")
+    mode.add_argument("--resume", action="store_true",
+                      help="keep the patched tree and carry on compiling where the last build stopped")
     return ap.parse_args(argv)
 
 
@@ -55,6 +58,8 @@ def plan_stages(args: argparse.Namespace) -> list[str]:
               "build_updater", "sign_binaries", "repack_installer", "sign_installer", "make_release"]
     if args.no_chromium_build:
         stages = [s for s in stages if s not in ("fetch_upstream", "prepare_tree", "clean_source", "upstream_build")]
+    if args.resume:
+        stages = [s for s in stages if s not in ("fetch_upstream", "prepare_tree", "clean_source")]
     return stages
 
 
@@ -141,8 +146,31 @@ def stage_clean_source(args) -> None:
     clean_source(UCW)
 
 
+def build_env(base: dict, work: Path = WORK) -> dict:
+    """The compile's temporary files go to the work drive, not C:. The gn that
+    build.py bootstraps into out\\Default goes on PATH, where V8's metagen looks."""
+    tmp = work / "tmp"
+    tmp.mkdir(parents=True, exist_ok=True)
+    out = work / "ucw" / "build" / "src" / "out" / "Default"
+    env = {k: v for k, v in base.items() if k.upper() != "PATH"}
+    path = next((v for k, v in base.items() if k.upper() == "PATH"), "")
+    env["PATH"] = f"{out};{path}" if path else str(out)
+    return {**env, "TEMP": str(tmp), "TMP": str(tmp)}
+
+
+def upstream_build_cmd(args) -> tuple[list[str], Path]:
+    """A fresh build runs upstream's build.py. A resumed one runs only its final ninja step, in the
+    already unpacked, patched and generated tree (the caller's environment must have vcvars set)."""
+    if not args.resume:
+        return [sys.executable, "build.py", "--tarball"], UCW
+    src = UCW / "build" / "src"
+    return [str(src / "third_party" / "ninja" / "ninja.exe"), "-C", r"out\Default",
+            "chrome", "chromedriver", "mini_installer"], src
+
+
 def stage_upstream_build(args) -> None:
-    _run([sys.executable, "build.py", "--tarball"], cwd=UCW)
+    cmd, cwd = upstream_build_cmd(args)
+    _run(cmd, cwd=cwd, env=build_env(dict(os.environ)))
 
 
 def stage_build_updater(args) -> None:

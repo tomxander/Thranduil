@@ -33,4 +33,24 @@ and `clang 21.1.7`.
 
 ## Builds
 
-_(none yet)_
+### 11 Dec 2026, Chromium 158.0.8127.107, attempt 1 (stopped at gn gen)
+
+- Unpacking, upstream's 110 ungoogled patches and 25 Windows patches, and all five Tranduil patches
+  (branding, coexist, crlset, update-launch, version → PATCH=10701) applied cleanly. Wall time to that
+  point: about 14 minutes.
+- `gn gen` failed: Chromium 158 needs **Windows SDK 10.0.28000** (`build/vs_toolchain.py` SDK_VERSION),
+  not 26100. Upstream's CI builds with Visual Studio 2022 and installs SDK 28000 on top
+  (`.github/actions/prepare/action.yml`), so Visual Studio 2022 Build Tools 17.14 stays.
+- The build is pinned to VS 2022 Build Tools by `E:\tw\build-158.cmd` (`vs2022_install`,
+  `GYP_MSVS_VERSION=2022`, `DEPOT_TOOLS_WIN_TOOLCHAIN=0`). The PC also has VS 2022 Community 17.9 and
+  VS 2026 Build Tools 18.10, which Chromium could otherwise pick.
+
+### 11 Dec 2026, Chromium 158.0.8127.107, attempt 2 (stopped at V8 metagen)
+
+- With SDK 28000 installed and build temp files on `E:\tw\tmp`, `gn gen` passed and ninja reached
+  step 19,142 of 58,805 in 77 minutes.
+- V8's `run_metagen` failed: it looks for `gn.exe` under `buildtools\win\` or on PATH, but upstream's
+  `build.py` bootstraps gn into `out\Default\`. `tbuild.build_env` now puts `out\Default` first on PATH.
+- `tbuild.py --resume` keeps the patched, generated tree and runs only the final ninja step, so a
+  failure late in the compile no longer costs the steps already built. Launcher:
+  `E:\tw\build-158-resume.cmd`. Attempt 3 resumed with 39,664 steps left and passed metagen.
