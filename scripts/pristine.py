@@ -12,10 +12,27 @@ import base64
 import re
 import subprocess
 import tempfile
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
 CACHE = Path(r"E:\tw\pristine")
+ATTEMPTS = 6
+RETRY = {429, 500, 502, 503, 504}  # googlesource answers bursts with 429/503
+_sleep = time.sleep
+
+
+def _get(url: str) -> bytes:
+    for attempt in range(ATTEMPTS):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as resp:
+                return resp.read()
+        except urllib.error.HTTPError as e:
+            if e.code not in RETRY or attempt == ATTEMPTS - 1:
+                raise
+        _sleep(5 * 2 ** attempt)
+    raise AssertionError("unreachable")
 
 
 def fetch_googlesource(version: str, rel: str) -> str:
@@ -23,8 +40,7 @@ def fetch_googlesource(version: str, rel: str) -> str:
     if cached.exists():
         return cached.read_text(encoding="utf-8")
     url = f"https://chromium.googlesource.com/chromium/src/+/refs/tags/{version}/{rel}?format=TEXT"
-    with urllib.request.urlopen(url, timeout=60) as resp:
-        text = base64.b64decode(resp.read()).decode("utf-8")
+    text = base64.b64decode(_get(url)).decode("utf-8")
     cached.parent.mkdir(parents=True, exist_ok=True)
     cached.write_text(text, encoding="utf-8", newline="\n")
     return text
