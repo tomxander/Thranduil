@@ -44,3 +44,13 @@ and `clang 21.1.7`.
 - The build is pinned to VS 2022 Build Tools by `E:\tw\build-158.cmd` (`vs2022_install`,
   `GYP_MSVS_VERSION=2022`, `DEPOT_TOOLS_WIN_TOOLCHAIN=0`). The PC also has VS 2022 Community 17.9 and
   VS 2026 Build Tools 18.10, which Chromium could otherwise pick.
+
+### 11 Dec 2026, Chromium 158.0.8127.107, attempt 2 (stopped at V8 metagen)
+
+- With SDK 28000 installed and build temp files on `E:\tw\tmp`, `gn gen` passed and ninja reached
+  step 19,142 of 58,805 in 77 minutes.
+- V8's `run_metagen` failed: it looks for `gn.exe` under `buildtools\win\` or on PATH, but upstream's
+  `build.py` bootstraps gn into `out\Default\`. `tbuild.build_env` now puts `out\Default` first on PATH.
+- `tbuild.py --resume` keeps the patched, generated tree and runs only the final ninja step, so a
+  failure late in the compile no longer costs the steps already built. Launcher:
+  `E:\tw\build-158-resume.cmd`. Attempt 3 resumed with 39,664 steps left and passed metagen.

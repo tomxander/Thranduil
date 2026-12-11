@@ -25,6 +25,29 @@ def test_skip_upstream_build_for_repack_only():
     assert stages[-4:] == ["sign_binaries", "repack_installer", "sign_installer", "make_release"]
 
 
+def test_resume_keeps_the_tree_and_compiles():
+    stages = tbuild.plan_stages(args("--resume"))
+    assert not {"fetch_upstream", "prepare_tree", "clean_source"} & set(stages)
+    assert stages[stages.index("upstream_build") + 1] == "build_updater"
+
+
+def test_fresh_build_runs_upstream_build_py():
+    cmd, cwd = tbuild.upstream_build_cmd(args())
+    assert cmd[1:] == ["build.py", "--tarball"] and cwd == tbuild.UCW
+
+
+def test_resume_runs_ninja_in_the_existing_tree():
+    cmd, cwd = tbuild.upstream_build_cmd(args("--resume"))
+    assert cwd == tbuild.UCW / "build" / "src"
+    assert cmd == [str(cwd / "third_party" / "ninja" / "ninja.exe"), "-C", r"out\Default",
+                   "chrome", "chromedriver", "mini_installer"]
+
+
+def test_resume_and_no_chromium_build_conflict():
+    with pytest.raises(SystemExit):
+        args("--resume", "--no-chromium-build")
+
+
 def test_azure_without_config_stops_before_build(monkeypatch):
     for var in ("TRANDUIL_AZURE_METADATA", "TRANDUIL_AZURE_DLIB", "TRANDUIL_RELEASE_SUBJECT"):
         monkeypatch.delenv(var, raising=False)
