@@ -65,6 +65,19 @@ and `clang 21.1.7`.
   `SHA256SUMS`. The installer, `chrome.exe` and `tranduil_update.exe` carry the test signature.
 - End-to-end install tests pass (version, install paths, signature, shared registry keys).
 
+### 12 Dec 2026, Chromium 159.0.8154.58, attempt 2 (finished)
+
+- Attempt 1 stopped in `clean_source`: `shutil.rmtree` could not delete read-only git pack files
+  under `third_party\rust-toolchain-intermediate`. Fixed in `tbuild.py` (commit 20db3a4).
+- Attempt 2 ran the full build from scratch, start to finish, in 6 h 58 min (00:24 to 07:22), with
+  58,951 ninja steps.
+- Output: `E:\tw\release\159.0.8154.5801\` with a 139 MB installer, `stable.json`, its signature and
+  `SHA256SUMS`, test-signed.
+- The 158 to 159 update rehearsal (`tests/e2e/test_update.py`, run with `E:\tw\run-e2e-159.ps1`)
+  passes all 5 tests in 4 min 38 s: plain update, update staged while the browser runs, no update
+  when the feed offers the installed version, install and update under a non-ASCII profile path,
+  and the browser starting the updater.
+
 ### Running the end-to-end tests from Claude's desktop app
 
 The desktop app is a packaged Windows app, so anything it writes under `%LOCALAPPDATA%` or

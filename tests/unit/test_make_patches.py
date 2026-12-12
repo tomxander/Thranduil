@@ -47,9 +47,29 @@ def test_tranduil_patches_are_not_upstream():
 
 
 @pytest.mark.parametrize("name", list(make_patches.PATCHES))
-def test_committed_patches_regenerate_exactly(name):
-    # The committed patch must be what the generator makes; otherwise someone hand-edited it.
+def test_generator_matches_frozen_158_patches(name):
+    # What the generator made for 158, frozen when 158 was the pin. A change here is a generator change.
     made = make_patches.make_all("158.0.8127.107", MINI, IDS, fetch=fake_fetch)
+    assert made[name] == (FIX / "patches-158" / name).read_text(encoding="utf-8")
+
+
+UCW = ROOT / "upstream" / "ucw"
+
+
+def _pinned_version() -> str | None:
+    f = UCW / "ungoogled-chromium" / "chromium_version.txt"
+    return f.read_text().strip() if f.exists() else None
+
+
+@pytest.mark.parametrize("name", list(make_patches.PATCHES))
+def test_committed_patches_regenerate_exactly(name):
+    # The committed patch must be what the generator makes from the pinned upstream; otherwise
+    # someone hand-edited it or forgot to rerun make_patches.py after a bump. Needs upstream/ucw and
+    # the Chromium files cached by make_patches.py, so it only runs on the build machine.
+    version = _pinned_version()
+    if version is None or not (pristine.CACHE / version).is_dir():
+        pytest.skip("needs upstream/ucw and E:\\tw\\pristine for the pinned version (run make_patches.py)")
+    made = make_patches.make_all(version, UCW, IDS)
     assert made[name] == (ROOT / "patches" / "tranduil" / name).read_text(encoding="utf-8")
 
 
