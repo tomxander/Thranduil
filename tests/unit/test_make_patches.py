@@ -87,6 +87,23 @@ def test_refuses_empty_patch(monkeypatch):
         make_patches.make_all("158.0.8127.107", MINI, IDS, fetch=fake_fetch)
 
 
+def test_second_patch_on_same_file_diffs_against_first(monkeypatch):
+    # Two patches that edit one file: the later one's "before" is the file as the earlier one left
+    # it, so applying them in series order works.
+    rel = "chrome/app/theme/chromium/BRANDING"
+    monkeypatch.setitem(make_patches.PATCHES, "a.patch", {rel: lambda text, ids: text + "a\n"})
+    monkeypatch.setitem(make_patches.PATCHES, "b.patch", {rel: lambda text, ids: text + "b\n"})
+    made = make_patches.make_all("158.0.8127.107", MINI, IDS, fetch=fake_fetch)
+    assert "+a\n" in made["a.patch"]
+    assert "+a\n" not in made["b.patch"]
+    assert " a\n" in made["b.patch"] and "+b\n" in made["b.patch"]
+
+
+def test_patches_listed_in_series_order():
+    series = (ROOT / "patches" / "series").read_text().split()
+    assert list(make_patches.PATCHES) == series
+
+
 def test_moved_anchor_fails_loudly():
     def moved(version, rel):
         text = fake_fetch(version, rel)

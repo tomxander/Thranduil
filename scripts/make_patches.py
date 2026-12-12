@@ -19,6 +19,8 @@ import rebrand
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# In patches/series order: a patch that edits a file another patch also edits is diffed against
+# the file as the earlier patches leave it.
 PATCHES = {
     "branding.patch": {
         "chrome/app/chromium_strings.grd": lambda t, ids: rebrand.rebrand_strings(t),
@@ -26,13 +28,13 @@ PATCHES = {
         "chrome/app/theme/chromium/BRANDING": lambda t, ids: rebrand.rebrand_branding(t),
         "chrome/install_static/chromium_install_modes.h": lambda t, ids: rebrand.rebrand_install_modes(t, ids),
     },
-    "crlset.patch": {
-        "chrome/browser/component_updater/registration.cc": lambda t, ids: edits.crlset_registration(t),
-        "components/update_client/update_checker.cc": lambda t, ids: edits.crlset_update_checker(t),
-    },
     "coexist.patch": {
         "chrome/installer/util/shell_util.cc": lambda t, ids: edits.coexist_shell_util(t),
         "chrome/installer/setup/uninstall.cc": lambda t, ids: edits.coexist_uninstall(t),
+    },
+    "crlset.patch": {
+        "chrome/browser/component_updater/registration.cc": lambda t, ids: edits.crlset_registration(t),
+        "components/update_client/update_checker.cc": lambda t, ids: edits.crlset_update_checker(t),
     },
     "update-launch.patch": {
         "chrome/browser/chrome_browser_main_win.cc": lambda t, ids: edits.update_launch_main_win(t),
@@ -52,7 +54,8 @@ def make_all(version: str, ucw: Path, ids: dict, fetch=pristine.fetch_googlesour
         out = []
         for rel, edit in files.items():
             old = texts[rel]
-            out.extend(difflib.unified_diff(old.splitlines(True), edit(old, ids).splitlines(True),
+            texts[rel] = edit(old, ids)
+            out.extend(difflib.unified_diff(old.splitlines(True), texts[rel].splitlines(True),
                                             f"a/{rel}", f"b/{rel}"))
         if not out:
             raise ValueError(f"{name} came out empty")
