@@ -8,3 +8,4 @@ __pycache__/
 !updater/cmd/tranduil_update/update_pub.key
 .superpowers/
 upstream/ucw/
+extension/_metadata/
