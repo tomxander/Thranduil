@@ -83,7 +83,11 @@ test("the new tab is its page", { skip }, async () => {
   assert.equal(await browser.evaluate(p, "location.href"), `chrome-extension://${ID}/newtab/newtab.html`);
 });
 
-test("on first run, address-field suggestions stay on the PC (initial_preferences)", { skip }, async () => {
+// Headless Chromium never treats a start as a first run, so this one opens a real window:
+// opt-in only (TRANDUIL_WINDOW_TESTS=1), never while someone is using the PC.
+const windowSkip = skip || (process.env.TRANDUIL_WINDOW_TESTS === "1" ? false : "opens a real window: set TRANDUIL_WINDOW_TESTS=1");
+
+test("on first run, address-field suggestions stay on the PC (initial_preferences)", { skip: windowSkip }, async () => {
   const { readFileSync } = await import("node:fs");
   const first = await launch({ builtIn: true, firstRun: true });
   try {
