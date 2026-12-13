@@ -214,7 +214,7 @@ export class Browser {
  * the component copy in <build>\resources\tranduil, nothing loaded from the repo.
  */
 export async function launch({ extensionDir = EXTENSION, args = [], builtIn = false, profile = null,
-  firstRun = false } = {}) {
+  firstRun = false, windowed = false } = {}) {
   const reuse = profile !== null;
   profile ??= mkdtempSync(join(tmpdir(), "tranduil-ext-"));
   // Headless Chromium never treats a start as a first run, so a first run shows a real window.
@@ -230,7 +230,7 @@ export async function launch({ extensionDir = EXTENSION, args = [], builtIn = fa
   }
   rmSync(join(profile, "DevToolsActivePort"), { force: true });
   const proc = spawn(CHROME, [
-    ...(firstRun ? [] : ["--headless=new"]),
+    ...(firstRun || windowed ? [] : ["--headless=new"]),
     "--remote-debugging-port=0",
     `--user-data-dir=${profile}`,
     ...(builtIn ? [] : [`--load-extension=${extensionDir}`]),
