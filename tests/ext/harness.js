@@ -5,7 +5,7 @@
 // resolves to 127.0.0.1, so a test page on "site.test" and a tracker on "doubleclick.net" are both
 // served by serve(). Each launch gets a fresh profile in a temporary folder.
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -150,17 +150,27 @@ export class Browser {
     return { targetId: info.targetId, sessionId };
   }
 
-  /** Stops the extension's service worker, as Chromium does after 30 s idle. */
+  /**
+   * Stops the extension's service worker, as Chromium does after 30 s idle, and resolves once a
+   * fresh one is running (an event, even this harness closing its own page, may start it again
+   * at once). The old worker is marked first, so a worker without the mark is a new one.
+   */
   async stopWorker() {
+    const old = await this.extensionWorker();
+    await this.evaluate(old, "self.__harnessMark = true");
     const id = await this.extensionId();
+    this.extensionIdCache = id;
     const page = await this.newPage(`chrome-extension://${id}/settings/settings.html`);
     await this.cdp.send("ServiceWorker.enable", {}, page.sessionId);
     await this.cdp.send("ServiceWorker.stopAllWorkers", {}, page.sessionId);
     await this.cdp.send("Target.closeTarget", { targetId: page.targetId });
-    const end = Date.now() + 10000;
-    while (Date.now() < end && (await this.workerTarget())) await sleep(100);
-    if (await this.workerTarget()) throw new Error("the worker didn't stop");
-    this.extensionIdCache = id;
+    const end = Date.now() + 15000;
+    while (Date.now() < end) {
+      const sw = await this.extensionWorker().catch(() => null);
+      if (sw && !(await this.evaluate(sw, "self.__harnessMark === true").catch(() => true))) return sw;
+      await sleep(200);
+    }
+    throw new Error("the worker didn't restart fresh");
   }
 
   async workerTarget() {
@@ -196,6 +206,12 @@ export class Browser {
 /** Starts the browser with the extension loaded unpacked. */
 export async function launch({ extensionDir = EXTENSION, args = [] } = {}) {
   const profile = mkdtempSync(join(tmpdir(), "tranduil-ext-"));
+  // Downloads go to <profile>\dl, never the real Downloads folder.
+  mkdirSync(join(profile, "Default"));
+  mkdirSync(join(profile, "dl"));
+  writeFileSync(join(profile, "Default", "Preferences"), JSON.stringify({
+    download: { default_directory: join(profile, "dl"), prompt_for_download: false },
+  }));
   const proc = spawn(CHROME, [
     "--headless=new",
     "--remote-debugging-port=0",

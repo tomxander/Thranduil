@@ -199,6 +199,9 @@ LIFTS.append(Lift("dusk/dusk.js", "Dusk.swift", 218, 734, raw=True,
 window.__tranduilDuskPost = (message) => chrome.runtime.sendMessage({ type: "dusk", message });
 window.__tranduilDusk = """, after=";\n"))
 
+# Capture (Snap.swift): the layer that asks for an area, an element or the whole page.
+LIFTS.append(Lift("capture/overlay.js", "Snap.swift", 224, 497))
+
 HEADER = """\
 // Lifted from Search (github.com/driceroland/Search at {commit}), {swift} lines {first}-{last},
 // by scripts/lift_search.py. Copyright (c) 2026 Office Commun, MIT License (see

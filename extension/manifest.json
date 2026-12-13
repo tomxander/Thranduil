@@ -21,7 +21,10 @@
     "contextMenus",
     "webNavigation",
     "search",
-    "alarms"
+    "alarms",
+    "downloads",
+    "debugger",
+    "clipboardWrite"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -76,5 +79,8 @@
   },
   "chrome_url_overrides": {
     "newtab": "newtab/newtab.html"
+  },
+  "omnibox": {
+    "keyword": ">"
   }
 }

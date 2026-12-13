@@ -25,8 +25,7 @@ test("a tab left alone past the chosen time closes, after the worker has restart
   await browser.newPage(server.url("idle.test", "/"));
   await browser.newPage("about:blank");  // so the idle tab isn't the one on screen
 
-  await browser.stopWorker();
-  sw = await browser.extensionWorker();
+  sw = await browser.stopWorker();
   assert.ok(await browser.evaluate(sw, `chrome.alarms.get("idle-close").then(a => !!a)`));
   assert.deepEqual(await browser.evaluate(sw, `self.tranduil.closeIdle(Date.now() + ${11 * HOUR})`), []);
   const closed = await browser.evaluate(sw, `self.tranduil.closeIdle(Date.now() + ${13 * HOUR})`);

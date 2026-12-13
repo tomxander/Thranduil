@@ -16,7 +16,7 @@ export async function startPicker(tabId) {
 }
 
 /** A small window beside the browser, for a page of this extension about one site. */
-async function openPanel(page, tab, size) {
+export async function openPanel(page, tab, size) {
   const site = siteKey(tab.url);
   if (!site) return;
   const url = chrome.runtime.getURL(`${page}?site=${encodeURIComponent(site)}&tab=${tab.id}`);
