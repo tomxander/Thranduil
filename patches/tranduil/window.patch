@@ -138,7 +138,7 @@
      PaintDiscardRingAndIcon(canvas, GetIconToPaint(), icon_bounds);
 +  } else if (!tranduil_monogram_.empty() &&
 +             (favicon_.IsEmpty() || favicon_.IsImageGenerator()) &&
-+             !GetShowingLoadingAnimation()) {
++             !GetShowingLoadingAnimation() && !should_display_crashed_favicon_) {
 +    // Tranduil: no icon of its own. Chromium's default globe is an image generator; a
 +    // site's icon is an image.
 +    PaintTranduilMonogram(canvas, icon_bounds);

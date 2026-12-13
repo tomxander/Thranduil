@@ -140,6 +140,9 @@ def test_pinned_tab_without_icon_paints_the_letter():
     assert "!tranduil_monogram_.empty() &&" in paint
     assert "(favicon_.IsEmpty() || favicon_.IsImageGenerator())" in paint
     assert "GetNonDefaultFavicon()" not in paint
+    # A crashed tab shows the sad-tab icon, never its letter: checked in the letter's own condition.
+    cond = paint[paint.index("!tranduil_monogram_.empty()"):paint.index("PaintTranduilMonogram(canvas")]
+    assert "!should_display_crashed_favicon_" in cond
     assert "PaintTranduilMonogram(canvas, icon_bounds);" in paint
     assert paint.index("PaintTranduilMonogram") < paint.index("MaybePaintFavicon")
     assert "void TabIcon::PaintTranduilMonogram(gfx::Canvas* canvas" in out

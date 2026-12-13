@@ -27,11 +27,13 @@ function win(action, extra = []) {
 }
 const shot = (name) => win("shot", ["-Path", join(SHOTS, name)]);
 
+// chrome://prefs-internals/<name> answers one pref's bare JSON value (prefs_internals_source.cc);
+// the whole page wraps every pref as {value, metadata}.
 async function pref(path) {
-  const p = await browser.newPage("chrome://prefs-internals");
-  const prefs = JSON.parse(await browser.evaluate(p, "document.body.innerText"));
+  const p = await browser.newPage(`chrome://prefs-internals/${path}`);
+  const value = JSON.parse(await browser.evaluate(p, "document.body.innerText"));
   await browser.cdp.send("Target.closeTarget", { targetId: p.targetId });
-  return path.split(".").reduce((o, k) => o?.[k], prefs);
+  return value;
 }
 
 before(async () => {
