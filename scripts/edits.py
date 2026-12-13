@@ -352,3 +352,264 @@ def window_pin_letter_h(text: str) -> str:
         "MaybePaintFavicon declaration")
     inc = '#include "base/gtest_prod_util.h"\n'
     return _replace_once(text, inc, "#include <string>\n\n" + inc, "gtest_prod_util include")
+
+
+# --- look.patch --------------------------------------------------------------------------------
+# M3b-1: Search's look with tabs on the side. Chromium 159 already draws an inset, rounded,
+# shadowed page (the shadow box) while a side panel is open; with vertical tabs it is always on,
+# with Search's numbers (Design.swift: card inset 8, radius 10), on Search's frame grey. Tab rows
+# are 28 px with radius 9 and a close cross only on hover. A swipe back on a tab a link opened
+# returns to the opener.
+
+def look_card_layout(text: str) -> str:
+    """chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc: the card is on in
+    vertical mode, inset 8 on the top, trailing and bottom edges, and the page is clipped to it."""
+    ns = "namespace {\n"
+    text = _replace_once(text, "\n" + ns,
+        "\n" + ns + "\n"
+        "// Tranduil: Search's card (Design.swift): the page inset 8 from the frame, corners of 10.\n"
+        "constexpr int kTranduilCardInset = 8;\n"
+        "constexpr int kTranduilCardRadius = 10;\n", "first anonymous namespace")
+    sep = ("      info.adjust_for_missing_separator =\n"
+           "          suppress_separator && would_have_separator;\n"
+           "      break;\n"
+           "    }\n"
+           "    case WindowState::kFullscreen:\n")
+    text = _replace_once(text, sep,
+        "      info.adjust_for_missing_separator =\n"
+        "          suppress_separator && would_have_separator;\n"
+        "      // Tranduil: with tabs on the side the page is always a card on the frame.\n"
+        "      if (layout_data_->tab_strip_type == TabStripType::kVertical) {\n"
+        "        info.shadow_box = true;\n"
+        "        info.multi_contents_separator = false;\n"
+        "        info.top_container_separator = has_infobar;\n"
+        "        info.side_panel_top_padding = true;\n"
+        "        info.adjust_for_missing_separator = false;\n"
+        "      }\n"
+        "      break;\n"
+        "    }\n"
+        "    case WindowState::kFullscreen:\n", "normal/maximized separator info")
+    insets = ("    shadow_overlay_insets = gfx::Insets::TLBR(\n"
+              "        scaled_top_padding, side_panel_leading ? 0 : scaled_main_area_padding,\n"
+              "        scaled_main_area_padding,\n"
+              "        side_panel_leading ? scaled_main_area_padding : 0);\n")
+    text = _replace_once(text, insets, insets +
+        "    // Tranduil: the card sits 8 in from the frame, flush with the tab column on its leading\n"
+        "    // edge; a side panel on the trailing edge brings its own gap.\n"
+        "    if (layout_data_->tab_strip_type == TabStripType::kVertical &&\n"
+        "        !is_fullscreen(layout_data_->window_state)) {\n"
+        "      const bool panel_trailing =\n"
+        "          horizontal_layout.has_side_panel() && !side_panel_leading;\n"
+        "      shadow_overlay_insets = gfx::Insets::TLBR(\n"
+        "          kTranduilCardInset, 0, kTranduilCardInset,\n"
+        "          panel_trailing ? 0 : kTranduilCardInset);\n"
+        "    }\n", "shadow overlay insets")
+    radii = ("    views().multi_contents_view->SetBackgroundRadii(content_corners);\n"
+             "  }\n")
+    return _replace_once(text, radii, radii +
+        "  // Tranduil: with tabs on the side the page itself is clipped to the card.\n"
+        "  if (!in_glass_mode()) {\n"
+        "    if (layout_data_->tab_strip_type == TabStripType::kVertical &&\n"
+        "        !is_fullscreen(layout_data_->window_state)) {\n"
+        "      views().multi_contents_view->SetBackgroundRadii(\n"
+        "          gfx::RoundedCornersF(kTranduilCardRadius));\n"
+        "    } else {\n"
+        "      views().multi_contents_view->SetBackgroundRadii(gfx::RoundedCornersF());\n"
+        "    }\n"
+        "  }\n", "glass mode content radii")
+
+
+def look_card_shadow(text: str) -> str:
+    """chrome/browser/ui/views/frame/shadow_overlay_view.cc: the card's shadow is always on with tabs
+    on the side, and its corners are 10."""
+    inc = '#include "chrome/browser/ui/views/frame/themed_background.h"\n'
+    text = _replace_once(text, inc,
+        '#include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"\n' + inc,
+        "themed_background.h include")
+    inc = '#include "ui/views/view.h"\n'
+    text = _replace_once(text, inc, inc +
+        "\nnamespace {\n"
+        "// Tranduil: Search's card corners (Design.swift).\n"
+        "constexpr int kTranduilCardRadius = 10;\n"
+        "}  // namespace\n", "ui/views/view.h include")
+    metric = "GetLayoutProvider()->GetCornerRadiusMetric(views::Emphasis::kHigh)"
+    if text.count(metric) != 2:
+        raise FieldNotFound(f"corner radius metric: expected 2 matches, found {text.count(metric)}")
+    text = text.replace(metric, "kTranduilCardRadius")
+    fn = "double ShadowOverlayView::GetShadowValue() const {\n"
+    return _replace_once(text, fn, fn +
+        "  // Tranduil: with tabs on the side the card's shadow is always there.\n"
+        "  if (const auto* vertical = tabs::VerticalTabStripStateController::From(\n"
+        "          browser_view_->browser());\n"
+        "      vertical && vertical->ShouldDisplayVerticalTabs() &&\n"
+        "      !browser_view_->IsFullscreen()) {\n"
+        "    return 1.0;\n"
+        "  }\n", "GetShadowValue")
+
+
+GREYS = '''
+// Tranduil: Search's greys (Design.swift). The frame, the tab column and the address field sit on
+// one flat grey, white 0.955 or 0.075; the live tab is black at 6.3% (white at 7.3% dark), a hovered
+// one 3.5% (4.5%), the rest bare. A custom theme still wins (it runs after this); high contrast is
+// left to Windows.
+void AddTranduilColorMixer(ui::ColorProvider* provider,
+                           const ui::ColorProviderKey& key) {
+  if (key.forced_colors != ui::ColorProviderKey::ForcedColors::kNone) {
+    return;
+  }
+  const bool dark = key.color_mode == ui::ColorProviderKey::ColorMode::kDark;
+  const SkColor ground = dark ? SkColorSetRGB(19, 19, 19) : SkColorSetRGB(244, 244, 244);
+  const SkColor live = dark ? SkColorSetA(SK_ColorWHITE, 19) : SkColorSetA(SK_ColorBLACK, 16);
+  const SkColor hover = dark ? SkColorSetA(SK_ColorWHITE, 11) : SkColorSetA(SK_ColorBLACK, 9);
+  ui::ColorMixer& mixer = provider->AddMixer();
+  mixer[ui::kColorFrameActive] = ui::ColorTransform(ground);
+  mixer[ui::kColorFrameInactive] = ui::ColorTransform(ground);
+  mixer[kColorToolbar] = ui::ColorTransform(ground);
+  mixer[kColorTabBackgroundActiveFrameActive] = ui::ColorTransform(live);
+  mixer[kColorTabBackgroundActiveFrameInactive] = ui::ColorTransform(live);
+  mixer[kColorTabBackgroundInactiveHoverFrameActive] = ui::ColorTransform(hover);
+  mixer[kColorTabBackgroundInactiveHoverFrameInactive] = ui::ColorTransform(hover);
+  mixer[kColorTabBackgroundInactiveFrameActive] = ui::ColorTransform(SK_ColorTRANSPARENT);
+  mixer[kColorTabBackgroundInactiveFrameInactive] = ui::ColorTransform(SK_ColorTRANSPARENT);
+}
+
+'''
+
+
+def look_greys(text: str) -> str:
+    """chrome/browser/ui/color/chrome_color_mixers.cc: Search's greys, after Chromium's own mixers
+    (the native one included) and before a custom theme's."""
+    inc = '#include "ui/color/color_provider_utils.h"\n'
+    text = _replace_once(text, inc,
+        '#include "chrome/browser/ui/color/chrome_color_id.h"\n'
+        '#include "third_party/skia/include/core/SkColor.h"\n'
+        '#include "ui/color/color_id.h"\n'
+        '#include "ui/color/color_mixer.h"\n'
+        '#include "ui/color/color_provider.h"\n'
+        '#include "ui/color/color_provider_key.h"\n'
+        '#include "ui/color/color_recipe.h"\n'
+        '#include "ui/color/color_transform.h"\n' + inc, "color_provider_utils.h include")
+    fn = "void AddChromeColorMixers(ui::ColorProvider* provider,\n"
+    text = _replace_once(text, fn, GREYS.lstrip("\n") + fn, "AddChromeColorMixers")
+    native = "  AddNativeChromeColorMixer(provider, key);\n"
+    return _replace_once(text, native, native + "  AddTranduilColorMixer(provider, key);\n",
+                         "AddNativeChromeColorMixer call")
+
+
+def look_rows_constants(text: str) -> str:
+    """chrome/browser/ui/layout_constants.cc: vertical tab rows 28 high with corners of 9."""
+    grouped = ("    case LayoutConstant::kToolbarCornerRadius:\n"
+               "    case LayoutConstant::kVerticalTabCornerRadius:\n"
+               "      return 8;\n"
+               "    case LayoutConstant::kVerticalTabHeight:\n"
+               "      return 30;\n")
+    return _replace_once(text, grouped,
+        "    case LayoutConstant::kToolbarCornerRadius:\n"
+        "      return 8;\n"
+        "    case LayoutConstant::kVerticalTabCornerRadius:  // Tranduil: Search's 9\n"
+        "      return 9;\n"
+        "    case LayoutConstant::kVerticalTabHeight:  // Tranduil: Search's 28\n"
+        "      return 28;\n", "vertical tab radius and height")
+
+
+def look_rows_close(text: str) -> str:
+    """chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc: the close cross shows on a
+    hovered or focused row only, the live one too, as in Search."""
+    old = ("    return TabView().active_ || hovered_or_focused;\n"
+           "  }\n")
+    return _replace_once(text, old,
+        "    return hovered_or_focused;  // Tranduil: the cross on hover only, as Search\n"
+        "  }\n", "close button visibility")
+
+
+def swipe_delegate_h(text: str) -> str:
+    """content/public/browser/web_contents_delegate.h: a swipe back with no history of its own can
+    ask the browser for another way back."""
+    anchor = "  virtual bool CanOverscrollContent();\n"
+    return _replace_once(text, anchor, anchor +
+        "\n"
+        "  // Tranduil: whether a swipe back on a page with no history of its own can go back\n"
+        "  // another way (a tab a link opened returns to its opener), and doing it.\n"
+        "  virtual bool CanGoBackFromSwipe(WebContents* source);\n"
+        "  virtual void GoBackFromSwipe(WebContents* source);\n", "CanOverscrollContent declaration")
+
+
+def swipe_delegate_cc(text: str) -> str:
+    """content/public/browser/web_contents_delegate.cc: by default, no other way back."""
+    anchor = "bool WebContentsDelegate::CanOverscrollContent() {\n  return false;\n}\n"
+    return _replace_once(text, anchor, anchor +
+        "\n"
+        "bool WebContentsDelegate::CanGoBackFromSwipe(WebContents* source) {\n"
+        "  return false;\n"
+        "}\n"
+        "\n"
+        "void WebContentsDelegate::GoBackFromSwipe(WebContents* source) {}\n",
+        "CanOverscrollContent definition")
+
+
+def swipe_gesture(text: str) -> str:
+    """content/browser/web_contents/aura/gesture_nav_simple.cc: a swipe back goes back in history,
+    or, with none, the way the browser offers."""
+    inc = '#include "content/public/browser/overscroll_configuration.h"\n'
+    text = _replace_once(text, inc, inc + '#include "content/public/browser/web_contents_delegate.h"\n',
+                         "overscroll_configuration.h include")
+    old = ("bool ShouldNavigateBack(NavigationController* controller, OverscrollMode mode) {\n"
+           "  return mode == (base::i18n::IsRTL() ? OVERSCROLL_WEST : OVERSCROLL_EAST) &&\n"
+           "         controller->CanGoBack();\n"
+           "}\n")
+    text = _replace_once(text, old,
+        "bool ShouldNavigateBack(WebContentsImpl* web_contents, OverscrollMode mode) {\n"
+        "  if (mode != (base::i18n::IsRTL() ? OVERSCROLL_WEST : OVERSCROLL_EAST)) {\n"
+        "    return false;\n"
+        "  }\n"
+        "  if (web_contents->GetController().CanGoBack()) {\n"
+        "    return true;\n"
+        "  }\n"
+        "  // Tranduil: no history of its own, but the browser may know a way back (a tab a link\n"
+        "  // opened returns to its opener).\n"
+        "  return web_contents->GetDelegate() &&\n"
+        "         web_contents->GetDelegate()->CanGoBackFromSwipe(web_contents);\n"
+        "}\n", "ShouldNavigateBack")
+    done = ("  } else if (ShouldNavigateBack(&controller, overscroll_mode)) {\n"
+            "    controller.GoBack();\n")
+    text = _replace_once(text, done,
+        "  } else if (ShouldNavigateBack(web_contents_.get(), overscroll_mode)) {\n"
+        "    if (controller.CanGoBack()) {\n"
+        "      controller.GoBack();\n"
+        "    } else {\n"
+        "      web_contents_->GetDelegate()->GoBackFromSwipe(web_contents_.get());\n"
+        "    }\n", "back navigation on completion")
+    n = text.count("ShouldNavigateBack(&controller, mode_)")
+    if n != 2:
+        raise FieldNotFound(f"ShouldNavigateBack(&controller, mode_): expected 2, found {n}")
+    return text.replace("ShouldNavigateBack(&controller, mode_)",
+                        "ShouldNavigateBack(web_contents_.get(), mode_)")
+
+
+def swipe_browser_h(text: str) -> str:
+    """chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h."""
+    anchor = "  bool CanOverscrollContent() override;\n"
+    return _replace_once(text, anchor, anchor +
+        "  bool CanGoBackFromSwipe(content::WebContents* source) override;\n"
+        "  void GoBackFromSwipe(content::WebContents* source) override;\n",
+        "CanOverscrollContent override")
+
+
+def swipe_browser_cc(text: str) -> str:
+    """chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc: a swipe
+    back on a tab a link opened returns to the opener, as Back does (kBackToOpener)."""
+    inc = '#include "chrome/browser/ui/tabs/tab_enums.h"\n'
+    text = _replace_once(text, inc,
+        '#include "chrome/browser/ui/tabs/back_to_opener/back_to_opener_controller.h"\n' + inc,
+        "tab_enums.h include")
+    anchor = "bool BrowserWebContentsDelegate::CanOverscrollContent() {\n"
+    return _replace_once(text, anchor,
+        "bool BrowserWebContentsDelegate::CanGoBackFromSwipe(\n"
+        "    content::WebContents* source) {\n"
+        "  return back_to_opener::BackToOpenerController::CanGoBackToOpener(source);\n"
+        "}\n"
+        "\n"
+        "void BrowserWebContentsDelegate::GoBackFromSwipe(content::WebContents* source) {\n"
+        "  chrome::GoBack(source);\n"
+        "}\n"
+        "\n" + anchor, "CanOverscrollContent definition")

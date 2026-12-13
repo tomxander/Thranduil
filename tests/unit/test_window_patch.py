@@ -16,8 +16,8 @@ def fixture(name: str) -> str:
     return (FIX / name).read_text(encoding="utf-8")
 
 
-def test_window_patch_is_last_in_series():
-    assert (ROOT / "patches" / "series").read_text().split()[-1] == "window.patch"
+def test_window_patch_is_in_series():
+    assert "window.patch" in (ROOT / "patches" / "series").read_text().split()
 
 
 # --- Task 1: tabs on the side by default -------------------------------------------------------

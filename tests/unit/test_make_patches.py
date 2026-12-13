@@ -32,6 +32,16 @@ PRISTINE_158 = {  # Chromium 158.0.8127.107's own files, as chromium.googlesourc
     "chrome/browser/ui/tabs/features.cc": "tabs_features.cc.159",
     "chrome/browser/ui/views/tabs/tab/tab_icon.cc": "tab_icon.cc.159",
     "chrome/browser/ui/views/tabs/tab/tab_icon.h": "tab_icon.h.159",
+    "chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc": "browser_view_tabbed_layout_impl.cc.159",
+    "chrome/browser/ui/views/frame/shadow_overlay_view.cc": "shadow_overlay_view.cc.159",
+    "chrome/browser/ui/color/chrome_color_mixers.cc": "chrome_color_mixers.cc.159",
+    "chrome/browser/ui/layout_constants.cc": "layout_constants.cc.159",
+    "chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc": "tab_view_vertical_layout.cc.159",
+    "content/public/browser/web_contents_delegate.h": "web_contents_delegate.h.159",
+    "content/public/browser/web_contents_delegate.cc": "web_contents_delegate.cc.159",
+    "content/browser/web_contents/aura/gesture_nav_simple.cc": "gesture_nav_simple.cc.159",
+    "chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h": "browser_web_contents_delegate.h.159",
+    "chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc": "browser_web_contents_delegate.cc.159",
 }
 
 
