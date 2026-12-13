@@ -60,3 +60,20 @@ def test_committed_lifts_are_current():
     if not (lift_search.SEARCH_SRC / lift_search.SOURCES).is_dir():
         pytest.skip("needs the Search checkout at SEARCH_SRC")
     assert lift_search.main(["--check"]) == 0
+
+
+def test_concat_strings_joins_literals_and_named_values():
+    swift = [
+        '    static let sheet = [\n',
+        '        // a comment with "quotes"\n',
+        '        ":root{a:1}",\n',
+        '        "x{" + dark + "}",\n',
+        '        "q{content:\\"z\\"}",\n',
+        '    ].joined()\n',
+    ]
+    assert lift_search.concat_strings(swift, {"dark": "b:2"}) == ':root{a:1}x{b:2}q{content:"z"}'
+
+
+def test_concat_strings_refuses_unknown_names():
+    with pytest.raises(ValueError, match="unknown name light"):
+        lift_search.concat_strings(['  "a" + light\n'], {})

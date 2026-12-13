@@ -13,7 +13,9 @@ The Search checkout is SEARCH_SRC (default E:\\tw\\search-src\\Search), at SEARC
 from __future__ import annotations
 
 import argparse
+import json
 import os
+import re
 import sys
 import textwrap
 from dataclasses import dataclass, field
@@ -75,6 +77,25 @@ def lift_text(text: str, subs: dict[str, str]) -> str:
     return fill(textwrap.dedent(text), subs)
 
 
+_TOKEN = re.compile(r'"(?:[^"\\\n]|\\.)*"|//[^\n]*|[A-Za-z_][A-Za-z_0-9]*')
+_SWIFT_WORDS = {"static", "let", "var", "private", "joined", "sheet"}
+
+
+def concat_strings(lines: list[str], names: dict[str, str]) -> str:
+    """The value of Swift code that only joins string literals and named strings."""
+    out = []
+    for tok in _TOKEN.findall("".join(lines)):
+        if tok.startswith("//"):
+            continue
+        if tok.startswith('"'):
+            out.append(unescape(tok[1:-1]))
+        elif tok in names:
+            out.append(names[tok])
+        elif tok not in _SWIFT_WORDS:
+            raise ValueError(f"unknown name {tok}")
+    return "".join(out)
+
+
 def lift_lines(swift: Path, first: int, last: int, subs: dict[str, str]) -> str:
     """Lines first..last (1-based, inclusive) of swift, lifted."""
     lines = swift.read_text(encoding="utf-8").splitlines(True)
@@ -91,6 +112,8 @@ class Lift:
     before: str = ""              # Tranduil's own lines, put before the lifted text
     after: str = ""               # and after it
     replace: list[tuple[str, str]] = field(default_factory=list)  # (old, new), each must be found
+    skip: tuple[int, int] | None = None  # lines first..last (inclusive) to leave out of the range
+    make: object = None           # (src) -> str, in place of lifting first..last as a string literal
 
 
 def part(swift: str, first: int, last: int):
@@ -141,6 +164,22 @@ LIFTS.append(Lift("hide/veiling.js", "Curtain.swift", 417, 886, {
 window.__tranduilVeilPost = (message) => chrome.runtime.sendMessage({ type: "veil", message });
 """))
 
+
+
+def _reader_sheet(src: Path) -> str:
+    lines = (src / SOURCES / "Reader.swift").read_text(encoding="utf-8").splitlines(True)
+    dark = concat_strings([lines[17].split("=", 1)[1], lines[18]], {})
+    sheet = concat_strings(lines[20:81], {"dark": dark})
+    return f"export const SHEET = {json.dumps(sheet)};\n"
+
+
+# Reading mode (Reader.swift): Search's own article finder and the page it builds, as a function
+# called with the stylesheet and the look; it answers "read" or "none".
+LIFTS.append(Lift("reader/extract.js", "Reader.swift", 97, 455, skip=(124, 127), before="""\
+window.__tranduilRead = function (sheet, readerLook) {
+""", after="};\n"))
+LIFTS.append(Lift("reader/sheet.js", "Reader.swift", 18, 81, make=_reader_sheet))
+
 HEADER = """\
 // Lifted from Search (github.com/driceroland/Search at {commit}), {swift} lines {first}-{last},
 // by scripts/lift_search.py. Copyright (c) 2026 Office Commun, MIT License (see
@@ -150,7 +189,15 @@ HEADER = """\
 
 def render(lift: Lift, src: Path = SEARCH_SRC) -> str:
     subs = {k: (v(src) if callable(v) else v) for k, v in lift.subs.items()}
-    body = lift_lines(src / SOURCES / lift.swift, lift.first, lift.last, subs)
+    if lift.make:
+        body = lift.make(src)
+    elif lift.skip:
+        swift = src / SOURCES / lift.swift
+        lines = swift.read_text(encoding="utf-8").splitlines(True)
+        kept = lines[lift.first - 1:lift.skip[0] - 1] + lines[lift.skip[1]:lift.last]
+        body = lift_text("".join(kept), subs)
+    else:
+        body = lift_lines(src / SOURCES / lift.swift, lift.first, lift.last, subs)
     for old, new in lift.replace:
         if old not in body:
             raise ValueError(f"{lift.out}: {old!r} not found")

@@ -13,7 +13,7 @@ const SECTIONS = [
     { key: "hiding", label: "Hide anything", hint: "Ctrl+Shift+H to pick, Ctrl+Shift+U to see what's hidden" },
     { key: "hiding.shapes", label: "Move and resize with Hide Elements" },
     { key: "styles", label: "Your own style for a site", hint: "CSS for every page of a site" },
-    { key: "reader", label: "Reading mode", hint: "Ctrl+Shift+R" },
+    { key: "reader", label: "Reading mode", hint: "Alt+Shift+R" },
     { key: "reader.look", kind: "choice", label: "Reading mode look",
       choices: [["system", "Follow the window"], ["light", "Light"], ["dark", "Dark"]] },
     { key: "pages.dusk", label: "Darken pages that stay light",

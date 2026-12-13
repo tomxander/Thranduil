@@ -4,12 +4,14 @@
 import { startPicker, watchHiding } from "./hide/hide.js";
 import { watchEarly } from "./hide/early.js";
 import { saveStyle, saveVeils } from "./hide/store.js";
+import { toggleReader, watchReader } from "./reader/reader.js";
 import { applyShield, watchShield } from "./shield/shield.js";
 
 watchShield();
 applyShield();
 watchHiding();
 watchEarly();
+watchReader();
 
 // For the browser tests (tests/ext): the same entry points the keyboard shortcuts use.
-self.tranduil = { startPicker, saveVeils, saveStyle };
+self.tranduil = { startPicker, saveVeils, saveStyle, toggleReader };

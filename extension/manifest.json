@@ -58,6 +58,12 @@
         "default": "Ctrl+Shift+U"
       },
       "description": "Hidden on this site…"
+    },
+    "reader": {
+      "suggested_key": {
+        "default": "Alt+Shift+R"
+      },
+      "description": "Reading mode"
     }
   }
 }
