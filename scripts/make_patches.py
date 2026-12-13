@@ -50,6 +50,8 @@ PATCHES = {
         "chrome/browser/ui/accelerator_table.cc": lambda t, ids: edits.window_side_top_key(t),
         "chrome/browser/ui/views/toolbar/toolbar_view.cc": lambda t, ids: edits.window_one_field(t),
         "chrome/browser/ui/tabs/features.cc": lambda t, ids: edits.window_back_to_opener(t),
+        "chrome/browser/ui/views/tabs/tab/tab_icon.cc": lambda t, ids: edits.window_pin_letter_cc(t),
+        "chrome/browser/ui/views/tabs/tab/tab_icon.h": lambda t, ids: edits.window_pin_letter_h(t),
     },
 }
 

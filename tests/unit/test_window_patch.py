@@ -87,3 +87,65 @@ def test_back_to_opener_is_on():
     out = edits.window_back_to_opener(fixture("tabs_features.cc.159"))
     assert "BASE_FEATURE(kBackToOpener, base::FEATURE_ENABLED_BY_DEFAULT);" in out
     assert "kBackToOpener, base::FEATURE_DISABLED_BY_DEFAULT" not in out
+
+
+# --- Task 3: a pinned tab without an icon shows a letter ---------------------------------------
+
+def monogram(url: str, title: str) -> str:
+    """Python mirror of TranduilMonogram: the host without www., else the title; the first
+    non-space character, uppercased."""
+    from urllib.parse import urlsplit
+    host = urlsplit(url).hostname or ""
+    if host.startswith("www."):
+        host = host[4:]
+    source = host or title
+    for ch in source:
+        if not ch.isspace():
+            return ch.upper()
+    return ""
+
+
+@pytest.mark.parametrize("url,title,letter", [
+    ("https://www.example.com/", "Example", "E"),
+    ("http://news.test:8080/", "", "N"),
+    ("file:///C:/notes.txt", "notes.txt", "N"),
+    ("chrome://settings", "Settings", "S"),
+    ("data:text/html,x", "", ""),
+    ("about:blank", "  quiet", "Q"),
+])
+def test_monogram_rules(url, title, letter):
+    assert monogram(url, title) == letter
+
+
+def test_monogram_cpp_follows_the_same_steps():
+    out = edits.window_pin_letter_cc(fixture("tab_icon.cc.159"))
+    fn = out[out.index("std::u16string TranduilMonogram("):]
+    fn = fn[:fn.index("\n}\n")]
+    steps = ["url.has_host()", '"www."', "source = host.empty() ? title", "IsUnicodeWhitespace",
+             "base::i18n::ToUpper"]
+    positions = [fn.index(s) for s in steps]
+    assert positions == sorted(positions)
+
+
+def test_pinned_tab_without_icon_paints_the_letter():
+    out = edits.window_pin_letter_cc(fixture("tab_icon.cc.159"))
+    setdata = out[out.index("void TabIcon::SetData(const tabs::TabData& data"):]
+    setdata = setdata[:setdata.index("\n}\n")]
+    assert "tranduil_monogram_ =" in setdata and "data.pinned" in setdata
+    paint = out[out.index("void TabIcon::OnPaint(gfx::Canvas* canvas) {"):]
+    paint = paint[:paint.index("\n}\n")]
+    assert "!tranduil_monogram_.empty() && !GetNonDefaultFavicon()" in paint
+    assert "PaintTranduilMonogram(canvas, icon_bounds);" in paint
+    assert paint.index("PaintTranduilMonogram") < paint.index("MaybePaintFavicon")
+    assert "void TabIcon::PaintTranduilMonogram(gfx::Canvas* canvas" in out
+
+
+def test_tab_icon_header_declares_the_letter():
+    out = edits.window_pin_letter_h(fixture("tab_icon.h.159"))
+    assert "std::u16string tranduil_monogram_;" in out
+    assert "void PaintTranduilMonogram(gfx::Canvas* canvas, const gfx::Rect& bounds);" in out
+
+
+def test_pin_letter_fails_loudly_when_moved():
+    with pytest.raises(FieldNotFound):
+        edits.window_pin_letter_cc("nothing here")

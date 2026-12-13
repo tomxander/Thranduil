@@ -30,6 +30,8 @@ PRISTINE_158 = {  # Chromium 158.0.8127.107's own files, as chromium.googlesourc
     "chrome/browser/ui/accelerator_table.cc": "accelerator_table.cc.159",
     "chrome/browser/ui/views/toolbar/toolbar_view.cc": "toolbar_view.cc.159",
     "chrome/browser/ui/tabs/features.cc": "tabs_features.cc.159",
+    "chrome/browser/ui/views/tabs/tab/tab_icon.cc": "tab_icon.cc.159",
+    "chrome/browser/ui/views/tabs/tab/tab_icon.h": "tab_icon.h.159",
 }
 
 

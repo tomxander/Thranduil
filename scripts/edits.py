@@ -252,3 +252,100 @@ def window_back_to_opener(text: str) -> str:
     return _replace_once(text, "BASE_FEATURE(kBackToOpener, base::FEATURE_DISABLED_BY_DEFAULT);",
                          "BASE_FEATURE(kBackToOpener, base::FEATURE_ENABLED_BY_DEFAULT);  // Tranduil",
                          "kBackToOpener")
+
+
+# Pinned tabs without an icon show a letter, as Search's Mark (Icons.swift 797-846): the first
+# letter of the host without "www.", else of the title, on a faint rounded square.
+PIN_LETTER_FN = '''
+namespace {
+// Tranduil: the letter a pinned tab shows without an icon, as Search's monogram: the first
+// letter of the host without "www.", else of the title.
+std::u16string TranduilMonogram(const GURL& url, const std::u16string& title) {
+  std::string host = url.has_host() ? std::string(url.host()) : std::string();
+  if (base::StartsWith(host, "www.")) {
+    host = host.substr(4);
+  }
+  const std::u16string source = host.empty() ? title : base::UTF8ToUTF16(host);
+  for (char16_t c : source) {
+    if (!base::IsUnicodeWhitespace(c)) {
+      return base::i18n::ToUpper(std::u16string(1, c));
+    }
+  }
+  return std::u16string();
+}
+}  // namespace
+
+'''
+
+PIN_LETTER_PAINT = '''
+void TabIcon::PaintTranduilMonogram(gfx::Canvas* canvas, const gfx::Rect& bounds) {
+  // Tranduil: the letter at 56% of the icon, medium weight, on the text colour at 6%, with
+  // corners at 22% of the size (Search's Mark).
+  const ui::ColorProvider* colors = GetColorProvider();
+  if (!colors) {
+    return;
+  }
+  const SkColor ink = colors->GetColor(kColorTabForegroundActiveFrameActive);
+  cc::PaintFlags flags;
+  flags.setAntiAlias(true);
+  flags.setColor(SkColorSetA(ink, 0x0F));
+  canvas->DrawRoundRect(gfx::RectF(bounds), bounds.width() * 0.22f, flags);
+  const gfx::FontList base_font;
+  const int size = std::max(1, static_cast<int>(std::lround(bounds.height() * 0.56)));
+  const gfx::FontList font =
+      base_font.DeriveWithSizeDelta(size - base_font.GetFontSize())
+          .DeriveWithWeight(gfx::Font::Weight::MEDIUM);
+  canvas->DrawStringRectWithFlags(tranduil_monogram_, font, ink, bounds,
+                                  gfx::Canvas::TEXT_ALIGN_CENTER);
+}
+'''
+
+
+def window_pin_letter_cc(text: str) -> str:
+    """chrome/browser/ui/views/tabs/tab/tab_icon.cc: work out and paint a pinned tab's letter."""
+    inc = '#include "base/i18n/rtl.h"\n'
+    text = _replace_once(text, inc,
+        '#include "base/i18n/case_conversion.h"\n' + inc +
+        '#include "base/strings/string_util.h"\n'
+        '#include "base/strings/utf_string_conversions.h"\n', "base/i18n/rtl.h include")
+    inc = '#include "ui/gfx/favicon_size.h"\n'
+    text = _replace_once(text, inc, '#include "ui/gfx/font_list.h"\n' + inc, "favicon_size.h include")
+    inc = '#include "ui/views/widget/widget.h"\n'
+    text = _replace_once(text, inc, inc + '#include "url/gurl.h"\n', "widget.h include")
+    setdata = "void TabIcon::SetData(const tabs::TabData& data, bool can_paint_to_layer) {\n"
+    text = _replace_once(text, setdata, PIN_LETTER_FN.lstrip("\n") + setdata, "TabIcon::SetData")
+    text = _replace_once(text, "  has_tab_data_ = true;\n",
+        "  has_tab_data_ = true;\n"
+        "  tranduil_monogram_ = data.pinned ? TranduilMonogram(data.visible_url, data.title)\n"
+        "                                   : std::u16string();\n", "has_tab_data_ assignment")
+    paint = ("  } else if (was_discard_indicator_shown_) {\n"
+             "    PaintDiscardRingAndIcon(canvas, GetIconToPaint(), icon_bounds);\n"
+             "  } else {\n"
+             "    MaybePaintFavicon(canvas, GetIconToPaint(), icon_bounds);\n"
+             "  }\n")
+    text = _replace_once(text, paint,
+        "  } else if (was_discard_indicator_shown_) {\n"
+        "    PaintDiscardRingAndIcon(canvas, GetIconToPaint(), icon_bounds);\n"
+        "  } else if (!tranduil_monogram_.empty() && !GetNonDefaultFavicon() &&\n"
+        "             !GetShowingLoadingAnimation()) {\n"
+        "    PaintTranduilMonogram(canvas, icon_bounds);\n"
+        "  } else {\n"
+        "    MaybePaintFavicon(canvas, GetIconToPaint(), icon_bounds);\n"
+        "  }\n", "OnPaint favicon branch")
+    anchor = "void TabIcon::OnBoundsChanged(const gfx::Rect& previous_bounds) {\n"
+    return _replace_once(text, anchor, PIN_LETTER_PAINT.lstrip("\n") + "\n" + anchor,
+                         "TabIcon::OnBoundsChanged")
+
+
+def window_pin_letter_h(text: str) -> str:
+    """chrome/browser/ui/views/tabs/tab/tab_icon.h: the letter and its painter."""
+    text = _replace_once(text, "  bool has_tab_data_ = false;\n",
+        "  bool has_tab_data_ = false;\n\n"
+        "  // Tranduil: the letter a pinned tab shows when it has no icon of its own.\n"
+        "  std::u16string tranduil_monogram_;\n", "has_tab_data_ member")
+    anchor = "  void MaybePaintFavicon(gfx::Canvas* canvas,\n"
+    text = _replace_once(text, anchor,
+        "  void PaintTranduilMonogram(gfx::Canvas* canvas, const gfx::Rect& bounds);\n" + anchor,
+        "MaybePaintFavicon declaration")
+    inc = '#include "base/gtest_prod_util.h"\n'
+    return _replace_once(text, inc, "#include <string>\n\n" + inc, "gtest_prod_util include")
