@@ -16,11 +16,20 @@ async function wanted(site) {
   return SHEETS.map((s) => ({ ...s, css: (got[s.setting] ?? true) ? got[s.prefix + site] ?? "" : "" }));
 }
 
-async function insert(tabId, sheets) {
+/**
+ * Where the early sheets go for a navigation that committed: that document itself. A prerendered
+ * page commits while another is on screen, and "frame 0 of the tab" would be the one on screen.
+ */
+export function earlyTarget({ tabId, frameId, documentId, documentLifecycle, url }) {
+  if (frameId !== 0 || !canScript(url)) return null;
+  if (documentId) return { tabId, documentIds: [documentId] };
+  return documentLifecycle === "active" ? { tabId, frameIds: [0] } : null;
+}
+
+async function insert(target, sheets) {
   for (const s of sheets) {
     if (!s.css) continue;
-    await chrome.scripting.insertCSS({ target: { tabId, frameIds: [0] }, css: s.css, origin: s.origin })
-      .catch(() => {});
+    await chrome.scripting.insertCSS({ target, css: s.css, origin: s.origin }).catch(() => {});
   }
 }
 
@@ -35,10 +44,10 @@ async function tabsOn(site) {
 }
 
 export function watchEarly() {
-  chrome.webNavigation.onCommitted.addListener(async ({ tabId, frameId, url }) => {
-    if (frameId !== 0 || !canScript(url)) return;
-    const site = siteKey(url);
-    if (site) await insert(tabId, await wanted(site));
+  chrome.webNavigation.onCommitted.addListener(async (details) => {
+    const target = earlyTarget(details);
+    const site = target && siteKey(details.url);
+    if (site) await insert(target, await wanted(site));
   });
 
   chrome.storage.onChanged.addListener(async (changes, area) => {
@@ -50,7 +59,7 @@ export function watchEarly() {
         const enabled = (await chrome.storage.local.get(sheet.setting))[sheet.setting] ?? true;
         for (const tab of await tabsOn(site)) {
           await remove(tab.id, oldValue, sheet.origin);
-          if (enabled && newValue) await insert(tab.id, [{ ...sheet, css: newValue }]);
+          if (enabled && newValue) await insert({ tabId: tab.id, frameIds: [0] }, [{ ...sheet, css: newValue }]);
         }
       }
       const switched = SHEETS.find((s) => s.setting === key);
@@ -58,7 +67,7 @@ export function watchEarly() {
         for (const tab of await tabsOn(null)) {
           const css = (await chrome.storage.local.get(switched.prefix + siteKey(tab.url)))[switched.prefix + siteKey(tab.url)];
           if (newValue === false) await remove(tab.id, css, switched.origin);
-          else if (css) await insert(tab.id, [{ ...switched, css }]);
+          else if (css) await insert({ tabId: tab.id, frameIds: [0] }, [{ ...switched, css }]);
         }
       }
     }

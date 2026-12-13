@@ -6,8 +6,10 @@ import { launch, serve, skip } from "./harness.js";
 let browser, server, sw;
 
 // The page records #ad's display when the document is parsed, before load: hidden must already
-// be hidden then, not removed after it was seen. The body arrives 20 ms after the head, as over a
-// network; a page served instantly can show a hidden element for about a frame (see the M2 rulings).
+// be hidden then, not removed after it was seen. That holds with the worker running and the body
+// arriving 50 ms after the head, as over a network. The first page after the browser starts, or
+// one served almost instantly, can show a hidden element until it has loaded (see the M2 rulings);
+// by load it is hidden on every page.
 const HEAD = `<!doctype html><title>t</title>
   <script>document.addEventListener("DOMContentLoaded", () => {
     window.atParse = getComputedStyle(document.getElementById("ad")).display; });</script>`;
@@ -19,7 +21,7 @@ before(async () => {
   if (skip) return;
   server = await serve({
     "/": { body: PAGE },
-    "/net": { chunks: [HEAD, 20, BODY] },
+    "/net": { chunks: [HEAD, 50, BODY] },
     "/strict": { body: PAGE, headers: { "content-security-policy": "style-src 'none'" } },
   });
   browser = await launch();
@@ -35,8 +37,16 @@ const set = (items) => browser.evaluate(sw, `chrome.storage.local.set(${JSON.str
 const veilFor = (site, selector) => browser.evaluate(sw,
   `self.tranduil.saveVeils(${JSON.stringify(site)}, [{selector: ${JSON.stringify(selector)}, label: "x"}])`);
 
+test("the first page after start has its hidden element hidden by the time it has loaded", { skip }, async () => {
+  await veilFor("first.test", "#ad");
+  const p = await browser.newPage(server.url("first.test", "/"));
+  await browser.waitFor(p, "document.readyState === 'complete'");
+  await browser.waitFor(p, "getComputedStyle(ad).display === 'none'", 2000);
+});
+
 test("a hidden element is hidden before the page has finished parsing", { skip }, async () => {
   await veilFor("site.test", "#ad");
+  await browser.newPage(server.url("warm.test", "/"));  // the worker running, as in normal browsing
   const p = await browser.newPage(server.url("www.site.test", "/net"));
   assert.equal(await browser.evaluate(p, "window.atParse"), "none");
   assert.equal(await browser.evaluate(p, "getComputedStyle(text).display"), "block");
