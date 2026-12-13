@@ -1,6 +1,7 @@
 // Tranduil's Settings page. Every feature that starts off has a switch here (spec section 8).
 // Labels follow Search's wording where Search has one.
 import * as settings from "../lib/settings.js";
+import { PRESETS } from "../newtab/wall.js";
 
 const SECTIONS = [
   ["Blocking", [
@@ -35,6 +36,9 @@ const SECTIONS = [
     { key: "home.theme", kind: "choice", label: "Home background",
       hint: "Paint the blank tab: a colour, a gradient or your own picture",
       choices: [["off", "Off"], ["colour", "Colour"], ["gradient", "Gradient"], ["image", "Picture"]] },
+    { key: "home.colour", kind: "colour", label: "Colour" },
+    { key: "home.gradient", kind: "gradient", label: "Gradient" },
+    { key: "home.image", kind: "image", label: "Picture", hint: "Kept in Tranduil; never uploaded" },
   ]],
 ];
 
@@ -57,6 +61,33 @@ function row(item, value) {
     input.addEventListener("change", () => {
       const pick = item.choices.find(([v]) => String(v) === input.value)[0];
       settings.set(item.key, pick);
+    });
+    el.append(text, input);
+  } else if (item.kind === "colour") {
+    input = document.createElement("input");
+    input.type = "color";
+    input.value = value;
+    input.addEventListener("change", () => settings.set(item.key, input.value.toUpperCase()));
+    el.append(text, input);
+  } else if (item.kind === "gradient") {
+    input = document.createElement("select");
+    for (const [name, preset] of Object.entries(PRESETS)) {
+      const opt = new Option(name, name);
+      opt.selected = JSON.stringify(preset) === JSON.stringify(value);
+      input.append(opt);
+    }
+    input.addEventListener("change", () => settings.set(item.key, PRESETS[input.value]));
+    el.append(text, input);
+  } else if (item.kind === "image") {
+    input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.addEventListener("change", () => {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => chrome.storage.local.set({ "home.image": reader.result });
+      reader.readAsDataURL(file);
     });
     el.append(text, input);
   } else if (item.kind === "sites") {
@@ -89,3 +120,12 @@ for (const [title, items] of SECTIONS) {
   root.append(h);
   for (const item of items) root.append(row(item, values[item.key]));
 }
+
+// Show the wall's own controls only for the wall chosen.
+function showWall(theme) {
+  for (const [kind, key] of [["colour", "home.colour"], ["gradient", "home.gradient"], ["image", "home.image"]]) {
+    document.querySelector(`[data-key="${key}"]`).closest(".row").hidden = theme !== kind;
+  }
+}
+showWall(values["home.theme"]);
+document.querySelector('[data-key="home.theme"]').addEventListener("change", (e) => showWall(e.target.value));
