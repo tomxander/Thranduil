@@ -19,7 +19,8 @@
     "declarativeNetRequest",
     "scripting",
     "contextMenus",
-    "webNavigation"
+    "webNavigation",
+    "search"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -61,9 +62,15 @@
     },
     "reader": {
       "suggested_key": {
-        "default": "Alt+Shift+R"
+        "default": "Alt+R"
       },
       "description": "Reading mode"
+    },
+    "tabs-search": {
+      "suggested_key": {
+        "default": "Alt+K"
+      },
+      "description": "Search tabs by name"
     }
   }
 }

@@ -1,4 +1,4 @@
-// Reading mode, service-worker side (Alt+Shift+R). Runs Search's article finder in the page; a
+// Reading mode, service-worker side (Alt+R). Runs Search's article finder in the page; a
 // second press reloads the page, as leaving reading mode does in Search.
 import * as settings from "../lib/settings.js";
 import { canScript } from "../lib/site.js";

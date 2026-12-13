@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <title>Search tabs</title>
+  <style>
+    :root { font: 14px/1.4 system-ui, "Segoe UI", sans-serif; color-scheme: light dark; }
+    body { margin: 0; background: Canvas; color: CanvasText; }
+    input { box-sizing: border-box; width: 100%; font: inherit; font-size: 16px; padding: 12px 14px;
+            border: 0; border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+            background: transparent; color: inherit; outline: none; }
+    ol { list-style: none; margin: 0; padding: 6px; }
+    li { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 8px; cursor: default; }
+    li.on { background: color-mix(in srgb, Highlight 22%, transparent); }
+    li img { width: 16px; height: 16px; flex: none; }
+    li .t { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    li .u { color: color-mix(in srgb, currentColor 55%, transparent); font-size: 12px; max-width: 40%;
+            overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  </style>
+</head>
+<body>
+  <input id="q" placeholder="Search tabs" autofocus autocomplete="off" spellcheck="false">
+  <ol id="list"></ol>
+  <script type="module" src="switcher.js"></script>
+</body>
+</html>

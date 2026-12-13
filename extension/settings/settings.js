@@ -13,7 +13,7 @@ const SECTIONS = [
     { key: "hiding", label: "Hide anything", hint: "Ctrl+Shift+H to pick, Ctrl+Shift+U to see what's hidden" },
     { key: "hiding.shapes", label: "Move and resize with Hide Elements" },
     { key: "styles", label: "Your own style for a site", hint: "CSS for every page of a site" },
-    { key: "reader", label: "Reading mode", hint: "Alt+Shift+R" },
+    { key: "reader", label: "Reading mode", hint: "Alt+R" },
     { key: "reader.look", kind: "choice", label: "Reading mode look",
       choices: [["system", "Follow the window"], ["light", "Light"], ["dark", "Dark"]] },
     { key: "pages.dusk", label: "Darken pages that stay light",
@@ -23,7 +23,7 @@ const SECTIONS = [
       hint: "Put captures on the clipboard without saving them to Downloads" },
   ]],
   ["Tabs", [
-    { key: "tabs.search", label: "Search tabs by name", hint: "Ctrl+K" },
+    { key: "tabs.search", label: "Search tabs by name", hint: "Alt+K" },
     { key: "tabs.close.after", kind: "choice", label: "Close tabs you leave alone",
       hint: "Pinned, grouped and playing tabs stay. Ctrl+Shift+T brings one back",
       choices: [[0, "Never"], [12, "After 12 hours"], [24, "After a day"], [168, "After a week"],
