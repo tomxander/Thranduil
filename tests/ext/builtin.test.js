@@ -69,3 +69,28 @@ test("after an update that changes the rules, the very first page has its tracke
     writeFileSync(rulesPath, original);
   }
 });
+
+const ID = "jnbphjmaeeoebkfnlgjdiihgiigciidf";  // fixed by the key in extension/manifest.json
+
+test("it runs as a component extension, with the id its key fixes", { skip }, async () => {
+  const sw = await browser.extensionWorker();
+  assert.equal(await browser.extensionId(), ID);
+  assert.equal(await browser.evaluate(sw, "chrome.runtime.getManifest().name"), "Tranduil");
+});
+
+test("the new tab is its page", { skip }, async () => {
+  const p = await browser.newPage("chrome://newtab/");
+  assert.equal(await browser.evaluate(p, "location.href"), `chrome-extension://${ID}/newtab/newtab.html`);
+});
+
+test("on first run, address-field suggestions stay on the PC (initial_preferences)", { skip }, async () => {
+  const { readFileSync } = await import("node:fs");
+  const first = await launch({ builtIn: true, firstRun: true });
+  try {
+    await new Promise((r) => setTimeout(r, 12000));  // Chromium writes Preferences on a 10 s timer
+    const prefs = JSON.parse(readFileSync(join(first.profile, "Default", "Preferences"), "utf8"));
+    assert.equal(prefs.search?.suggest_enabled, false);
+  } finally {
+    await first.close();
+  }
+});

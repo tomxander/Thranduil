@@ -213,10 +213,14 @@ export class Browser {
  * Starts the browser with the extension loaded unpacked, or with builtIn, as the build ships it:
  * the component copy in <build>\resources\tranduil, nothing loaded from the repo.
  */
-export async function launch({ extensionDir = EXTENSION, args = [], builtIn = false, profile = null } = {}) {
+export async function launch({ extensionDir = EXTENSION, args = [], builtIn = false, profile = null,
+  firstRun = false } = {}) {
   const reuse = profile !== null;
   profile ??= mkdtempSync(join(tmpdir(), "tranduil-ext-"));
-  if (!reuse) {
+  // Headless Chromium never treats a start as a first run, so a first run shows a real window.
+  // A first run starts from an empty folder, as a new user's does: Chromium applies
+  // initial_preferences only to a profile with no Preferences file yet.
+  if (!reuse && !firstRun) {
     // Downloads go to <profile>\dl, never the real Downloads folder.
     mkdirSync(join(profile, "Default"));
     mkdirSync(join(profile, "dl"));
@@ -226,11 +230,11 @@ export async function launch({ extensionDir = EXTENSION, args = [], builtIn = fa
   }
   rmSync(join(profile, "DevToolsActivePort"), { force: true });
   const proc = spawn(CHROME, [
-    "--headless=new",
+    ...(firstRun ? [] : ["--headless=new"]),
     "--remote-debugging-port=0",
     `--user-data-dir=${profile}`,
     ...(builtIn ? [] : [`--load-extension=${extensionDir}`]),
-    "--no-first-run",
+    ...(firstRun ? [] : ["--no-first-run"]),
     "--no-default-browser-check",
     "--host-resolver-rules=MAP * 127.0.0.1",
     // A Tranduil build carries the extension built in, with the same id: keep that copy out, so
