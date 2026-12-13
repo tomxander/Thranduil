@@ -35,3 +35,18 @@ export function canScript(url) {
   if (u.protocol !== "http:" && u.protocol !== "https:") return false;
   return !STORE.some(([host, path]) => u.hostname === host && u.pathname.startsWith(path));
 }
+
+/**
+ * Sites as typed or pasted (a host, or a whole address) as site keys: lowercased, without www.,
+ * duplicates and anything that isn't a web host dropped.
+ */
+export function cleanSites(list) {
+  const out = [];
+  for (const raw of list ?? []) {
+    const text = String(raw).trim();
+    if (!text || /\s/.test(text)) continue;
+    const site = siteKey(/^[a-z][a-z0-9+.-]*:/i.test(text) ? text : `http://${text}`);
+    if (site && /^[a-z0-9.-]+$/.test(site) && !out.includes(site)) out.push(site);
+  }
+  return out;
+}

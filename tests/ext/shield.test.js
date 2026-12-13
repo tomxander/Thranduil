@@ -70,3 +70,15 @@ test("with the blocker off, nothing is blocked or hidden", { skip }, async () =>
   await browser.evaluate(sw, `chrome.storage.local.set({"setting.shield": true})`);
   await browser.waitFor(sw, `chrome.declarativeNetRequest.getEnabledRulesets().then(r => r.length === 1)`);
 });
+
+test("a pasted address in the paused list pauses that site and leaves hiding on elsewhere", { skip }, async () => {
+  await browser.evaluate(sw, `chrome.storage.local.set({"setting.shield.paused": ["https://www.site.test/page"]})`);
+  await browser.waitFor(sw, `chrome.declarativeNetRequest.getDynamicRules().then(r =>
+    r.length === 1 && r[0].condition.requestDomains[0] === "site.test")`);
+  const count = await browser.evaluate(sw, "chrome.scripting.getRegisteredContentScripts().then(r => r.filter(s => s.id.startsWith('shield-')).length)");
+  assert.ok(count >= 9, `shield scripts registered: ${count}`);
+  const p = await visit("other.test");
+  assert.equal(await browser.evaluate(p, "getComputedStyle(slot).display"), "none");
+  await browser.evaluate(sw, `chrome.storage.local.set({"setting.shield.paused": []})`);
+  await browser.waitFor(sw, `chrome.declarativeNetRequest.getDynamicRules().then(r => r.length === 0)`);
+});

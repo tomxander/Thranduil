@@ -1,6 +1,7 @@
 // Tranduil's Settings page. Every feature that starts off has a switch here (spec section 8).
 // Labels follow Search's wording where Search has one.
 import * as settings from "../lib/settings.js";
+import { cleanSites } from "../lib/site.js";
 import { PRESETS } from "../newtab/wall.js";
 
 const SECTIONS = [
@@ -94,9 +95,9 @@ function row(item, value) {
     input = document.createElement("textarea");
     input.value = value.join("\n");
     input.addEventListener("change", () => {
-      const sites = input.value.split(/\s+/).map((s) => s.trim().toLowerCase().replace(/^www\./, ""))
-        .filter(Boolean);
-      settings.set(item.key, [...new Set(sites)]);
+      const sites = cleanSites(input.value.split(/\s+/));
+      input.value = sites.join("\n");  // show what was kept: a pasted address becomes its site
+      settings.set(item.key, sites);
     });
     el.style.flexDirection = "column";
     el.style.alignItems = "stretch";

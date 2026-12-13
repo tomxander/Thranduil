@@ -35,3 +35,9 @@ test("canScript: http(s) only, never the Web Store", () => {
   assert.equal(canScript("chrome://newtab/"), false);
   assert.equal(canScript(undefined), false);
 });
+
+test("cleanSites turns pasted addresses into sites and drops what isn't one", async () => {
+  const { cleanSites } = await import("../lib/site.js");
+  assert.deepEqual(cleanSites(["https://www.Example.com/a?b", "news.test", "news.test", "not a site", "",
+    "chrome://settings", "http://x.test:8080/"]), ["example.com", "news.test", "x.test"]);
+});

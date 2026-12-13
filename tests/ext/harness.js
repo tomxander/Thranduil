@@ -220,6 +220,9 @@ export async function launch({ extensionDir = EXTENSION, args = [] } = {}) {
     "--no-first-run",
     "--no-default-browser-check",
     "--host-resolver-rules=MAP * 127.0.0.1",
+    // A Tranduil build carries the extension built in, with the same id: keep that copy out, so
+    // the tests run the working copy loaded above.
+    "--disable-component-extensions-with-background-pages",
     "--disable-features=HttpsUpgrades",
     ...args,
     "about:blank",
