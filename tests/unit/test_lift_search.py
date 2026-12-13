@@ -77,3 +77,11 @@ def test_concat_strings_joins_literals_and_named_values():
 def test_concat_strings_refuses_unknown_names():
     with pytest.raises(ValueError, match="unknown name light"):
         lift_search.concat_strings(['  "a" + light\n'], {})
+
+
+def test_raw_lift_keeps_backslashes(tmp_path):
+    src = tmp_path / "Sources" / "Search"
+    src.mkdir(parents=True)
+    (src / "A.swift").write_text('let s = #"""\n    a = /\\d+/.test(x) ? "\\n" : 1;\n    """#\n', encoding="utf-8")
+    lift = lift_search.Lift("x.js", "A.swift", 2, 2, raw=True)
+    assert lift_search.render(lift, tmp_path).endswith('a = /\\d+/.test(x) ? "\\n" : 1;\n')

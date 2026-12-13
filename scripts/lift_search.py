@@ -114,6 +114,7 @@ class Lift:
     replace: list[tuple[str, str]] = field(default_factory=list)  # (old, new), each must be found
     skip: tuple[int, int] | None = None  # lines first..last (inclusive) to leave out of the range
     make: object = None           # (src) -> str, in place of lifting first..last as a string literal
+    raw: bool = False             # a Swift raw string (#"""…"""#): no escapes, no interpolation
 
 
 def part(swift: str, first: int, last: int):
@@ -180,6 +181,24 @@ window.__tranduilRead = function (sheet, readerLook) {
 """, after="};\n"))
 LIFTS.append(Lift("reader/sheet.js", "Reader.swift", 18, 81, make=_reader_sheet))
 
+
+
+def _dusk_colours(src: Path) -> str:
+    lines = (src / SOURCES / "DuskColours.swift").read_text(encoding="utf-8").splitlines(True)
+    return textwrap.dedent("".join(lines[28:831]))
+
+
+# Darken pages that stay light (Dusk.swift, DuskColours.swift): the page script, a function of
+# Search's config object, with the colour engine put in its slot.
+DUSK_POST = "webkit.messageHandlers.officeDusk.postMessage("
+LIFTS.append(Lift("dusk/dusk.js", "Dusk.swift", 218, 734, raw=True,
+                  subs={"/*COLOURS*/": _dusk_colours},
+                  replace=[(DUSK_POST, "window.__tranduilDuskPost(")],
+                  before="""\
+// Tranduil: Dusk's messages go to the extension's service worker.
+window.__tranduilDuskPost = (message) => chrome.runtime.sendMessage({ type: "dusk", message });
+window.__tranduilDusk = """, after=";\n"))
+
 HEADER = """\
 // Lifted from Search (github.com/driceroland/Search at {commit}), {swift} lines {first}-{last},
 // by scripts/lift_search.py. Copyright (c) 2026 Office Commun, MIT License (see
@@ -191,6 +210,13 @@ def render(lift: Lift, src: Path = SEARCH_SRC) -> str:
     subs = {k: (v(src) if callable(v) else v) for k, v in lift.subs.items()}
     if lift.make:
         body = lift.make(src)
+    elif lift.raw:
+        lines = (src / SOURCES / lift.swift).read_text(encoding="utf-8").splitlines(True)
+        body = textwrap.dedent("".join(lines[lift.first - 1:lift.last]))
+        for key, value in subs.items():
+            if key not in body:
+                raise ValueError(f"{lift.out}: {key!r} not found")
+            body = body.replace(key, value)
     elif lift.skip:
         swift = src / SOURCES / lift.swift
         lines = swift.read_text(encoding="utf-8").splitlines(True)

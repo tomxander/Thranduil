@@ -1,6 +1,7 @@
 // Tranduil's built-in extension: the service worker. Each feature registers its own listeners
 // here, at the top level, so Chromium wakes the worker for them after it has stopped.
 // No feature may keep state only in this worker's memory: it stops after 30 s idle.
+import { applyDusk, chooseDusk, watchDusk } from "./dusk/dusk-worker.js";
 import { startPicker, watchHiding } from "./hide/hide.js";
 import { watchEarly } from "./hide/early.js";
 import { saveStyle, saveVeils } from "./hide/store.js";
@@ -16,6 +17,8 @@ watchEarly();
 watchReader();
 watchTabs();
 watchIdle();
+watchDusk();
+applyDusk();
 
 // For the browser tests (tests/ext): the same entry points the keyboard shortcuts use.
-self.tranduil = { startPicker, saveVeils, saveStyle, toggleReader, openSwitcher, closeIdle };
+self.tranduil = { startPicker, saveVeils, saveStyle, toggleReader, openSwitcher, closeIdle, chooseDusk };
