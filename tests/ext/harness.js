@@ -64,10 +64,11 @@ class Cdp {
 }
 
 export class Browser {
-  constructor(proc, cdp, profile) {
+  constructor(proc, cdp, profile, keepProfile = false) {
     this.proc = proc;
     this.cdp = cdp;
     this.profile = profile;
+    this.keepProfile = keepProfile;
   }
 
   /** Opens a tab at url and waits for its load event. Returns {targetId, sessionId}. */
@@ -189,12 +190,14 @@ export class Browser {
     await this.cdp.send("Target.closeTarget", { targetId: page.targetId });
   }
 
-  async close() {
+  /** Closes the browser. keepProfile leaves the profile for a later launch({profile}). */
+  async close({ keepProfile = this.keepProfile } = {}) {
     try {
       await this.cdp.send("Browser.close");
     } catch { /* already gone */ }
     await Promise.race([new Promise((r) => this.proc.once("exit", r)), sleep(5000)]);
     if (this.proc.exitCode === null) this.proc.kill();
+    if (keepProfile) return;
     for (let i = 0; i < 10; i++) {
       try {
         rmSync(this.profile, { recursive: true, force: true });
@@ -206,26 +209,33 @@ export class Browser {
   }
 }
 
-/** Starts the browser with the extension loaded unpacked. */
-export async function launch({ extensionDir = EXTENSION, args = [] } = {}) {
-  const profile = mkdtempSync(join(tmpdir(), "tranduil-ext-"));
-  // Downloads go to <profile>\dl, never the real Downloads folder.
-  mkdirSync(join(profile, "Default"));
-  mkdirSync(join(profile, "dl"));
-  writeFileSync(join(profile, "Default", "Preferences"), JSON.stringify({
-    download: { default_directory: join(profile, "dl"), prompt_for_download: false },
-  }));
+/**
+ * Starts the browser with the extension loaded unpacked, or with builtIn, as the build ships it:
+ * the component copy in <build>\resources\tranduil, nothing loaded from the repo.
+ */
+export async function launch({ extensionDir = EXTENSION, args = [], builtIn = false, profile = null } = {}) {
+  const reuse = profile !== null;
+  profile ??= mkdtempSync(join(tmpdir(), "tranduil-ext-"));
+  if (!reuse) {
+    // Downloads go to <profile>\dl, never the real Downloads folder.
+    mkdirSync(join(profile, "Default"));
+    mkdirSync(join(profile, "dl"));
+    writeFileSync(join(profile, "Default", "Preferences"), JSON.stringify({
+      download: { default_directory: join(profile, "dl"), prompt_for_download: false },
+    }));
+  }
+  rmSync(join(profile, "DevToolsActivePort"), { force: true });
   const proc = spawn(CHROME, [
     "--headless=new",
     "--remote-debugging-port=0",
     `--user-data-dir=${profile}`,
-    `--load-extension=${extensionDir}`,
+    ...(builtIn ? [] : [`--load-extension=${extensionDir}`]),
     "--no-first-run",
     "--no-default-browser-check",
     "--host-resolver-rules=MAP * 127.0.0.1",
     // A Tranduil build carries the extension built in, with the same id: keep that copy out, so
     // the tests run the working copy loaded above.
-    "--disable-component-extensions-with-background-pages",
+    ...(builtIn ? [] : ["--disable-component-extensions-with-background-pages"]),
     "--disable-features=HttpsUpgrades",
     ...args,
     "about:blank",
@@ -242,7 +252,7 @@ export async function launch({ extensionDir = EXTENSION, args = [] } = {}) {
     ws.addEventListener("open", ok, { once: true });
     ws.addEventListener("error", fail, { once: true });
   });
-  return new Browser(proc, new Cdp(ws), profile);
+  return new Browser(proc, new Cdp(ws), profile, reuse);
 }
 
 /**
