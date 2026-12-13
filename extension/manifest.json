@@ -20,7 +20,8 @@
     "scripting",
     "contextMenus",
     "webNavigation",
-    "search"
+    "search",
+    "alarms"
   ],
   "host_permissions": [
     "<all_urls>"

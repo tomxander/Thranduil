@@ -128,10 +128,14 @@ export class Browser {
 
   async extensionWorkerInfo(timeout = 15000) {
     const end = Date.now() + timeout;
+    let woken = false;
     while (Date.now() < end) {
-      const sw = (await this.targets()).find((t) =>
-        t.type === "service_worker" && t.url.startsWith("chrome-extension://") && t.url.endsWith("/sw.js"));
+      const sw = await this.workerTarget();
       if (sw) return sw;
+      if (!woken && this.extensionIdCache && Date.now() > end - timeout + 1000) {
+        woken = true;
+        await this.wakeWorker();
+      }
       await sleep(200);
     }
     throw new Error("the extension's service worker never started");
@@ -148,11 +152,28 @@ export class Browser {
 
   /** Stops the extension's service worker, as Chromium does after 30 s idle. */
   async stopWorker() {
-    const info = await this.extensionWorkerInfo();
-    const { sessionId } = await this.cdp.send("Target.attachToTarget",
-      { targetId: info.targetId, flatten: true });
-    await this.cdp.send("ServiceWorker.enable", {}, sessionId).catch(() => {});
-    await this.cdp.send("ServiceWorker.stopAllWorkers", {}, sessionId);
+    const id = await this.extensionId();
+    const page = await this.newPage(`chrome-extension://${id}/settings/settings.html`);
+    await this.cdp.send("ServiceWorker.enable", {}, page.sessionId);
+    await this.cdp.send("ServiceWorker.stopAllWorkers", {}, page.sessionId);
+    await this.cdp.send("Target.closeTarget", { targetId: page.targetId });
+    const end = Date.now() + 10000;
+    while (Date.now() < end && (await this.workerTarget())) await sleep(100);
+    if (await this.workerTarget()) throw new Error("the worker didn't stop");
+    this.extensionIdCache = id;
+  }
+
+  async workerTarget() {
+    return (await this.targets()).find((t) =>
+      t.type === "service_worker" && t.url.startsWith("chrome-extension://") && t.url.endsWith("/sw.js"));
+  }
+
+  /** Wakes a stopped worker the way an event would: a message from one of the extension's pages. */
+  async wakeWorker() {
+    const id = this.extensionIdCache ?? await this.extensionId();
+    const page = await this.newPage(`chrome-extension://${id}/settings/settings.html`);
+    await this.evaluate(page, "chrome.runtime.sendMessage({ type: 'ping' }).catch(() => {})");
+    await this.cdp.send("Target.closeTarget", { targetId: page.targetId });
   }
 
   async close() {
