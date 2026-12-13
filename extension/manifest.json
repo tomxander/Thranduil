@@ -5,8 +5,30 @@
   "version": "1.0.0",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuMHFL694idRBhuhT/nlhaKJxPI+bG1ZIHt5omtWDB6eLj0ObF4IH+yyFU/Mx2bhRJUT2M/HsogBKl1RQI5xwEp6pX559RdHTlka4oOanaee2plGiHBBAbSFxYO5Fz2UN/1Er2hw9uv61TNb0UzLodVmVYV2s2/3TRcW/HxXi+015EMd+h0No4W5EU2J+Ge8qxWbeROZv0ZGJ6q6nOKaHsrPPfxexO2gZzXpG+hbC4CJfbCN7lHr86y0xTUpy1FV15kB4CUJq8PVp1Yt59pfZIYqjzovL03OUxCzPKBJdQjjSXuqhEfh3KkSMbhxjPWZZ3/GBX+lXx+yyGN6eGLD/WQIDAQAB",
   "minimum_chrome_version": "159",
-  "background": { "service_worker": "sw.js", "type": "module" },
-  "options_ui": { "page": "settings/settings.html", "open_in_tab": true },
-  "permissions": ["storage", "unlimitedStorage"],
-  "host_permissions": ["<all_urls>"]
+  "background": {
+    "service_worker": "sw.js",
+    "type": "module"
+  },
+  "options_ui": {
+    "page": "settings/settings.html",
+    "open_in_tab": true
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "declarativeNetRequest",
+    "scripting"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "shield",
+        "enabled": true,
+        "path": "shield/rules.json"
+      }
+    ]
+  }
 }

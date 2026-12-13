@@ -1,0 +1,158 @@
+"""Lifts the JavaScript and CSS that Search (github.com/driceroland/Search, MIT) embeds in Swift
+string literals into plain files for Tranduil's built-in extension.
+
+Each entry in LIFTS names a Swift file, a line range inside a multi-line string literal, and what
+to put in place of each Swift interpolation. Lifting fails on an interpolation it wasn't told how
+to fill, so a change in Search can't slip a Swift expression into the extension.
+
+  python scripts/lift_search.py            writes every lifted file
+  python scripts/lift_search.py --check    exits 1 if a committed file differs
+
+The Search checkout is SEARCH_SRC (default E:\\tw\\search-src\\Search), at SEARCH_COMMIT.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+import textwrap
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SEARCH_SRC = Path(os.environ.get("SEARCH_SRC", r"E:\tw\search-src\Search"))
+SEARCH_COMMIT = "258ef5b"
+SOURCES = "Sources/Search"
+
+_SIMPLE = {"\\": "\\", '"': '"', "'": "'", "n": "\n", "t": "\t", "r": "\r", "0": "\0"}
+
+
+def fill(text: str, subs: dict[str, str]) -> str:
+    """Applies Swift string escapes and fills each \\(…) interpolation from subs."""
+    out = []
+    i = 0
+    while i < len(text):
+        c = text[i]
+        if c != "\\":
+            out.append(c)
+            i += 1
+            continue
+        nxt = text[i + 1] if i + 1 < len(text) else ""
+        if nxt in _SIMPLE:
+            out.append(_SIMPLE[nxt])
+            i += 2
+        elif nxt == "u" and text[i + 2:i + 3] == "{":
+            end = text.index("}", i)
+            out.append(chr(int(text[i + 3:end], 16)))
+            i = end + 1
+        elif nxt == "(":
+            depth, j = 0, i + 1
+            while j < len(text):
+                if text[j] == "(":
+                    depth += 1
+                elif text[j] == ")":
+                    depth -= 1
+                    if depth == 0:
+                        break
+                j += 1
+            key = text[i:j + 1]
+            if key not in subs:
+                raise ValueError(f"unfilled interpolation {key}")
+            out.append(subs[key])
+            i = j + 1
+        elif nxt == "\n":  # a Swift line continuation
+            i += 2
+        else:
+            raise ValueError(f"unknown Swift escape \\{nxt!r}")
+    return "".join(out)
+
+
+def unescape(text: str) -> str:
+    return fill(text, {})
+
+
+def lift_text(text: str, subs: dict[str, str]) -> str:
+    return fill(textwrap.dedent(text), subs)
+
+
+def lift_lines(swift: Path, first: int, last: int, subs: dict[str, str]) -> str:
+    """Lines first..last (1-based, inclusive) of swift, lifted."""
+    lines = swift.read_text(encoding="utf-8").splitlines(True)
+    return lift_text("".join(lines[first - 1:last]), subs)
+
+
+@dataclass
+class Lift:
+    out: str                      # path under extension/
+    swift: str                    # path under Sources/Search/
+    first: int
+    last: int
+    subs: dict[str, str] = field(default_factory=dict)
+    before: str = ""              # Tranduil's own lines, put before the lifted text
+    after: str = ""               # and after it
+
+
+YOUTUBE_HOSTS = ('["youtube.com","www.youtube.com","m.youtube.com","music.youtube.com",'
+                 '"youtube-nocookie.com","www.youtube-nocookie.com"]')
+
+LIFTS: list[Lift] = [
+    # YouTube's ads: the page-world script that takes the ad schedule out of the player's data.
+    Lift("shield/youtube-page.js", "YouTubeAds.swift", 143, 637, {
+        r"\(hostList(hosts))": YOUTUBE_HOSTS,
+        r"\(standInPattern)": r"/^https?:\/\/(?:googleads\.g\.doubleclick\.net\/pagead\/id|(?:[^\/]+\.)?"
+                              r"youtube\.com(?:\/api\/stats\/ads|\/pagead\/|\/ptracking|\/api\/stats\/qoe\?.*adformat=))/",
+        r"\(askLiteral)": "'oAEBogYBLg'",
+    }),
+    # An ad that plays all the same goes by muted (isolated world).
+    Lift("shield/youtube-skipper.js", "YouTubeAds.swift", 645, 670, {
+        r"\(hostList(hosts))": YOUTUBE_HOSTS,
+    }),
+    # Sites that refuse to show anything while an ad blocker is on: answer their checks in the page.
+    Lift("shield/adwalls-youmath.js", "AdWalls.swift", 91, 158, {
+        r"\(json(site.hosts))": '["youmath.it"]',
+        r"\(json(site.answered))": '["https://htlb.casalemedia.com/openrtb/pbjs",'
+                                   '"https://fastlane.rubiconproject.com/a/api/fastlane.json",'
+                                   '"https://eus.rubiconproject.com/usync.html"]',
+        r'\(site.google ? "true" : "false")': "true",
+    }),
+    Lift("shield/adwalls-chimica.js", "AdWalls.swift", 91, 158, {
+        r"\(json(site.hosts))": '["chimica-online.it"]',
+        r"\(json(site.answered))": "[]",
+        r'\(site.google ? "true" : "false")': "true",
+    }),
+]
+
+HEADER = """\
+// Lifted from Search (github.com/driceroland/Search at {commit}), {swift} lines {first}-{last},
+// by scripts/lift_search.py. Copyright (c) 2026 Office Commun, MIT License (see
+// LICENSES/search.txt). Edit lift_search.py, not this file.
+"""
+
+
+def render(lift: Lift, src: Path = SEARCH_SRC) -> str:
+    body = lift_lines(src / SOURCES / lift.swift, lift.first, lift.last, lift.subs)
+    return (HEADER.format(commit=SEARCH_COMMIT, swift=lift.swift, first=lift.first, last=lift.last)
+            + lift.before + body + lift.after)
+
+
+def main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="store_true")
+    args = ap.parse_args(argv)
+    bad = 0
+    for lift in LIFTS:
+        text = render(lift)
+        dest = ROOT / "extension" / lift.out
+        if args.check:
+            if not dest.exists() or dest.read_text(encoding="utf-8") != text:
+                print(f"differs: extension/{lift.out}")
+                bad += 1
+        else:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(text, encoding="utf-8", newline="\n")
+            print(f"wrote extension/{lift.out}")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

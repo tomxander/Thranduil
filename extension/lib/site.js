@@ -13,9 +13,10 @@ export function siteKey(url) {
   return host.startsWith("www.") ? host.slice(4) : host;
 }
 
-/** True when host is site or one of its subdomains. */
+/** True when host is site or one of its subdomains. A single-label site (no dot) matches only
+ * itself, as in Search. */
 export function matchesSite(host, site) {
-  return host === site || host.endsWith("." + site);
+  return host === site || (site.includes(".") && host.endsWith("." + site));
 }
 
 const STORE = [

@@ -21,6 +21,11 @@ test("matchesSite: exact or a dot-suffix", () => {
   assert.equal(matchesSite("example.test", "news.example.test"), false);
 });
 
+test("single-label sites match exactly, never as a suffix (as Search)", () => {
+  assert.equal(matchesSite("localhost", "localhost"), true);
+  assert.equal(matchesSite("a.localhost", "localhost"), false);
+});
+
 test("canScript: http(s) only, never the Web Store", () => {
   assert.equal(canScript("https://example.com/"), true);
   assert.equal(canScript("http://example.com/"), true);
