@@ -1,0 +1,234 @@
+// Drives a headless Tranduil (or any Chromium) with the built-in extension loaded unpacked, over
+// the DevTools protocol. No dependencies: Node's own WebSocket, http and child_process.
+//
+// The browser is TRANDUIL_CHROME, or the local build's out\Default\chrome.exe. Every host name
+// resolves to 127.0.0.1, so a test page on "site.test" and a tracker on "doubleclick.net" are both
+// served by serve(). Each launch gets a fresh profile in a temporary folder.
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import http from "node:http";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+
+export const ROOT = resolve(import.meta.dirname, "..", "..");
+export const EXTENSION = join(ROOT, "extension");
+export const CHROME = process.env.TRANDUIL_CHROME ||
+  "E:\\tw\\ucw\\build\\src\\out\\Default\\chrome.exe";
+
+/** Skip reason for node:test, or false when the browser is there. */
+export const skip = existsSync(CHROME) ? false : `no browser at ${CHROME}`;
+
+class Cdp {
+  constructor(ws) {
+    this.ws = ws;
+    this.next = 1;
+    this.pending = new Map();
+    this.listeners = new Set();
+    ws.addEventListener("message", (e) => {
+      const msg = JSON.parse(e.data);
+      if (msg.id && this.pending.has(msg.id)) {
+        const { ok, fail } = this.pending.get(msg.id);
+        this.pending.delete(msg.id);
+        if (msg.error) fail(new Error(`${msg.error.message} ${msg.error.data ?? ""}`.trim()));
+        else ok(msg.result);
+      } else if (msg.method) {
+        for (const fn of this.listeners) fn(msg);
+      }
+    });
+  }
+
+  send(method, params = {}, sessionId) {
+    const id = this.next++;
+    this.ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+    return new Promise((ok, fail) => this.pending.set(id, { ok, fail }));
+  }
+
+  /** Resolves with the first event matching method (and sessionId, if given). */
+  once(method, sessionId, timeout = 15000) {
+    return new Promise((ok, fail) => {
+      const timer = setTimeout(() => {
+        this.listeners.delete(fn);
+        fail(new Error(`timed out waiting for ${method}`));
+      }, timeout);
+      const fn = (msg) => {
+        if (msg.method === method && (!sessionId || msg.sessionId === sessionId)) {
+          clearTimeout(timer);
+          this.listeners.delete(fn);
+          ok(msg.params);
+        }
+      };
+      this.listeners.add(fn);
+    });
+  }
+}
+
+export class Browser {
+  constructor(proc, cdp, profile) {
+    this.proc = proc;
+    this.cdp = cdp;
+    this.profile = profile;
+  }
+
+  /** Opens a tab at url and waits for its load event. Returns {targetId, sessionId}. */
+  async newPage(url, { wait = true } = {}) {
+    const { targetId } = await this.cdp.send("Target.createTarget", { url: "about:blank" });
+    const { sessionId } = await this.cdp.send("Target.attachToTarget", { targetId, flatten: true });
+    await this.cdp.send("Page.enable", {}, sessionId);
+    await this.cdp.send("Runtime.enable", {}, sessionId);
+    const page = { targetId, sessionId };
+    if (url) await this.goto(page, url, { wait });
+    return page;
+  }
+
+  async goto(page, url, { wait = true } = {}) {
+    const loaded = wait ? this.cdp.once("Page.loadEventFired", page.sessionId) : null;
+    const res = await this.cdp.send("Page.navigate", { url }, page.sessionId);
+    if (res.errorText && wait) throw new Error(`${url}: ${res.errorText}`);
+    if (loaded) await loaded;
+  }
+
+  async reload(page) {
+    const loaded = this.cdp.once("Page.loadEventFired", page.sessionId);
+    await this.cdp.send("Page.reload", {}, page.sessionId);
+    await loaded;
+  }
+
+  /** Evaluates expr in the page (or worker) session; awaits promises; returns the value. */
+  async evaluate(target, expr) {
+    const res = await this.cdp.send("Runtime.evaluate",
+      { expression: expr, awaitPromise: true, returnByValue: true }, target.sessionId);
+    if (res.exceptionDetails) {
+      const d = res.exceptionDetails;
+      throw new Error(`evaluate failed: ${d.exception?.description ?? d.text}`);
+    }
+    return res.result.value;
+  }
+
+  /** Polls expr until it returns something truthy. */
+  async waitFor(target, expr, timeout = 10000) {
+    const end = Date.now() + timeout;
+    let last;
+    while (Date.now() < end) {
+      last = await this.evaluate(target, expr).catch((e) => e);
+      if (last && !(last instanceof Error)) return last;
+      await sleep(100);
+    }
+    throw new Error(`timed out waiting for ${expr} (last: ${last})`);
+  }
+
+  async targets() {
+    return (await this.cdp.send("Target.getTargets")).targetInfos;
+  }
+
+  /** The built-in extension's id, read from its service worker's URL. */
+  async extensionId() {
+    return (await this.extensionWorkerInfo()).url.split("/")[2];
+  }
+
+  async extensionWorkerInfo(timeout = 15000) {
+    const end = Date.now() + timeout;
+    while (Date.now() < end) {
+      const sw = (await this.targets()).find((t) =>
+        t.type === "service_worker" && t.url.startsWith("chrome-extension://") && t.url.endsWith("/sw.js"));
+      if (sw) return sw;
+      await sleep(200);
+    }
+    throw new Error("the extension's service worker never started");
+  }
+
+  /** A session in the extension's service worker, where chrome.* APIs can be called. */
+  async extensionWorker() {
+    const info = await this.extensionWorkerInfo();
+    const { sessionId } = await this.cdp.send("Target.attachToTarget",
+      { targetId: info.targetId, flatten: true });
+    await this.cdp.send("Runtime.enable", {}, sessionId);
+    return { targetId: info.targetId, sessionId };
+  }
+
+  /** Stops the extension's service worker, as Chromium does after 30 s idle. */
+  async stopWorker() {
+    const info = await this.extensionWorkerInfo();
+    const { sessionId } = await this.cdp.send("Target.attachToTarget",
+      { targetId: info.targetId, flatten: true });
+    await this.cdp.send("ServiceWorker.enable", {}, sessionId).catch(() => {});
+    await this.cdp.send("ServiceWorker.stopAllWorkers", {}, sessionId);
+  }
+
+  async close() {
+    try {
+      await this.cdp.send("Browser.close");
+    } catch { /* already gone */ }
+    await Promise.race([new Promise((r) => this.proc.once("exit", r)), sleep(5000)]);
+    if (this.proc.exitCode === null) this.proc.kill();
+    for (let i = 0; i < 10; i++) {
+      try {
+        rmSync(this.profile, { recursive: true, force: true });
+        break;
+      } catch {
+        await sleep(300);
+      }
+    }
+  }
+}
+
+/** Starts the browser with the extension loaded unpacked. */
+export async function launch({ extensionDir = EXTENSION, args = [] } = {}) {
+  const profile = mkdtempSync(join(tmpdir(), "tranduil-ext-"));
+  const proc = spawn(CHROME, [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    `--user-data-dir=${profile}`,
+    `--load-extension=${extensionDir}`,
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--host-resolver-rules=MAP * 127.0.0.1",
+    "--disable-features=HttpsUpgrades",
+    ...args,
+    "about:blank",
+  ], { stdio: "ignore" });
+  const portFile = join(profile, "DevToolsActivePort");
+  const end = Date.now() + 30000;
+  while (!existsSync(portFile) || readFileSync(portFile, "utf8").split("\n").length < 2) {
+    if (Date.now() > end || proc.exitCode !== null) throw new Error("the browser did not start");
+    await sleep(100);
+  }
+  const [port, path] = readFileSync(portFile, "utf8").trim().split("\n");
+  const ws = new WebSocket(`ws://127.0.0.1:${port}${path}`);
+  await new Promise((ok, fail) => {
+    ws.addEventListener("open", ok, { once: true });
+    ws.addEventListener("error", fail, { once: true });
+  });
+  return new Browser(proc, new Cdp(ws), profile);
+}
+
+/**
+ * A local HTTP server. routes maps "host/path" or "/path" to {body, type, headers} or a function
+ * (req) -> that. Every request is recorded in .requests as "host/path".
+ */
+export async function serve(routes) {
+  const requests = [];
+  const server = http.createServer((req, res) => {
+    const host = (req.headers.host ?? "").split(":")[0];
+    const path = req.url.split("?")[0];
+    requests.push(`${host}${path}`);
+    let route = routes[`${host}${path}`] ?? routes[path];
+    if (typeof route === "function") route = route(req);
+    if (!route) {
+      res.writeHead(404, { "content-type": "text/plain" });
+      res.end("not found");
+      return;
+    }
+    res.writeHead(route.status ?? 200, { "content-type": route.type ?? "text/html", ...route.headers });
+    res.end(route.body ?? "");
+  });
+  await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+  const { port } = server.address();
+  return {
+    port,
+    requests,
+    /** A URL on any host name; it reaches this server through the host-resolver rule. */
+    url: (host, path = "/") => `http://${host}:${port}${path}`,
+    close: () => new Promise((ok) => server.close(ok)),
+  };
+}

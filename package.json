@@ -1,0 +1,10 @@
+{
+  "name": "tranduil",
+  "private": true,
+  "type": "module",
+  "description": "Tranduil's built-in extension and its tests. No dependencies: tests use node --test.",
+  "scripts": {
+    "test:ext": "node --test extension/test/*.test.js",
+    "test:browser": "node --test --test-concurrency=1 tests/ext/*.test.js"
+  }
+}

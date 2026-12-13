@@ -31,8 +31,8 @@
 - Shortcuts: ⌘ becomes Ctrl. Where Ctrl collides with a Chromium default, the builder proposes the mapping (spec 8).
 - Tests run on this PC with no installs.
   - Python: `python -m pytest tests` from Git Bash.
-  - Extension unit tests: `node --test extension/test`.
-  - Browser tests: `node --test tests/ext`, driving `E:\tw\ucw\build\src\out\Default\chrome.exe` headless with `--load-extension`. Headless, so no windows appear.
+  - Extension unit tests: `node --test "extension/test/*.test.js"`.
+  - Browser tests: `node --test --test-concurrency=1 "tests/ext/*.test.js"`, driving `E:\tw\ucw\build\src\out\Default\chrome.exe` headless with `--load-extension`. Headless, so no windows appear.
 - Files keep their own line endings: new files CRLF (the Write tool's default), existing files as they are.
 - Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
@@ -453,6 +453,6 @@ Tests:
   - the profile's `Preferences` shows the extension's ID under `extensions.settings` with location 5 (component);
   - the `initial_preferences` values are in the new profile.
 - [ ] Re-run `test_install.py`, `test_network_audit.py` and `test_update.py` against the new build. The network audit still allows only the hosts in `docs/network.md`; the extension adds none.
-- [ ] Full suites: `python -m pytest tests`, `node --test extension/test`, `node --test tests/ext`.
+- [ ] Full suites: `python -m pytest tests`, `node --test "extension/test/*.test.js"`, `node --test --test-concurrency=1 "tests/ext/*.test.js"`.
 - [ ] Final whole-branch review by a fresh reviewer. Fix Critical and Important findings test-first.
 - [ ] PR, merge, and update local main.
