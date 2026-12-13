@@ -1,0 +1,204 @@
+--- a/chrome/browser/ui/tabs/tab_strip_prefs.cc
++++ b/chrome/browser/ui/tabs/tab_strip_prefs.cc
+@@ -25,7 +25,8 @@
+   registry->RegisterBooleanPref(prefs::kOrganizerPanelPinnedToTabstrip, true);
+   registry->RegisterBooleanPref(prefs::kEverythingMenuPinnedToTabstrip, true);
+   registry->RegisterBooleanPref(prefs::kTabScrollButtonsPinnedToTabstrip, true);
+-  registry->RegisterBooleanPref(prefs::kVerticalTabsEnabled, false);
++  // Tranduil: tabs in a column on the side, as Search. Only the default changes.
++  registry->RegisterBooleanPref(prefs::kVerticalTabsEnabled, true);
+   registry->RegisterBooleanPref(prefs::kVerticalTabsExpandOnHoverEnabled, true);
+   registry->RegisterBooleanPref(prefs::kVerticalTabsEnabledFirstTime, false);
+   registry->RegisterBooleanPref(prefs::kVerticalTabsCollapsedState, false);
+--- a/chrome/browser/ui/accelerator_table.cc
++++ b/chrome/browser/ui/accelerator_table.cc
+@@ -170,6 +170,8 @@
+      IDC_SHOW_AVATAR_MENU},
+     {ui::VKEY_L, ui::EF_SHIFT_DOWN | ui::EF_PLATFORM_ACCELERATOR,
+      IDC_TOGGLE_VERTICAL_TABS_COLLAPSE},
++    {ui::VKEY_S, ui::EF_SHIFT_DOWN | ui::EF_PLATFORM_ACCELERATOR,
++     IDC_TOGGLE_VERTICAL_TABS},
+ #if BUILDFLAG(ENABLE_PRINTING)
+     {ui::VKEY_P, ui::EF_SHIFT_DOWN | ui::EF_CONTROL_DOWN, IDC_BASIC_PRINT},
+ #endif  // BUILDFLAG(ENABLE_PRINTING)
+--- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
++++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
+@@ -692,6 +692,17 @@
+ 
+   InitLayout();
+ 
++  // Tranduil: one field. Back, forward, reload and home stay as commands and keys only.
++  if (back_) {
++    back_->SetVisible(false);
++  }
++  if (reload_) {
++    reload_->SetVisible(false);
++  }
++  if (home_) {
++    home_->SetVisible(false);
++  }
++
+   for (auto* button : std::array<views::Button*, 5>{back_, forward_, reload_,
+                                                     home_, avatar_}) {
+     if (button) {
+@@ -2064,7 +2075,7 @@
+ 
+ void ToolbarView::OnShowHomeButtonChanged() {
+   if (home_) {
+-    home_->SetVisible(show_home_button_.GetValue());
++    home_->SetVisible(false);  // Tranduil: one field
+   }
+ }
+ 
+@@ -2090,6 +2101,7 @@
+ }
+ 
+ void ToolbarView::SetForwardButtonVisibility(bool visible) {
++  visible = false;  // Tranduil: one field
+   if (features::IsWebUIBackForwardButtonEnabled()) {
+     toolbar_webview_->SetForwardVisible(visible);
+   } else {
+--- a/chrome/browser/ui/tabs/features.cc
++++ b/chrome/browser/ui/tabs/features.cc
+@@ -26,7 +26,7 @@
+ 
+ // Enables Back-to-Opener behavior, allowing users to press the back button in a
+ // newly opened tab to close that tab and return focus to the opener tab.
+-BASE_FEATURE(kBackToOpener, base::FEATURE_DISABLED_BY_DEFAULT);
++BASE_FEATURE(kBackToOpener, base::FEATURE_ENABLED_BY_DEFAULT);  // Tranduil
+ 
+ bool IsNewHorizontalPinnedTabStylingEnabled() {
+   return base::FeatureList::IsEnabled(kTabStripUnification) &&
+--- a/chrome/browser/ui/views/tabs/tab/tab_icon.cc
++++ b/chrome/browser/ui/views/tabs/tab/tab_icon.cc
+@@ -5,7 +5,10 @@
+ #include "chrome/browser/ui/views/tabs/tab/tab_icon.h"
+ 
+ #include "base/check.h"
++#include "base/i18n/case_conversion.h"
+ #include "base/i18n/rtl.h"
++#include "base/strings/string_util.h"
++#include "base/strings/utf_string_conversions.h"
+ #include "base/memory/raw_ptr.h"
+ #include "base/metrics/histogram_functions.h"
+ #include "base/time/default_tick_clock.h"
+@@ -35,6 +38,7 @@
+ #include "ui/gfx/animation/linear_animation.h"
+ #include "ui/gfx/animation/tween.h"
+ #include "ui/gfx/canvas.h"
++#include "ui/gfx/font_list.h"
+ #include "ui/gfx/favicon_size.h"
+ #include "ui/gfx/image/image_skia_operations.h"
+ #include "ui/gfx/paint_throbber.h"
+@@ -46,6 +50,7 @@
+ #include "ui/views/property_effects.h"
+ #include "ui/views/view_class_properties.h"
+ #include "ui/views/widget/widget.h"
++#include "url/gurl.h"
+ 
+ namespace {
+ 
+@@ -118,6 +123,24 @@
+ 
+ TabIcon::~TabIcon() = default;
+ 
++namespace {
++// Tranduil: the letter a pinned tab shows without an icon, as Search's monogram: the first
++// letter of the host without "www.", else of the title.
++std::u16string TranduilMonogram(const GURL& url, const std::u16string& title) {
++  std::string host = url.has_host() ? std::string(url.host()) : std::string();
++  if (base::StartsWith(host, "www.")) {
++    host = host.substr(4);
++  }
++  const std::u16string source = host.empty() ? title : base::UTF8ToUTF16(host);
++  for (char16_t c : source) {
++    if (!base::IsUnicodeWhitespace(c)) {
++      return base::i18n::ToUpper(std::u16string(1, c));
++    }
++  }
++  return std::u16string();
++}
++}  // namespace
++
+ void TabIcon::SetData(const tabs::TabData& data, bool can_paint_to_layer) {
+   const bool was_showing_load = GetShowingLoadingAnimation();
+ 
+@@ -129,6 +152,8 @@
+   SetCrashed(data.is_crashed);
+   SetDiscarded(data.should_show_discard_status);
+   has_tab_data_ = true;
++  tranduil_monogram_ = data.pinned ? TranduilMonogram(data.visible_url, data.title)
++                                   : std::u16string();
+ 
+   UpdateThrobber();
+ 
+@@ -245,6 +270,12 @@
+     PaintAttentionIndicatorAndIcon(canvas, GetIconToPaint(), icon_bounds);
+   } else if (was_discard_indicator_shown_) {
+     PaintDiscardRingAndIcon(canvas, GetIconToPaint(), icon_bounds);
++  } else if (!tranduil_monogram_.empty() &&
++             (favicon_.IsEmpty() || favicon_.IsImageGenerator()) &&
++             !GetShowingLoadingAnimation() && !should_display_crashed_favicon_) {
++    // Tranduil: no icon of its own. Chromium's default globe is an image generator; a
++    // site's icon is an image.
++    PaintTranduilMonogram(canvas, icon_bounds);
+   } else {
+     MaybePaintFavicon(canvas, GetIconToPaint(), icon_bounds);
+   }
+@@ -252,6 +283,27 @@
+   if (GetShowingLoadingAnimation()) {
+     PaintLoadingAnimation(canvas, icon_bounds);
+   }
++}
++
++void TabIcon::PaintTranduilMonogram(gfx::Canvas* canvas, const gfx::Rect& bounds) {
++  // Tranduil: the letter at 56% of the icon, medium weight, on the text colour at 6%, with
++  // corners at 22% of the size (Search's Mark).
++  const ui::ColorProvider* colors = GetColorProvider();
++  if (!colors) {
++    return;
++  }
++  const SkColor ink = colors->GetColor(kColorTabForegroundActiveFrameActive);
++  cc::PaintFlags flags;
++  flags.setAntiAlias(true);
++  flags.setColor(SkColorSetA(ink, 0x0F));
++  canvas->DrawRoundRect(gfx::RectF(bounds), bounds.width() * 0.22f, flags);
++  const gfx::FontList base_font;
++  const int size = std::max(1, static_cast<int>(std::lround(bounds.height() * 0.56)));
++  const gfx::FontList font =
++      base_font.DeriveWithSizeDelta(size - base_font.GetFontSize())
++          .DeriveWithWeight(gfx::Font::Weight::MEDIUM);
++  canvas->DrawStringRectWithFlags(tranduil_monogram_, font, ink, bounds,
++                                  gfx::Canvas::TEXT_ALIGN_CENTER);
+ }
+ 
+ void TabIcon::OnBoundsChanged(const gfx::Rect& previous_bounds) {
+--- a/chrome/browser/ui/views/tabs/tab/tab_icon.h
++++ b/chrome/browser/ui/views/tabs/tab/tab_icon.h
+@@ -4,6 +4,8 @@
+ 
+ #ifndef CHROME_BROWSER_UI_VIEWS_TABS_TAB_TAB_ICON_H_
+ #define CHROME_BROWSER_UI_VIEWS_TABS_TAB_TAB_ICON_H_
++
++#include <string>
+ 
+ #include "base/gtest_prod_util.h"
+ #include "base/memory/raw_ptr.h"
+@@ -130,6 +132,7 @@
+   gfx::ImageSkia GetIconToPaint();
+ 
+   // Paint the favicon if it's available.
++  void PaintTranduilMonogram(gfx::Canvas* canvas, const gfx::Rect& bounds);
+   void MaybePaintFavicon(gfx::Canvas* canvas,
+                          const gfx::ImageSkia& icon,
+                          const gfx::Rect& bounds);
+@@ -215,6 +218,9 @@
+ 
+   bool has_tab_data_ = false;
+ 
++  // Tranduil: the letter a pinned tab shows when it has no icon of its own.
++  std::u16string tranduil_monogram_;
++
+   bool is_active_tab_ = false;
+ 
+   bool is_monochrome_favicon_ = false;

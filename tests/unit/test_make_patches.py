@@ -26,6 +26,12 @@ PRISTINE_158 = {  # Chromium 158.0.8127.107's own files, as chromium.googlesourc
     "chrome/installer/setup/uninstall.cc": "uninstall.cc.158",
     # Added after 158 (extension.patch): the 159 file, which has the same anchor.
     "chrome/browser/extensions/component_loader.cc": "component_loader.cc.159",
+    "chrome/browser/ui/tabs/tab_strip_prefs.cc": "tab_strip_prefs.cc.159",
+    "chrome/browser/ui/accelerator_table.cc": "accelerator_table.cc.159",
+    "chrome/browser/ui/views/toolbar/toolbar_view.cc": "toolbar_view.cc.159",
+    "chrome/browser/ui/tabs/features.cc": "tabs_features.cc.159",
+    "chrome/browser/ui/views/tabs/tab/tab_icon.cc": "tab_icon.cc.159",
+    "chrome/browser/ui/views/tabs/tab/tab_icon.h": "tab_icon.h.159",
 }
 
 

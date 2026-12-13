@@ -169,7 +169,22 @@ def upstream_build_cmd(args) -> tuple[list[str], Path]:
             "chrome", "chromedriver", "mini_installer"], src
 
 
+def clear_empty_midl_placeholders(src: Path) -> list[Path]:
+    """Deletes the empty .tlb files midl.py leaves in third_party\\win_build_output on a first
+    build (ungoogled-chromium strips the checked-in ones). Left in place, a later build that
+    changes the version, and so the updater's version-derived GUIDs, fails reading them."""
+    removed = []
+    for tlb in (src / "third_party" / "win_build_output").rglob("*.tlb"):
+        if tlb.stat().st_size == 0:
+            tlb.unlink()
+            removed.append(tlb)
+    return removed
+
+
 def stage_upstream_build(args) -> None:
+    if args.resume:
+        for tlb in clear_empty_midl_placeholders(UCW / "build" / "src"):
+            print(f"  cleared empty midl placeholder {tlb}")
     cmd, cwd = upstream_build_cmd(args)
     _run(cmd, cwd=cwd, env=build_env(dict(os.environ)))
 

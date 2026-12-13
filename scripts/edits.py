@@ -188,3 +188,167 @@ def extension_release(text: str, dirs: list[str]) -> str:
         lines.append(f"{sub}\\*.*: %(VersionDir)s\\{sub}\\\n")
     lines.append("initial_preferences: %(ChromeDir)s\\\n")
     return _replace_once(text, anchor, anchor + "".join(lines), "tranduil_update.exe entry")
+
+
+# --- window.patch ------------------------------------------------------------------------------
+# M3a: Search's window on Chromium 159's own vertical tab strip. Tabs on the side by default,
+# Ctrl+Shift+S between side and top, a toolbar that is only the address field, and Back from a
+# tab a link opened going back to where you were.
+
+def window_vertical_default(text: str) -> str:
+    """chrome/browser/ui/tabs/tab_strip_prefs.cc: tabs on the side unless the user chose top."""
+    old = "  registry->RegisterBooleanPref(prefs::kVerticalTabsEnabled, false);\n"
+    return _replace_once(text, old,
+        "  // Tranduil: tabs in a column on the side, as Search. Only the default changes.\n"
+        "  registry->RegisterBooleanPref(prefs::kVerticalTabsEnabled, true);\n",
+        "kVerticalTabsEnabled registration")
+
+
+def window_side_top_key(text: str) -> str:
+    """chrome/browser/ui/accelerator_table.cc: Ctrl+Shift+S moves tabs between side and top (Search's
+    Shift+Cmd+S). Folding the column to icons stays on Chromium's Ctrl+Shift+L."""
+    anchor = ("    {ui::VKEY_L, ui::EF_SHIFT_DOWN | ui::EF_PLATFORM_ACCELERATOR,\n"
+              "     IDC_TOGGLE_VERTICAL_TABS_COLLAPSE},\n")
+    return _replace_once(text, anchor, anchor +
+        "    {ui::VKEY_S, ui::EF_SHIFT_DOWN | ui::EF_PLATFORM_ACCELERATOR,\n"
+        "     IDC_TOGGLE_VERTICAL_TABS},\n", "vertical tab collapse accelerator")
+
+
+def window_one_field(text: str) -> str:
+    """chrome/browser/ui/views/toolbar/toolbar_view.cc: the toolbar is the address field. Back,
+    forward, reload and home are hidden; their commands and keys still work, and the page's
+    right-click menu has them."""
+    anchor = "  InitLayout();\n\n  for (auto* button : std::array<views::Button*, 5>{back_, forward_, reload_,\n"
+    text = _replace_once(text, anchor,
+        "  InitLayout();\n"
+        "\n"
+        "  // Tranduil: one field. Back, forward, reload and home stay as commands and keys only.\n"
+        "  if (back_) {\n"
+        "    back_->SetVisible(false);\n"
+        "  }\n"
+        "  if (reload_) {\n"
+        "    reload_->SetVisible(false);\n"
+        "  }\n"
+        "  if (home_) {\n"
+        "    home_->SetVisible(false);\n"
+        "  }\n"
+        "\n  for (auto* button : std::array<views::Button*, 5>{back_, forward_, reload_,\n",
+        "end of ToolbarView::Init")
+    fwd = "void ToolbarView::SetForwardButtonVisibility(bool visible) {\n"
+    text = _replace_once(text, fwd, fwd + "  visible = false;  // Tranduil: one field\n",
+                         "SetForwardButtonVisibility")
+    home = ("void ToolbarView::OnShowHomeButtonChanged() {\n"
+            "  if (home_) {\n"
+            "    home_->SetVisible(show_home_button_.GetValue());\n")
+    return _replace_once(text, home,
+        "void ToolbarView::OnShowHomeButtonChanged() {\n"
+        "  if (home_) {\n"
+        "    home_->SetVisible(false);  // Tranduil: one field\n", "OnShowHomeButtonChanged")
+
+
+def window_back_to_opener(text: str) -> str:
+    """chrome/browser/ui/tabs/features.cc: Back on a tab a link opened, with no history of its own,
+    closes it and returns to the tab it came from (Search's swipe back; the swipe itself is M3b)."""
+    return _replace_once(text, "BASE_FEATURE(kBackToOpener, base::FEATURE_DISABLED_BY_DEFAULT);",
+                         "BASE_FEATURE(kBackToOpener, base::FEATURE_ENABLED_BY_DEFAULT);  // Tranduil",
+                         "kBackToOpener")
+
+
+# Pinned tabs without an icon show a letter, as Search's Mark (Icons.swift 797-846): the first
+# letter of the host without "www.", else of the title, on a faint rounded square.
+PIN_LETTER_FN = '''
+namespace {
+// Tranduil: the letter a pinned tab shows without an icon, as Search's monogram: the first
+// letter of the host without "www.", else of the title.
+std::u16string TranduilMonogram(const GURL& url, const std::u16string& title) {
+  std::string host = url.has_host() ? std::string(url.host()) : std::string();
+  if (base::StartsWith(host, "www.")) {
+    host = host.substr(4);
+  }
+  const std::u16string source = host.empty() ? title : base::UTF8ToUTF16(host);
+  for (char16_t c : source) {
+    if (!base::IsUnicodeWhitespace(c)) {
+      return base::i18n::ToUpper(std::u16string(1, c));
+    }
+  }
+  return std::u16string();
+}
+}  // namespace
+
+'''
+
+PIN_LETTER_PAINT = '''
+void TabIcon::PaintTranduilMonogram(gfx::Canvas* canvas, const gfx::Rect& bounds) {
+  // Tranduil: the letter at 56% of the icon, medium weight, on the text colour at 6%, with
+  // corners at 22% of the size (Search's Mark).
+  const ui::ColorProvider* colors = GetColorProvider();
+  if (!colors) {
+    return;
+  }
+  const SkColor ink = colors->GetColor(kColorTabForegroundActiveFrameActive);
+  cc::PaintFlags flags;
+  flags.setAntiAlias(true);
+  flags.setColor(SkColorSetA(ink, 0x0F));
+  canvas->DrawRoundRect(gfx::RectF(bounds), bounds.width() * 0.22f, flags);
+  const gfx::FontList base_font;
+  const int size = std::max(1, static_cast<int>(std::lround(bounds.height() * 0.56)));
+  const gfx::FontList font =
+      base_font.DeriveWithSizeDelta(size - base_font.GetFontSize())
+          .DeriveWithWeight(gfx::Font::Weight::MEDIUM);
+  canvas->DrawStringRectWithFlags(tranduil_monogram_, font, ink, bounds,
+                                  gfx::Canvas::TEXT_ALIGN_CENTER);
+}
+'''
+
+
+def window_pin_letter_cc(text: str) -> str:
+    """chrome/browser/ui/views/tabs/tab/tab_icon.cc: work out and paint a pinned tab's letter."""
+    inc = '#include "base/i18n/rtl.h"\n'
+    text = _replace_once(text, inc,
+        '#include "base/i18n/case_conversion.h"\n' + inc +
+        '#include "base/strings/string_util.h"\n'
+        '#include "base/strings/utf_string_conversions.h"\n', "base/i18n/rtl.h include")
+    inc = '#include "ui/gfx/favicon_size.h"\n'
+    text = _replace_once(text, inc, '#include "ui/gfx/font_list.h"\n' + inc, "favicon_size.h include")
+    inc = '#include "ui/views/widget/widget.h"\n'
+    text = _replace_once(text, inc, inc + '#include "url/gurl.h"\n', "widget.h include")
+    setdata = "void TabIcon::SetData(const tabs::TabData& data, bool can_paint_to_layer) {\n"
+    text = _replace_once(text, setdata, PIN_LETTER_FN.lstrip("\n") + setdata, "TabIcon::SetData")
+    text = _replace_once(text, "  has_tab_data_ = true;\n",
+        "  has_tab_data_ = true;\n"
+        "  tranduil_monogram_ = data.pinned ? TranduilMonogram(data.visible_url, data.title)\n"
+        "                                   : std::u16string();\n", "has_tab_data_ assignment")
+    paint = ("  } else if (was_discard_indicator_shown_) {\n"
+             "    PaintDiscardRingAndIcon(canvas, GetIconToPaint(), icon_bounds);\n"
+             "  } else {\n"
+             "    MaybePaintFavicon(canvas, GetIconToPaint(), icon_bounds);\n"
+             "  }\n")
+    text = _replace_once(text, paint,
+        "  } else if (was_discard_indicator_shown_) {\n"
+        "    PaintDiscardRingAndIcon(canvas, GetIconToPaint(), icon_bounds);\n"
+        "  } else if (!tranduil_monogram_.empty() &&\n"
+        "             (favicon_.IsEmpty() || favicon_.IsImageGenerator()) &&\n"
+        "             !GetShowingLoadingAnimation() && !should_display_crashed_favicon_) {\n"
+        "    // Tranduil: no icon of its own. Chromium's default globe is an image generator; a\n"
+        "    // site's icon is an image.\n"
+        "    PaintTranduilMonogram(canvas, icon_bounds);\n"
+        "  } else {\n"
+        "    MaybePaintFavicon(canvas, GetIconToPaint(), icon_bounds);\n"
+        "  }\n", "OnPaint favicon branch")
+    anchor = "void TabIcon::OnBoundsChanged(const gfx::Rect& previous_bounds) {\n"
+    return _replace_once(text, anchor, PIN_LETTER_PAINT.lstrip("\n") + "\n" + anchor,
+                         "TabIcon::OnBoundsChanged")
+
+
+def window_pin_letter_h(text: str) -> str:
+    """chrome/browser/ui/views/tabs/tab/tab_icon.h: the letter and its painter."""
+    text = _replace_once(text, "  bool has_tab_data_ = false;\n",
+        "  bool has_tab_data_ = false;\n\n"
+        "  // Tranduil: the letter a pinned tab shows when it has no icon of its own.\n"
+        "  std::u16string tranduil_monogram_;\n", "has_tab_data_ member")
+    anchor = "  void MaybePaintFavicon(gfx::Canvas* canvas,\n"
+    text = _replace_once(text, anchor,
+        "  void PaintTranduilMonogram(gfx::Canvas* canvas, const gfx::Rect& bounds);\n" + anchor,
+        "MaybePaintFavicon declaration")
+    inc = '#include "base/gtest_prod_util.h"\n'
+    return _replace_once(text, inc, "#include <string>\n\n" + inc, "gtest_prod_util include")

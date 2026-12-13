@@ -15,8 +15,10 @@ FIX = Path(__file__).parent / "fixtures"
 LOADER = (FIX / "component_loader.cc.159").read_text(encoding="utf-8")
 
 
-def test_patch_is_last_in_series():
-    assert (ROOT / "patches" / "series").read_text().split()[-1] == "extension.patch"
+def test_patch_comes_after_update_launch():
+    # It edits chrome.release after update-launch.patch does.
+    series = (ROOT / "patches" / "series").read_text().split()
+    assert series.index("extension.patch") > series.index("update-launch.patch")
 
 
 def test_loads_the_built_in_extension_with_the_other_component_extensions():

@@ -204,3 +204,25 @@ def test_initial_preferences_keep_typing_on_the_pc():
     import json
     prefs = json.loads((tbuild.ROOT / "branding" / "initial_preferences.json").read_text())
     assert prefs == {"search": {"suggest_enabled": False}}
+
+
+def test_empty_midl_placeholders_are_cleared(tmp_path):
+    # ungoogled-chromium strips the checked-in .tlb files; midl.py leaves empty placeholders on
+    # the first build and fails on them when a version bump regenerates the GUIDs.
+    win = tmp_path / "third_party" / "win_build_output" / "midl" / "chrome" / "x64"
+    win.mkdir(parents=True)
+    (win / "empty.tlb").write_bytes(b"")
+    (win / "real.tlb").write_bytes(b"MSFT\x02\x00\x01\x00rest")
+    (win / "empty.h").write_bytes(b"")
+    assert tbuild.clear_empty_midl_placeholders(tmp_path) == [win / "empty.tlb"]
+    assert not (win / "empty.tlb").exists()
+    assert (win / "real.tlb").exists() and (win / "empty.h").exists()
+
+
+def test_resume_clears_midl_placeholders_before_compiling(monkeypatch):
+    calls = []
+    monkeypatch.setattr(tbuild, "clear_empty_midl_placeholders", lambda src: calls.append(("clear", src)) or [])
+    monkeypatch.setattr(tbuild, "_run", lambda cmd, cwd=None, env=None: calls.append(("run", cmd[0])))
+    tbuild.stage_upstream_build(args("--resume"))
+    assert calls[0] == ("clear", tbuild.UCW / "build" / "src")
+    assert calls[1][0] == "run"
