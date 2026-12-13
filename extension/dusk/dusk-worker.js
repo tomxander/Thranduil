@@ -77,7 +77,8 @@ async function onMessage(said, sender) {
 export async function chooseDusk(tab, on) {
   const host = siteKey(tab.url);
   if (!host) return;
-  await update("dusk.sites", (sites) => { sites[host] = on; });
+  // A private tab's choice is for this page only, kept nowhere (as Search).
+  if (!tab.incognito) await update("dusk.sites", (sites) => { sites[host] = on; });
   await chrome.scripting.executeScript({
     target: { tabId: tab.id, frameIds: [0] },
     func: (dark) => window.__officeDusk && window.__officeDusk.force(dark), args: [on],

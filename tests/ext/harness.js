@@ -147,7 +147,10 @@ export class Browser {
     const { sessionId } = await this.cdp.send("Target.attachToTarget",
       { targetId: info.targetId, flatten: true });
     await this.cdp.send("Runtime.enable", {}, sessionId);
-    return { targetId: info.targetId, sessionId };
+    const worker = { targetId: info.targetId, sessionId };
+    // Attached before its script has run, a worker has no chrome.* yet: wait for sw.js to finish.
+    await this.waitFor(worker, "typeof chrome !== 'undefined' && typeof self.tranduil === 'object'");
+    return worker;
   }
 
   /**

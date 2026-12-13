@@ -38,3 +38,16 @@ test("an extension's new-tab page counts as blank", () => {
   const ntp = tab(10, "New Tab", "chrome-extension://abc/newtab/newtab.html", 2000);
   assert.deepEqual(findTabs([ntp, ...TABS], "", 9)[0].id, 2);
 });
+
+test("private tabs are only found from a private window, and normal tabs only from a normal one", () => {
+  const tabs = [tab(1, "Bank", "https://bank.test/", 10), { ...tab(2, "Secret", "https://secret.test/", 20), incognito: true }];
+  assert.deepEqual(findTabs(tabs, "", 0, false).map((t) => t.id), [1]);
+  assert.deepEqual(findTabs(tabs, "", 0, true).map((t) => t.id), [2]);
+});
+
+test("favicons come from the browser's own cache, never fetched from the site", async () => {
+  const { faviconUrl } = await import("../tabs/search.js");
+  globalThis.chrome = { runtime: { getURL: (p) => `chrome-extension://id${p}` } };
+  assert.equal(faviconUrl("https://a.test/x?y"),
+    "chrome-extension://id/_favicon/?pageUrl=https%3A%2F%2Fa.test%2Fx%3Fy&size=16");
+});

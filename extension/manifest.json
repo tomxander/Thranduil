@@ -24,7 +24,8 @@
     "alarms",
     "downloads",
     "debugger",
-    "clipboardWrite"
+    "clipboardWrite",
+    "favicon"
   ],
   "host_permissions": [
     "<all_urls>"

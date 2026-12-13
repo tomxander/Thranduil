@@ -14,3 +14,10 @@ test("an area in CSS pixels becomes device pixels, kept inside the screenshot", 
     { x: 0, y: 790, w: 95, h: 10 });
   assert.equal(cropRect({ x: 2000, y: 0, w: 10, h: 10 }, 1, 1000, 800), null);
 });
+
+test("a capture from a private tab is copied, never saved to Downloads", async () => {
+  const { savesFile } = await import("../capture/name.js");
+  assert.equal(savesFile({ incognito: false }, false), true);
+  assert.equal(savesFile({ incognito: false }, true), false);
+  assert.equal(savesFile({ incognito: true }, false), false);
+});

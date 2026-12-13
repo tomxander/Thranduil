@@ -1,7 +1,7 @@
 // The tab search window (Alt+K). Return goes to the chosen tab; with nothing matching, the last
 // row searches for what was typed in a new tab, so the page the search started from stays as it
 // was. Escape, or leaving the window, closes it.
-import { findTabs, prettyUrl } from "./search.js";
+import { faviconUrl, findTabs, prettyUrl } from "./search.js";
 
 const params = new URLSearchParams(location.search);
 const currentId = Number(params.get("current"));
@@ -14,10 +14,12 @@ function looksLikeAddress(text) {
   return /^[a-z][a-z0-9+.-]*:\/\//i.test(text) || /^[^\s]+\.[a-z]{2,}(\/\S*)?$/i.test(text);
 }
 
+const incognito = await chrome.tabs.get(currentId).then((t) => t.incognito, () => false);
+
 async function render() {
   const tabs = await chrome.tabs.query({});
   const q = box.value.trim();
-  rows = findTabs(tabs, q, currentId).map((t) => ({ kind: "tab", tab: t }));
+  rows = findTabs(tabs, q, currentId, incognito).map((t) => ({ kind: "tab", tab: t }));
   if (q) rows.push({ kind: "open", text: q });
   picked = 0;
   list.replaceChildren(...rows.map((row, i) => {
@@ -28,11 +30,9 @@ async function render() {
     const u = document.createElement("span");
     u.className = "u";
     if (row.kind === "tab") {
-      if (row.tab.favIconUrl?.startsWith("http")) {
-        const img = document.createElement("img");
-        img.src = row.tab.favIconUrl;
-        li.append(img);
-      }
+      const img = document.createElement("img");
+      img.src = faviconUrl(row.tab.url);
+      li.append(img);
       t.textContent = row.tab.title || prettyUrl(row.tab.url);
       u.textContent = prettyUrl(row.tab.url);
     } else {

@@ -3,7 +3,7 @@
 // No feature may keep state only in this worker's memory: it stops after 30 s idle.
 import { capture, startCapture, watchCapture } from "./capture/capture.js";
 import { applyDusk, chooseDusk, watchDusk } from "./dusk/dusk-worker.js";
-import { startPicker, watchHiding } from "./hide/hide.js";
+import { onVeil, startPicker, watchHiding } from "./hide/hide.js";
 import { watchEarly } from "./hide/early.js";
 import { saveStyle, saveVeils } from "./hide/store.js";
 import { enter, watchOmnibox } from "./omni/omni.js";
@@ -25,4 +25,4 @@ watchCapture();
 watchOmnibox();
 
 // For the browser tests (tests/ext): the same entry points the keyboard shortcuts use.
-self.tranduil = { startPicker, saveVeils, saveStyle, toggleReader, openSwitcher, closeIdle, chooseDusk, capture, startCapture, enter };
+self.tranduil = { startPicker, saveVeils, saveStyle, toggleReader, openSwitcher, closeIdle, chooseDusk, capture, startCapture, enter, onVeil };

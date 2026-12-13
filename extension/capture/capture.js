@@ -3,7 +3,7 @@
 // asks is Search's own (overlay.js); the picture is Chromium's.
 import * as settings from "../lib/settings.js";
 import { canScript } from "../lib/site.js";
-import { captureName, cropRect } from "./name.js";
+import { captureName, cropRect, savesFile } from "./name.js";
 
 const MAX_HEIGHT = 30000;  // CSS px, as Search caps whole pages
 
@@ -60,7 +60,7 @@ export async function capture(tabId, choice) {
     args: [dataUrl],
   }).catch(() => {});
   let file = null;
-  if (!(await settings.get("pages.capture.copyOnly"))) {
+  if (savesFile(tab, await settings.get("pages.capture.copyOnly"))) {
     file = captureName(new Date());
     await chrome.downloads.download({ url: dataUrl, filename: file, conflictAction: "uniquify" });
   }

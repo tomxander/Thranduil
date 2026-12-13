@@ -4,7 +4,7 @@
 import * as settings from "../lib/settings.js";
 import { canScript, siteKey } from "../lib/site.js";
 import { saveVeils, veilsFor } from "./store.js";
-import { addVeil } from "./veil.js";
+import { addVeil, veilCss } from "./veil.js";
 
 /** Starts the picker in a tab. */
 export async function startPicker(tabId) {
@@ -23,7 +23,8 @@ export async function openPanel(page, tab, size) {
   await chrome.windows.create({ url, type: "popup", ...size });
 }
 
-async function onVeil(message, sender) {
+/** Stores what the picker picked for the site; in a private tab, hides it in that tab only. */
+export async function onVeil(message, sender) {
   if (!message?.selector || !sender.tab || sender.frameId !== 0) return;
   const site = siteKey(sender.tab.url);
   if (!site) return;
@@ -32,6 +33,12 @@ async function onVeil(message, sender) {
   if (message.print) veil.print = message.print;
   if (message.family) veil.family = message.family;
   if (message.shape && Object.keys(message.shape).length) veil.shape = message.shape;
+  if (sender.tab.incognito) {
+    // As Search does for private tabs: this page only, kept nowhere.
+    await chrome.scripting.insertCSS({ target: { tabId: sender.tab.id, frameIds: [0] }, css: veilCss([veil]),
+      origin: "USER" }).catch(() => {});
+    return;
+  }
   const list = addVeil(await veilsFor(site), veil);
   if (list) await saveVeils(site, list);
 }

@@ -15,3 +15,9 @@ export function cropRect({ x, y, w, h }, ratio, width, height) {
   if (right <= left || bottom <= top) return null;
   return { x: left, y: top, w: right - left, h: bottom - top };
 }
+
+/** Whether a capture is saved to Downloads: not with "Copy captures only", and never from a
+ * private tab, whose captures would otherwise land in the normal Downloads list. */
+export function savesFile(tab, copyOnly) {
+  return !copyOnly && !tab.incognito;
+}

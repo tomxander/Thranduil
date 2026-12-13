@@ -91,3 +91,23 @@ test("the picker hides what is clicked and keeps it for the site", { skip }, asy
   assert.equal(stored[0].selector, "#ad");
   await browser.waitFor(p, "getComputedStyle(ad).display === 'none'");
 });
+
+test("a pick in a private tab hides it there and is kept nowhere", { skip }, async () => {
+  const p = await browser.newPage(server.url("private.test", "/"));
+  const tabId = await browser.evaluate(sw,
+    `chrome.tabs.query({}).then(ts => ts.find(t => t.url?.includes("private.test")).id)`);
+  await browser.evaluate(sw, `self.tranduil.onVeil({selector: "#ad", label: "x"},
+    {tab: {id: ${tabId}, incognito: true, url: "${server.url("private.test", "/")}"}, frameId: 0})`);
+  await browser.waitFor(p, "getComputedStyle(ad).display === 'none'");
+  assert.deepEqual(await browser.evaluate(sw, `chrome.storage.local.get("hidden.private.test")`), {});
+});
+
+test("Darken this site in a private tab is kept nowhere", { skip }, async () => {
+  await browser.newPage(server.url("dark-private.test", "/"));
+  const tabId = await browser.evaluate(sw,
+    `chrome.tabs.query({}).then(ts => ts.find(t => t.url?.includes("dark-private.test")).id)`);
+  await browser.evaluate(sw, `self.tranduil.chooseDusk({id: ${tabId}, incognito: true,
+    url: "${server.url("dark-private.test", "/")}"}, true)`);
+  const sites = await browser.evaluate(sw, `chrome.storage.local.get("dusk.sites").then(r => r["dusk.sites"] ?? {})`);
+  assert.equal(sites["dark-private.test"], undefined);
+});
