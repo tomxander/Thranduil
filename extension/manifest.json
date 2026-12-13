@@ -17,7 +17,9 @@
     "storage",
     "unlimitedStorage",
     "declarativeNetRequest",
-    "scripting"
+    "scripting",
+    "contextMenus",
+    "webNavigation"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -30,5 +32,32 @@
         "path": "shield/rules.json"
       }
     ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "hide/veiling.js",
+        "hide/page.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "commands": {
+    "hide-pick": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+H"
+      },
+      "description": "Hide elements…"
+    },
+    "hide-list": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+U"
+      },
+      "description": "Hidden on this site…"
+    }
   }
 }

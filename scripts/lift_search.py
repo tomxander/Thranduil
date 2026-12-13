@@ -90,6 +90,12 @@ class Lift:
     subs: dict[str, str] = field(default_factory=dict)
     before: str = ""              # Tranduil's own lines, put before the lifted text
     after: str = ""               # and after it
+    replace: list[tuple[str, str]] = field(default_factory=list)  # (old, new), each must be found
+
+
+def part(swift: str, first: int, last: int):
+    """A sub that is itself a lifted range, read when the lift is rendered."""
+    return lambda src: lift_lines(src / SOURCES / swift, first, last, {})
 
 
 YOUTUBE_HOSTS = ('["youtube.com","www.youtube.com","m.youtube.com","music.youtube.com",'
@@ -122,6 +128,19 @@ LIFTS: list[Lift] = [
     }),
 ]
 
+# Hide anything (Curtain.swift): the picker, with the sheet maker, the marks that tell a hidden
+# thing from its neighbours, and the class-pattern helper it embeds. Search's WebKit message
+# becomes an extension message.
+VEIL_POST = "window.webkit.messageHandlers.officeVeil.postMessage("
+LIFTS.append(Lift("hide/veiling.js", "Curtain.swift", 417, 886, {
+    r"\(sheets)": part("Curtain.swift", 291, 307),
+    r"\(marks)": part("Curtain.swift", 321, 394),
+    r"\(pattern)": part("Curtain.swift", 403, 411),
+}, replace=[(VEIL_POST, "window.__tranduilVeilPost(")], before="""\
+// Tranduil: the picker's messages go to the extension's service worker.
+window.__tranduilVeilPost = (message) => chrome.runtime.sendMessage({ type: "veil", message });
+"""))
+
 HEADER = """\
 // Lifted from Search (github.com/driceroland/Search at {commit}), {swift} lines {first}-{last},
 // by scripts/lift_search.py. Copyright (c) 2026 Office Commun, MIT License (see
@@ -130,7 +149,12 @@ HEADER = """\
 
 
 def render(lift: Lift, src: Path = SEARCH_SRC) -> str:
-    body = lift_lines(src / SOURCES / lift.swift, lift.first, lift.last, lift.subs)
+    subs = {k: (v(src) if callable(v) else v) for k, v in lift.subs.items()}
+    body = lift_lines(src / SOURCES / lift.swift, lift.first, lift.last, subs)
+    for old, new in lift.replace:
+        if old not in body:
+            raise ValueError(f"{lift.out}: {old!r} not found")
+        body = body.replace(old, new)
     return (HEADER.format(commit=SEARCH_COMMIT, swift=lift.swift, first=lift.first, last=lift.last)
             + lift.before + body + lift.after)
 

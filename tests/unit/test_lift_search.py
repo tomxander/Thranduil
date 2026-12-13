@@ -43,3 +43,20 @@ def test_lift_lines(tmp_path):
     swift = tmp_path / "A.swift"
     swift.write_text('let s = """\n    var a = \\(n);\n    """\n', encoding="utf-8")
     assert lift_search.lift_lines(swift, 2, 2, {r"\(n)": "1"}) == "var a = 1;\n"
+
+
+def test_render_applies_replacements_and_refuses_missing_ones(tmp_path):
+    src = tmp_path / "Sources" / "Search"
+    src.mkdir(parents=True)
+    (src / "A.swift").write_text('let s = """\n    post(1); post(2);\n    """\n', encoding="utf-8")
+    lift = lift_search.Lift("x.js", "A.swift", 2, 2, replace=[("post(", "send(")])
+    assert lift_search.render(lift, tmp_path).endswith("send(1); send(2);\n")
+    bad = lift_search.Lift("x.js", "A.swift", 2, 2, replace=[("nothere(", "x(")])
+    with pytest.raises(ValueError, match="not found"):
+        lift_search.render(bad, tmp_path)
+
+
+def test_committed_lifts_are_current():
+    if not (lift_search.SEARCH_SRC / lift_search.SOURCES).is_dir():
+        pytest.skip("needs the Search checkout at SEARCH_SRC")
+    assert lift_search.main(["--check"]) == 0

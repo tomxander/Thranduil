@@ -220,7 +220,18 @@ export async function serve(routes) {
       return;
     }
     res.writeHead(route.status ?? 200, { "content-type": route.type ?? "text/html", ...route.headers });
-    res.end(route.body ?? "");
+    if (!route.chunks) {
+      res.end(route.body ?? "");
+      return;
+    }
+    // chunks: strings sent in turn, with numbers between them as pauses in ms (a slow network).
+    (async () => {
+      for (const c of route.chunks) {
+        if (typeof c === "number") await sleep(c);
+        else res.write(c);
+      }
+      res.end();
+    })();
   });
   await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
   const { port } = server.address();
