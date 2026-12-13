@@ -156,3 +156,35 @@ def coexist_uninstall(text: str) -> str:
             "  // Tranduil: App Paths\\chrome.exe and Classes\\Applications\\chrome.exe are keyed on the exe\n"
             "  // name, which Chromium and Chrome share; Tranduil never writes them, so it leaves them alone.\n" +
             text[end:])
+
+
+# --- extension.patch ---------------------------------------------------------------------------
+# Tranduil's built-in extension ships in <version folder>\resources\tranduil and loads as a
+# component extension: it can't be removed or turned off, and updates with the browser.
+
+def extension_component_loader(text: str) -> str:
+    """chrome/browser/extensions/component_loader.cc: load the built-in extension with Chromium's
+    own component extensions, after the early return that keeps them out of tests."""
+    anchor = "  AddContextualTasksExtension();\n"
+    return _replace_once(text, anchor, anchor +
+        "\n"
+        "  // Tranduil: its built-in extension, shipped in <version>\\resources\\tranduil. Read once\n"
+        "  // at startup; a missing or broken folder logs an error and the browser carries on.\n"
+        "  {\n"
+        "    base::FilePath resources;\n"
+        "    if (base::PathService::Get(chrome::DIR_RESOURCES, &resources)) {\n"
+        "      AddOrReplace(resources.AppendASCII(\"tranduil\"));\n"
+        "    }\n"
+        "  }\n", "AddContextualTasksExtension call")
+
+
+def extension_release(text: str, dirs: list[str]) -> str:
+    """chrome/installer/mini_installer/chrome.release: ship every folder of the extension, and the
+    first-run preferences beside chrome.exe. Applied after update-launch.patch."""
+    anchor = "tranduil_update.exe: %(VersionDir)s\\\n"
+    lines = []
+    for d in dirs:
+        sub = "resources\\tranduil" + (f"\\{d}" if d else "")
+        lines.append(f"{sub}\\*.*: %(VersionDir)s\\{sub}\\\n")
+    lines.append("initial_preferences: %(ChromeDir)s\\\n")
+    return _replace_once(text, anchor, anchor + "".join(lines), "tranduil_update.exe entry")

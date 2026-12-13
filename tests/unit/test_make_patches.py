@@ -24,6 +24,8 @@ PRISTINE_158 = {  # Chromium 158.0.8127.107's own files, as chromium.googlesourc
     "chrome/installer/mini_installer/chrome.release": "chrome.release.158",
     "chrome/installer/util/shell_util.cc": "shell_util.cc.158",
     "chrome/installer/setup/uninstall.cc": "uninstall.cc.158",
+    # Added after 158 (extension.patch): the 159 file, which has the same anchor.
+    "chrome/browser/extensions/component_loader.cc": "component_loader.cc.159",
 }
 
 
@@ -46,8 +48,11 @@ def test_tranduil_patches_are_not_upstream():
     assert "Tranduil" not in files["chrome/app/theme/chromium/BRANDING"]
 
 
-@pytest.mark.parametrize("name", list(make_patches.PATCHES))
-def test_generator_matches_frozen_158_patches(name):
+@pytest.mark.parametrize("name", sorted(p.name for p in (FIX / "patches-158").glob("*.patch")))
+def test_generator_matches_frozen_158_patches(name, monkeypatch):
+    # Patches added after 158 (extension.patch) have no 158 fixtures; leave them out of this run.
+    for later in [n for n in make_patches.PATCHES if not (FIX / "patches-158" / n).exists()]:
+        monkeypatch.delitem(make_patches.PATCHES, later)
     # What the generator made for 158, frozen when 158 was the pin. A change here is a generator change.
     made = make_patches.make_all("158.0.8127.107", MINI, IDS, fetch=fake_fetch)
     assert made[name] == (FIX / "patches-158" / name).read_text(encoding="utf-8")

@@ -40,7 +40,24 @@ PATCHES = {
         "chrome/browser/chrome_browser_main_win.cc": lambda t, ids: edits.update_launch_main_win(t),
         "chrome/installer/mini_installer/chrome.release": lambda t, ids: edits.update_launch_release(t),
     },
+    "extension.patch": {
+        "chrome/browser/extensions/component_loader.cc": lambda t, ids: edits.extension_component_loader(t),
+        "chrome/installer/mini_installer/chrome.release":
+            lambda t, ids: edits.extension_release(t, extension_dirs(ROOT / "extension")),
+    },
 }
+
+
+def extension_dirs(root: Path) -> list[str]:
+    """The extension's folders, relative and with backslashes ("" for the top), as the installer
+    lists them. Its tests and the caches Chromium writes into an unpacked extension stay out."""
+    out = [""]
+    for d in sorted(p for p in root.rglob("*") if p.is_dir()):
+        rel = d.relative_to(root)
+        if rel.parts[0] in ("test", "_metadata"):
+            continue
+        out.append("\\".join(rel.parts))
+    return out
 
 
 def make_all(version: str, ucw: Path, ids: dict, fetch=pristine.fetch_googlesource) -> dict[str, str]:
