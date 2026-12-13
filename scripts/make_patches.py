@@ -45,6 +45,12 @@ PATCHES = {
         "chrome/installer/mini_installer/chrome.release":
             lambda t, ids: edits.extension_release(t, extension_dirs(ROOT / "extension")),
     },
+    "window.patch": {
+        "chrome/browser/ui/tabs/tab_strip_prefs.cc": lambda t, ids: edits.window_vertical_default(t),
+        "chrome/browser/ui/accelerator_table.cc": lambda t, ids: edits.window_side_top_key(t),
+        "chrome/browser/ui/views/toolbar/toolbar_view.cc": lambda t, ids: edits.window_one_field(t),
+        "chrome/browser/ui/tabs/features.cc": lambda t, ids: edits.window_back_to_opener(t),
+    },
 }
 
 

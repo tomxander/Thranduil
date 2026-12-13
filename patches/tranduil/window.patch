@@ -1,0 +1,71 @@
+--- a/chrome/browser/ui/tabs/tab_strip_prefs.cc
++++ b/chrome/browser/ui/tabs/tab_strip_prefs.cc
+@@ -25,7 +25,8 @@
+   registry->RegisterBooleanPref(prefs::kOrganizerPanelPinnedToTabstrip, true);
+   registry->RegisterBooleanPref(prefs::kEverythingMenuPinnedToTabstrip, true);
+   registry->RegisterBooleanPref(prefs::kTabScrollButtonsPinnedToTabstrip, true);
+-  registry->RegisterBooleanPref(prefs::kVerticalTabsEnabled, false);
++  // Tranduil: tabs in a column on the side, as Search. Only the default changes.
++  registry->RegisterBooleanPref(prefs::kVerticalTabsEnabled, true);
+   registry->RegisterBooleanPref(prefs::kVerticalTabsExpandOnHoverEnabled, true);
+   registry->RegisterBooleanPref(prefs::kVerticalTabsEnabledFirstTime, false);
+   registry->RegisterBooleanPref(prefs::kVerticalTabsCollapsedState, false);
+--- a/chrome/browser/ui/accelerator_table.cc
++++ b/chrome/browser/ui/accelerator_table.cc
+@@ -170,6 +170,8 @@
+      IDC_SHOW_AVATAR_MENU},
+     {ui::VKEY_L, ui::EF_SHIFT_DOWN | ui::EF_PLATFORM_ACCELERATOR,
+      IDC_TOGGLE_VERTICAL_TABS_COLLAPSE},
++    {ui::VKEY_S, ui::EF_SHIFT_DOWN | ui::EF_PLATFORM_ACCELERATOR,
++     IDC_TOGGLE_VERTICAL_TABS},
+ #if BUILDFLAG(ENABLE_PRINTING)
+     {ui::VKEY_P, ui::EF_SHIFT_DOWN | ui::EF_CONTROL_DOWN, IDC_BASIC_PRINT},
+ #endif  // BUILDFLAG(ENABLE_PRINTING)
+--- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
++++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
+@@ -692,6 +692,17 @@
+ 
+   InitLayout();
+ 
++  // Tranduil: one field. Back, forward, reload and home stay as commands and keys only.
++  if (back_) {
++    back_->SetVisible(false);
++  }
++  if (reload_) {
++    reload_->SetVisible(false);
++  }
++  if (home_) {
++    home_->SetVisible(false);
++  }
++
+   for (auto* button : std::array<views::Button*, 5>{back_, forward_, reload_,
+                                                     home_, avatar_}) {
+     if (button) {
+@@ -2064,7 +2075,7 @@
+ 
+ void ToolbarView::OnShowHomeButtonChanged() {
+   if (home_) {
+-    home_->SetVisible(show_home_button_.GetValue());
++    home_->SetVisible(false);  // Tranduil: one field
+   }
+ }
+ 
+@@ -2090,6 +2101,7 @@
+ }
+ 
+ void ToolbarView::SetForwardButtonVisibility(bool visible) {
++  visible = false;  // Tranduil: one field
+   if (features::IsWebUIBackForwardButtonEnabled()) {
+     toolbar_webview_->SetForwardVisible(visible);
+   } else {
+--- a/chrome/browser/ui/tabs/features.cc
++++ b/chrome/browser/ui/tabs/features.cc
+@@ -26,7 +26,7 @@
+ 
+ // Enables Back-to-Opener behavior, allowing users to press the back button in a
+ // newly opened tab to close that tab and return focus to the opener tab.
+-BASE_FEATURE(kBackToOpener, base::FEATURE_DISABLED_BY_DEFAULT);
++BASE_FEATURE(kBackToOpener, base::FEATURE_ENABLED_BY_DEFAULT);  // Tranduil
+ 
+ bool IsNewHorizontalPinnedTabStylingEnabled() {
+   return base::FeatureList::IsEnabled(kTabStripUnification) &&

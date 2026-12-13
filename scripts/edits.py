@@ -188,3 +188,67 @@ def extension_release(text: str, dirs: list[str]) -> str:
         lines.append(f"{sub}\\*.*: %(VersionDir)s\\{sub}\\\n")
     lines.append("initial_preferences: %(ChromeDir)s\\\n")
     return _replace_once(text, anchor, anchor + "".join(lines), "tranduil_update.exe entry")
+
+
+# --- window.patch ------------------------------------------------------------------------------
+# M3a: Search's window on Chromium 159's own vertical tab strip. Tabs on the side by default,
+# Ctrl+Shift+S between side and top, a toolbar that is only the address field, and Back from a
+# tab a link opened going back to where you were.
+
+def window_vertical_default(text: str) -> str:
+    """chrome/browser/ui/tabs/tab_strip_prefs.cc: tabs on the side unless the user chose top."""
+    old = "  registry->RegisterBooleanPref(prefs::kVerticalTabsEnabled, false);\n"
+    return _replace_once(text, old,
+        "  // Tranduil: tabs in a column on the side, as Search. Only the default changes.\n"
+        "  registry->RegisterBooleanPref(prefs::kVerticalTabsEnabled, true);\n",
+        "kVerticalTabsEnabled registration")
+
+
+def window_side_top_key(text: str) -> str:
+    """chrome/browser/ui/accelerator_table.cc: Ctrl+Shift+S moves tabs between side and top (Search's
+    Shift+Cmd+S). Folding the column to icons stays on Chromium's Ctrl+Shift+L."""
+    anchor = ("    {ui::VKEY_L, ui::EF_SHIFT_DOWN | ui::EF_PLATFORM_ACCELERATOR,\n"
+              "     IDC_TOGGLE_VERTICAL_TABS_COLLAPSE},\n")
+    return _replace_once(text, anchor, anchor +
+        "    {ui::VKEY_S, ui::EF_SHIFT_DOWN | ui::EF_PLATFORM_ACCELERATOR,\n"
+        "     IDC_TOGGLE_VERTICAL_TABS},\n", "vertical tab collapse accelerator")
+
+
+def window_one_field(text: str) -> str:
+    """chrome/browser/ui/views/toolbar/toolbar_view.cc: the toolbar is the address field. Back,
+    forward, reload and home are hidden; their commands and keys still work, and the page's
+    right-click menu has them."""
+    anchor = "  InitLayout();\n\n  for (auto* button : std::array<views::Button*, 5>{back_, forward_, reload_,\n"
+    text = _replace_once(text, anchor,
+        "  InitLayout();\n"
+        "\n"
+        "  // Tranduil: one field. Back, forward, reload and home stay as commands and keys only.\n"
+        "  if (back_) {\n"
+        "    back_->SetVisible(false);\n"
+        "  }\n"
+        "  if (reload_) {\n"
+        "    reload_->SetVisible(false);\n"
+        "  }\n"
+        "  if (home_) {\n"
+        "    home_->SetVisible(false);\n"
+        "  }\n"
+        "\n  for (auto* button : std::array<views::Button*, 5>{back_, forward_, reload_,\n",
+        "end of ToolbarView::Init")
+    fwd = "void ToolbarView::SetForwardButtonVisibility(bool visible) {\n"
+    text = _replace_once(text, fwd, fwd + "  visible = false;  // Tranduil: one field\n",
+                         "SetForwardButtonVisibility")
+    home = ("void ToolbarView::OnShowHomeButtonChanged() {\n"
+            "  if (home_) {\n"
+            "    home_->SetVisible(show_home_button_.GetValue());\n")
+    return _replace_once(text, home,
+        "void ToolbarView::OnShowHomeButtonChanged() {\n"
+        "  if (home_) {\n"
+        "    home_->SetVisible(false);  // Tranduil: one field\n", "OnShowHomeButtonChanged")
+
+
+def window_back_to_opener(text: str) -> str:
+    """chrome/browser/ui/tabs/features.cc: Back on a tab a link opened, with no history of its own,
+    closes it and returns to the tab it came from (Search's swipe back; the swipe itself is M3b)."""
+    return _replace_once(text, "BASE_FEATURE(kBackToOpener, base::FEATURE_DISABLED_BY_DEFAULT);",
+                         "BASE_FEATURE(kBackToOpener, base::FEATURE_ENABLED_BY_DEFAULT);  // Tranduil",
+                         "kBackToOpener")
