@@ -15,7 +15,8 @@ def args(*extra):
 def test_stage_order():
     assert tbuild.plan_stages(args()) == [
         "preflight", "check_env", "fetch_upstream", "prepare_tree", "clean_source", "upstream_build",
-        "build_updater", "sign_binaries", "repack_installer", "sign_installer", "make_release",
+        "build_updater", "copy_extension", "sign_binaries", "repack_installer", "sign_installer",
+        "make_release",
     ]
 
 
@@ -168,3 +169,38 @@ def test_build_path_keeps_one_path_key_whatever_its_case(tmp_path):
     env = tbuild.build_env({"Path": r"C:\x"}, work=tmp_path)
     assert [k for k in env if k.upper() == "PATH"] == ["PATH"]
     assert env["PATH"].endswith(r";C:\x")
+
+
+def test_copy_extension_mirrors_it_without_tests_or_caches(tmp_path, monkeypatch):
+    src = tmp_path / "extension"
+    for rel, text in {"manifest.json": "{}", "sw.js": "x", "shield/rules.json": "[]",
+                      "test/a.test.js": "t", "_metadata/x": "c"}.items():
+        (src / rel).parent.mkdir(parents=True, exist_ok=True)
+        (src / rel).write_text(text)
+    out = tmp_path / "out"
+    stale = out / "resources" / "tranduil" / "old.js"
+    stale.parent.mkdir(parents=True)
+    stale.write_text("gone")
+    (tmp_path / "LICENSES").mkdir()
+    (tmp_path / "LICENSES" / "search.txt").write_text("MIT")
+    (tmp_path / "branding").mkdir()
+    (tmp_path / "branding" / "initial_preferences.json").write_text('{"a": 1}')
+    checks = []
+    monkeypatch.setattr(tbuild, "_run", lambda cmd, cwd=None, env=None: checks.append(cmd))
+    tbuild.copy_extension(src, out, tmp_path)
+    copied = out / "resources" / "tranduil"
+    assert (copied / "manifest.json").exists() and (copied / "shield" / "rules.json").exists()
+    assert not (copied / "test").exists() and not (copied / "_metadata").exists()
+    assert not stale.exists()
+    assert (copied / "LICENSE.Search.txt").read_text() == "MIT"
+    assert (out / "initial_preferences").read_text() == '{"a": 1}'
+    assert any("build.mjs" in str(c) for cmd in checks for c in cmd)
+    assert any("lift_search.py" in str(c) for cmd in checks for c in cmd)
+
+
+def test_initial_preferences_keep_typing_on_the_pc():
+    # Spec 6.4: address-field suggestions come from local history only; nothing typed is sent to
+    # the search engine before Enter. The only Chromium default M2 changes.
+    import json
+    prefs = json.loads((tbuild.ROOT / "branding" / "initial_preferences.json").read_text())
+    assert prefs == {"search": {"suggest_enabled": False}}

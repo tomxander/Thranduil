@@ -55,7 +55,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
 def plan_stages(args: argparse.Namespace) -> list[str]:
     stages = ["preflight", "check_env", "fetch_upstream", "prepare_tree", "clean_source", "upstream_build",
-              "build_updater", "sign_binaries", "repack_installer", "sign_installer", "make_release"]
+              "build_updater", "copy_extension", "sign_binaries", "repack_installer", "sign_installer",
+              "make_release"]
     if args.no_chromium_build:
         stages = [s for s in stages if s not in ("fetch_upstream", "prepare_tree", "clean_source", "upstream_build")]
     if args.resume:
@@ -180,6 +181,24 @@ def stage_build_updater(args) -> None:
           "./cmd/tranduil_update"], cwd=ROOT / "updater", env=env)
 
 
+def copy_extension(src: Path, out: Path, root: Path = ROOT) -> None:
+    """Puts the built-in extension where Chromium loads it (<version>\\resources\\tranduil, from
+    out\\Default\\resources\\tranduil) and the first-run preferences beside chrome.exe. Checks
+    first that the blocker's generated files and the code lifted from Search are current."""
+    _run(["node", root / "extension" / "shield" / "build.mjs", "--check"], cwd=root)
+    _run([sys.executable, root / "scripts" / "lift_search.py", "--check"], cwd=root)
+    dest = out / "resources" / "tranduil"
+    if dest.exists():
+        shutil.rmtree(dest)
+    shutil.copytree(src, dest, ignore=shutil.ignore_patterns("test", "_metadata"))
+    shutil.copyfile(root / "LICENSES" / "search.txt", dest / "LICENSE.Search.txt")
+    shutil.copyfile(root / "branding" / "initial_preferences.json", out / "initial_preferences")
+
+
+def stage_copy_extension(args) -> None:
+    copy_extension(ROOT / "extension", OUT)
+
+
 def stage_sign_binaries(args) -> None:
     present = [p for p in inner_binaries(OUT) if p.exists()]
     missing = MUST_EXIST - {p.name for p in present}
@@ -206,6 +225,7 @@ def stage_make_release(args) -> None:
         "LICENSE.ungoogled-chromium.txt": UCW / "ungoogled-chromium" / "LICENSE",
         "LICENSE.ungoogled-chromium-windows.txt": UCW / "LICENSE",
         "LICENSE.Tranduil.txt": ROOT / "LICENSE",
+        "LICENSE.Search.txt": ROOT / "LICENSES" / "search.txt",  # code lifted into the extension
     }
     missing = [str(p) for p in licences.values() if not p.exists()]
     if missing:
@@ -225,7 +245,8 @@ def stage_make_release(args) -> None:
 STAGES = {
     "preflight": preflight, "check_env": stage_check_env, "fetch_upstream": stage_fetch_upstream,
     "prepare_tree": stage_prepare_tree, "clean_source": stage_clean_source, "upstream_build": stage_upstream_build,
-    "build_updater": stage_build_updater, "sign_binaries": stage_sign_binaries,
+    "build_updater": stage_build_updater, "copy_extension": stage_copy_extension,
+    "sign_binaries": stage_sign_binaries,
     "repack_installer": stage_repack_installer, "sign_installer": stage_sign_installer,
     "make_release": stage_make_release,
 }

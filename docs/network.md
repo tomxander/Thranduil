@@ -13,7 +13,15 @@ change, before the release goes out (`docs/RELEASING.md`, step 7).
 | Tranduil update check | Tom's website (host not chosen yet) | HTTPS GET by `tranduil_update.exe` | 60 s after start, then every 4 hours | Nothing beyond the request itself | Not yet: test builds use a local feed |
 | Code-signature check of a downloaded update | Certificate authority hosts named in the certificate | Windows, while it verifies the installer's signature | Only when an update is downloaded | Certificate lookups | Not yet |
 | Extension updates | Chrome Web Store | Browser | Only for extensions you installed | Extension ids and versions | Not yet |
-| Ad-block filter lists | List hosts (not chosen yet) | Browser | Not built yet | | Not yet |
+| Ad-block filter lists | None | | Never: the blocker's list is built in and updates with the browser (as Search's) | | By construction: no list download exists in M2 |
+| Built-in extension | None | | Never on its own: it makes no request at startup or on a timer | | Not yet against an installed M2 build (`test_network_audit.py` re-run pending) |
+
+## Only when you ask
+
+| What | Host | When |
+|---|---|---|
+| Address-field text | Your search engine | Only after you press Enter. Suggestions while you type come from your own history (first-run default, spec 6.4). |
+| `>` then words that aren't a command | Your search engine | When you press Enter, as any search. |
 
 ## Never, unless you switch it on
 

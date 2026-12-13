@@ -78,6 +78,20 @@ and `clang 21.1.7`.
   when the feed offers the installed version, install and update under a non-ASCII profile path,
   and the browser starting the updater.
 
+### 13 Dec 2026, Chromium 159.0.8154.58 with the built-in extension (M2, local test build)
+
+- The 159 tree from 12 Dec was reused: `extension.patch` applied to it by hand, then `tbuild.py
+  --resume`. Only `component_loader.cc` recompiled and `chrome.dll` relinked: about 10 minutes.
+  After the review fixes, a `--no-chromium-build` repack took the new extension in about 3 minutes.
+- Both runs skipped `check_env`: C: had 6.6 GB free and the check wants 8. Everything the build
+  writes is on E:. C: had about 16 GB free on 11 Dec; what used the rest isn't this build's.
+- Kept the version 159.0.8154.5801, to avoid recompiling the tree for a new `chrome/VERSION`. The
+  12 Dec build without the extension is in `E:\tw\release\159.0.8154.5801-m1`.
+- `out\Default\chrome.exe` now carries the extension built in. The browser tests
+  (`tests/ext`) run against it with the repo's copy loaded unpacked and the built-in copy kept out
+  (`--disable-component-extensions-with-background-pages`), except `builtin.test.js`, which tests
+  the built-in copy itself.
+
 ### Running the end-to-end tests from Claude's desktop app
 
 The desktop app is a packaged Windows app, so anything it writes under `%LOCALAPPDATA%` or
