@@ -132,17 +132,20 @@
  
    UpdateThrobber();
  
-@@ -245,6 +270,9 @@
+@@ -245,6 +270,12 @@
      PaintAttentionIndicatorAndIcon(canvas, GetIconToPaint(), icon_bounds);
    } else if (was_discard_indicator_shown_) {
      PaintDiscardRingAndIcon(canvas, GetIconToPaint(), icon_bounds);
-+  } else if (!tranduil_monogram_.empty() && !GetNonDefaultFavicon() &&
++  } else if (!tranduil_monogram_.empty() &&
++             (favicon_.IsEmpty() || favicon_.IsImageGenerator()) &&
 +             !GetShowingLoadingAnimation()) {
++    // Tranduil: no icon of its own. Chromium's default globe is an image generator; a
++    // site's icon is an image.
 +    PaintTranduilMonogram(canvas, icon_bounds);
    } else {
      MaybePaintFavicon(canvas, GetIconToPaint(), icon_bounds);
    }
-@@ -252,6 +280,27 @@
+@@ -252,6 +283,27 @@
    if (GetShowingLoadingAnimation()) {
      PaintLoadingAnimation(canvas, icon_bounds);
    }

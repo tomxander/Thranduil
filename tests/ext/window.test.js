@@ -1,7 +1,9 @@
-// The window as the build ships it (M3a), in a real window with a fresh profile: tabs on the
-// side, Ctrl+Shift+S to the top and back, Ctrl+Shift+L folding the column, a pinned tab without
-// an icon, and F5 on an error page with no reload button. Screenshots of each state go to
-// E:\tw\shots\m3a (TRANDUIL_SHOTS) for a person to look at.
+// The window as the build ships it (M3a), in a real window with a fresh profile. Screenshots go
+// to E:\tw\shots\m3a (TRANDUIL_SHOTS) for a person to look at.
+//
+// Opt-in only (TRANDUIL_WINDOW_TESTS=1): it opens a real window and brings it to the front, and
+// it must never run while someone is using the PC. It sends no keystrokes: Windows delivers
+// synthetic keys to whatever window has focus, which on 13 Dec 2026 was a game.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
@@ -12,7 +14,8 @@ import { CHROME, launch, serve, skip as noBrowser } from "./harness.js";
 
 const BUILT = join(dirname(CHROME), "resources", "tranduil", "manifest.json");
 const skip = noBrowser || process.platform !== "win32" ||
-  (existsSync(BUILT) ? false : `no built-in extension at ${BUILT}`);
+  (existsSync(BUILT) ? false : `no built-in extension at ${BUILT}`) ||
+  (process.env.TRANDUIL_WINDOW_TESTS === "1" ? false : "opens a real window: set TRANDUIL_WINDOW_TESTS=1");
 const SHOTS = process.env.TRANDUIL_SHOTS || "E:\\tw\\shots\\m3a";
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAJElEQVR42mP8z8DwnwEJMDIyMjCQAhhHjYIIGTUKwqgABgYAdHMF/wq9gCYAAAAASUVORK5CYII=";
 let browser, server, sw;
@@ -22,7 +25,6 @@ function win(action, extra = []) {
     join(import.meta.dirname, "win.ps1"), "-BrowserPid", String(browser.proc.pid), "-Action", action,
     ...extra], { encoding: "utf8" }).trim();
 }
-const keys = (k) => win("keys", ["-Keys", k]);
 const shot = (name) => win("shot", ["-Path", join(SHOTS, name)]);
 
 async function pref(path) {
@@ -67,27 +69,11 @@ test("tabs are on the side by default", { skip }, async () => {
   shot("1-side.png");
 });
 
-test("Ctrl+Shift+L folds the column to icons and back", { skip }, async () => {
-  keys("^+l");
-  shot("2-folded.png");
-  keys("^+l");
-});
-
-test("Ctrl+Shift+S moves tabs to the top and back", { skip }, async () => {
-  keys("^+s");
-  assert.equal(await pref("vertical_tabs.enabled"), false);
-  shot("3-top.png");
-  keys("^+s");
-  assert.equal(await pref("vertical_tabs.enabled"), true);
-});
-
-test("F5 reloads an error page with no reload button", { skip }, async () => {
+test("an error page shows, with no reload button", { skip }, async () => {
   const tabs = await browser.evaluate(sw, "chrome.tabs.query({})");
   const news = tabs.find((t) => t.url?.includes("news.test"));
   await browser.evaluate(sw, `chrome.tabs.update(${news.id}, {url: "http://127.0.0.1:1/", active: true})`);
   await new Promise((r) => setTimeout(r, 2000));
-  keys("{F5}");
-  await new Promise((r) => setTimeout(r, 1500));
-  shot("4-error-after-f5.png");
+  shot("4-error-page.png");
   assert.equal(browser.proc.exitCode, null, "the browser is still running");
 });

@@ -134,7 +134,12 @@ def test_pinned_tab_without_icon_paints_the_letter():
     assert "tranduil_monogram_ =" in setdata and "data.pinned" in setdata
     paint = out[out.index("void TabIcon::OnPaint(gfx::Canvas* canvas) {"):]
     paint = paint[:paint.index("\n}\n")]
-    assert "!tranduil_monogram_.empty() && !GetNonDefaultFavicon()" in paint
+    # Chromium's default globe is an image generator, built with a different overload than the one
+    # GetNonDefaultFavicon() compares against, so that check calls every globe a real icon. A
+    # site's own icon arrives as an image.
+    assert "!tranduil_monogram_.empty() &&" in paint
+    assert "(favicon_.IsEmpty() || favicon_.IsImageGenerator())" in paint
+    assert "GetNonDefaultFavicon()" not in paint
     assert "PaintTranduilMonogram(canvas, icon_bounds);" in paint
     assert paint.index("PaintTranduilMonogram") < paint.index("MaybePaintFavicon")
     assert "void TabIcon::PaintTranduilMonogram(gfx::Canvas* canvas" in out

@@ -326,8 +326,11 @@ def window_pin_letter_cc(text: str) -> str:
     text = _replace_once(text, paint,
         "  } else if (was_discard_indicator_shown_) {\n"
         "    PaintDiscardRingAndIcon(canvas, GetIconToPaint(), icon_bounds);\n"
-        "  } else if (!tranduil_monogram_.empty() && !GetNonDefaultFavicon() &&\n"
+        "  } else if (!tranduil_monogram_.empty() &&\n"
+        "             (favicon_.IsEmpty() || favicon_.IsImageGenerator()) &&\n"
         "             !GetShowingLoadingAnimation()) {\n"
+        "    // Tranduil: no icon of its own. Chromium's default globe is an image generator; a\n"
+        "    // site's icon is an image.\n"
         "    PaintTranduilMonogram(canvas, icon_bounds);\n"
         "  } else {\n"
         "    MaybePaintFavicon(canvas, GetIconToPaint(), icon_bounds);\n"

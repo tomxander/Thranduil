@@ -1,9 +1,8 @@
-# Window helpers for tests/ext/window.test.js: bring a browser window to the front, send it keys,
-# or capture it to a PNG. Windows only; called with -Pid of the browser process.
+# Window helpers for tests/ext/window.test.js: bring a browser window to the front or capture it
+# to a PNG. No keystrokes: Windows sends synthetic keys to whatever window has focus. Windows only; called with -Pid of the browser process.
 param(
   [Parameter(Mandatory = $true)][int]$BrowserPid,
-  [ValidateSet('front', 'keys', 'shot')][string]$Action = 'shot',
-  [string]$Keys = '',
+  [ValidateSet('front', 'shot')][string]$Action = 'shot',
   [string]$Path = ''
 )
 $ErrorActionPreference = 'Stop'
@@ -28,10 +27,7 @@ if ($h -eq [IntPtr]::Zero) { throw "process $BrowserPid has no main window" }
 [void][TranduilWin]::SetForegroundWindow($h)
 Start-Sleep -Milliseconds 400
 
-if ($Action -eq 'keys') {
-  [System.Windows.Forms.SendKeys]::SendWait($Keys)
-  Start-Sleep -Milliseconds 800
-} elseif ($Action -eq 'shot') {
+if ($Action -eq 'shot') {
   $r = New-Object TranduilWin+RECT
   [void][TranduilWin]::GetWindowRect($h, [ref]$r)
   $w = $r.Right - $r.Left
