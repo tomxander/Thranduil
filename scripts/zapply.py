@@ -1,0 +1,160 @@
+"""Applies Tranduil's layer to a Zen checkout: preferences, and the stylesheet that gives the
+window Search's look.
+
+Prefs Zen already defines (prefs/**/*.yaml) get their value changed in place, so no pref is ever
+defined twice; prefs Zen doesn't define go to prefs/tranduil/tranduil.yaml. Zen's ffprefs tool
+turns all of them into the browser's defaults at `npm run import`.
+
+Run: python scripts/zapply.py   (applies to E:\\tw\\zen; then `npm run import` and `npm run build`)
+"""
+from __future__ import annotations
+
+import re
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+from rebrand import FieldNotFound
+
+ROOT = Path(__file__).resolve().parents[1]
+ZEN = Path(r"E:\tw\zen")
+LOOK = ROOT / "zen" / "tranduil-look.css"
+
+
+@dataclass(frozen=True)
+class Locked:
+    """A pref the user can't change (shown greyed out in about:config)."""
+    value: object
+
+
+# The network rule (spec 7a, 9a) and Search's look (Z2 first pass). See docs/network.md.
+PREFS: dict[str, object] = {
+    # Telemetry, studies, Pocket and recommendations: off for good.
+    "toolkit.telemetry.enabled": Locked(False),
+    "toolkit.telemetry.unified": Locked(False),
+    "datareporting.healthreport.uploadEnabled": Locked(False),
+    "datareporting.policy.dataSubmissionEnabled": Locked(False),
+    "app.shield.optoutstudies.enabled": Locked(False),
+    "app.normandy.enabled": Locked(False),
+    "extensions.pocket.enabled": Locked(False),
+    "browser.newtabpage.activity-stream.feeds.topsites": False,
+    # Firefox Accounts and Sync are removed in favour of folder sync (later).
+    "identity.fxaccounts.enabled": Locked(False),
+    # No background connectivity or captive-portal checks; DoH off unless the user turns it on.
+    "network.captive-portal-service.enabled": False,
+    "network.connectivity-service.enabled": False,
+    "network.trr.mode": 5,
+    # Safe Browsing off, but a switch the user can turn on.
+    "browser.safebrowsing.malware.enabled": False,
+    "browser.safebrowsing.phishing.enabled": False,
+    "browser.safebrowsing.downloads.remote.enabled": False,
+    # DRM video allowed (Tom, 15 Dec 2026).
+    "media.eme.enabled": True,
+    "media.gmp-widevinecdm.enabled": True,
+    # Search's look: a flat frame, no Mica, no acrylic, the page as a card.
+    "widget.windows.mica": False,
+    "zen.view.grey-out-inactive-windows": False,
+    "zen.theme.border-radius": 16,
+    "zen.theme.acrylic-urlbar": False,
+    "zen.theme.acrylic-sidebar": False,
+    "zen.theme.essentials-favicon-bg": False,
+    # No toolbar: the address field floats over the page on Ctrl+L, as Search's.
+    "zen.urlbar.behavior": "float",
+    "zen.urlbar.single-toolbar-show-copy-url": False,
+    # The window buttons at the top of the column, where Search has its traffic lights.
+    "zen.view.experimental-force-window-controls-left": True,
+    "zen.view.sidebar-expanded.max-width": 440,
+    # Search's "+ New tab" row sits under the tabs.
+    "zen.view.show-newtab-button-top": False,
+    # Zen extras Search doesn't have.
+    "zen.mediacontrols.enabled": False,
+    "zen.view.show-clear-tabs-button": False,
+    "zen.view.show-scroll-to-selected-tab": False,
+    # Search's glide (response 0.34 s) for switching spaces.
+    "zen.workspaces.switch-animation-duration": 283,
+}
+
+
+def _yaml_value(value: object) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return str(value)
+    return '"' + str(value).replace('"', '\\"') + '"'
+
+
+def _entry_pattern(name: str) -> re.Pattern:
+    return re.compile(r"^- name: " + re.escape(name) + r"\n  value: [^\n]*\n", re.M)
+
+
+def set_prefs(zen: Path, prefs: dict[str, object]) -> None:
+    files = sorted((zen / "prefs").rglob("*.yaml"))
+    texts = {f: f.read_text(encoding="utf-8") for f in files}
+    ours = zen / "prefs" / "tranduil" / "tranduil.yaml"
+    new_entries = []
+    for name, raw in prefs.items():
+        locked = isinstance(raw, Locked)
+        value = raw.value if locked else raw
+        hits = [f for f, t in texts.items() if f != ours and _entry_pattern(name).search(t)]
+        if len(hits) > 1:
+            raise FieldNotFound(f"{name} is defined in {len(hits)} places in Zen's prefs")
+        if hits:
+            f = hits[0]
+            replacement = f"- name: {name}\n  value: {_yaml_value(value)}\n" + ("  locked: true\n" if locked else "")
+            text = _entry_pattern(name).sub(replacement, texts[f], count=1)
+            if locked:
+                text = text.replace("  locked: true\n  locked: true\n", "  locked: true\n")
+            texts[f] = text
+        else:
+            new_entries.append(f"- name: {name}\n  value: {_yaml_value(value)}\n"
+                               + ("  locked: true\n" if locked else ""))
+    for f, text in texts.items():
+        if f != ours:
+            f.write_text(text, encoding="utf-8", newline="\n")
+    if new_entries:
+        ours.parent.mkdir(parents=True, exist_ok=True)
+        ours.write_text("# Tranduil's own prefs (scripts/zapply.py). Generated; edit PREFS there.\n\n"
+                        + "\n".join(new_entries), encoding="utf-8", newline="\n")
+
+
+def _insert_after_once(text: str, anchor_line_contains: str, new_line: str, what: str) -> str:
+    if new_line.strip() in text:
+        return text
+    lines = text.splitlines(True)
+    hits = [i for i, l in enumerate(lines) if anchor_line_contains in l]
+    if len(hits) != 1:
+        raise FieldNotFound(f"{what}: expected 1 line with {anchor_line_contains!r}, found {len(hits)}")
+    lines.insert(hits[0] + 1, new_line)
+    return "".join(lines)
+
+
+def add_stylesheet(zen: Path, name: str, css: str) -> None:
+    """Ships src/zen/tranduil/<name> and links it after zen-browser-ui.css, so it wins."""
+    dest = zen / "src" / "zen" / "tranduil" / name
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(css, encoding="utf-8", newline="\n")
+    jar = zen / "src" / "zen" / "common" / "jar.inc.mn"
+    jar.write_text(_insert_after_once(
+        jar.read_text(encoding="utf-8"), "content/browser/zen-styles/zen-browser-ui.css",
+        f"        content/browser/zen-styles/{name}                           (../../zen/tranduil/{name})\n",
+        "jar.inc.mn"), encoding="utf-8", newline="\n")
+    xhtml = zen / "src" / "browser" / "base" / "content" / "zen-assets.inc.xhtml"
+    xhtml.write_text(_insert_after_once(
+        xhtml.read_text(encoding="utf-8"), "zen-styles/zen-browser-ui.css",
+        f'<link rel="stylesheet" type="text/css" href="chrome://browser/content/zen-styles/{name}" />\n',
+        "zen-assets.inc.xhtml"), encoding="utf-8", newline="\n")
+
+
+def apply(zen: Path = ZEN) -> None:
+    set_prefs(zen, PREFS)
+    add_stylesheet(zen, "tranduil-look.css", LOOK.read_text(encoding="utf-8"))
+
+
+def main() -> int:
+    apply()
+    print(f"Tranduil layer applied to {ZEN}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

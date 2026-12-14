@@ -1,0 +1,162 @@
+/* Tranduil: Search's window on Zen (first pass, Z2).
+ *
+ * Every number comes from Search's own source (driceroland/Search at 258ef5b, Sources/Search),
+ * mostly Design.swift; the file and line are noted beside each. Search is MIT licensed:
+ * Copyright (c) 2026 Office Commun (see LICENSES/search.txt). Linked after Zen's own
+ * zen-browser-ui.css by scripts/zapply.py, so it wins without editing Zen's files. */
+
+:root {
+  /* Palette (Design.swift:13-60): every colour is a grey pair, light / dark. */
+  --tr-frame: light-dark(#f4f4f4, #131313);     /* frame 0.955 / 0.075, :40 */
+  --tr-ground: light-dark(#ffffff, #1c1c1c);    /* ground 1.0 / 0.11, :33 */
+  --tr-ink: light-dark(#171717, #ededed);       /* ink 0.09 / 0.93 */
+  --tr-hairline: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.08)); /* CardEdge, :892 */
+  /* Greys beside the card (Greys.frame, Design.swift:114-117). */
+  --tr-live: light-dark(rgba(0, 0, 0, 0.0628), rgba(255, 255, 255, 0.0865));
+  --tr-hover: light-dark(rgba(0, 0, 0, 0.0419), rgba(255, 255, 255, 0.0595));
+  --tr-tile: light-dark(rgba(0, 0, 0, 0.0314), rgba(255, 255, 255, 0.0432));
+  --tr-pin-live: light-dark(rgba(0, 0, 0, 0.0995), rgba(255, 255, 255, 0.1243));
+  --tr-muted: light-dark(rgba(0, 0, 0, 0.4241), rgba(255, 255, 255, 0.5459));
+  --tr-faint: light-dark(rgba(0, 0, 0, 0.1309), rgba(255, 255, 255, 0.2649));
+
+  /* Metrics (Design.swift:231-350). */
+  --tr-card-gap: 8px;     /* cardGap, :243 */
+  --tr-card-radius: 8px;  /* window radius − 8, floored here for Windows' 8 px windows (:245-248) */
+  --tr-row: 28px;         /* sideRow, Prefs.swift:551 */
+  --tr-row-radius: 9px;   /* Side.swift:3255 */
+  --tr-title: 12.5px;     /* sideTitle, Prefs.swift:552 */
+  --tr-mark: 15px;        /* tabMark, :304 */
+  --tr-square: 34px;      /* pin square, Side.swift:120 */
+  --tr-pin-gap: 4px;      /* pinGap, Side.swift:121 */
+
+  /* Motion (Design.swift:557-705): quick and turn are easeOut 0.14 s; give is 0.97. */
+  --tr-quick: 140ms ease-out;
+  --zen-active-tab-scale: 0.97;
+  --zen-hidden-toolbar-transition-duration: 0.14s;
+
+  /* The page and the frame. */
+  --zen-browser-content-background: var(--tr-ground) !important;
+  --zen-main-browser-background: var(--tr-frame) !important;
+  --zen-main-browser-background-toolbar: var(--tr-frame) !important;
+  --zen-element-separation: var(--tr-card-gap) !important;
+}
+
+/* The frame: one flat grey behind the column, the top and the card (Design.swift:40). Zen
+ * paints a gradient here from inline styles, hence !important. */
+.zen-browser-generic-background::before,
+.zen-browser-generic-background::after,
+#zen-main-app-wrapper {
+  background: var(--tr-frame) !important;
+}
+.zen-browser-grain {
+  display: none !important;
+}
+
+/* The page as a card: inset 8, rounded, a 1 px edge, no heavy shadow (CardEdge, :851-894:
+ * the main page is the crisp card, hairline only). */
+#tabbrowser-tabbox #tabbrowser-tabpanels .browserSidebarContainer {
+  border-radius: var(--tr-card-radius) !important;
+  box-shadow: none !important;
+  outline: 1px solid var(--tr-hairline) !important;
+  outline-offset: -1px;
+}
+
+/* Tab rows (Side.swift:2960-3346): 28 high, radius 9, 12.5 px titles, 15 px icons, 2 apart. */
+#navigator-toolbox #tabbrowser-tabs {
+  --tab-min-height: var(--tr-row) !important;
+  --tab-margin-block: 1px !important;
+  --border-radius-medium: var(--tr-row-radius) !important;
+  --tab-padding-inline: 10px !important;
+  --tab-background-color-hover: var(--tr-hover) !important;
+  font-size: var(--tr-title) !important;
+}
+#tabbrowser-tabs .tabbrowser-tab .tab-icon-image,
+#tabbrowser-tabs .tabbrowser-tab .tab-icon-stack {
+  width: var(--tr-mark) !important;
+  height: var(--tr-mark) !important;
+}
+/* Live row: the frame's wash, no shadow; other rows' titles in the muted grey. */
+zen-workspace,
+#tabbrowser-tabs {
+  --tab-background-color-selected: var(--tr-live) !important;
+  --tab-box-shadow-selected: none !important;
+}
+#tabbrowser-tabs .tabbrowser-tab:not([selected]) .tab-label {
+  color: var(--tr-muted);
+  transition: color var(--tr-quick);
+}
+#tabbrowser-tabs .tabbrowser-tab:not([selected]):hover .tab-label {
+  color: color-mix(in srgb, var(--tr-ink) 70%, transparent);
+}
+/* The close cross: hover only, a 15 px circle with ink at 7% behind it (Side.swift:3217-3240). */
+#tabbrowser-tabs .tabbrowser-tab .tab-close-button {
+  width: 15px !important;
+  height: 15px !important;
+  border-radius: 50% !important;
+  background: color-mix(in srgb, currentColor 7%, transparent) !important;
+}
+
+/* Pins as Search's squares (Side.swift:1395-1463, 2677-2882): up to 34, 4 apart, 4 a row. */
+#zen-essentials {
+  --tab-min-height: var(--tr-square) !important;
+}
+.zen-essentials-container {
+  gap: var(--tr-pin-gap) !important;
+}
+.tabbrowser-tab[zen-essential="true"] {
+  --border-radius-medium: var(--tr-row-radius) !important;
+  max-height: var(--tr-square) !important;
+}
+.tabbrowser-tab[zen-essential="true"] .tab-background {
+  background: var(--tr-tile) !important;
+  box-shadow: none !important;
+}
+.tabbrowser-tab[zen-essential="true"]:hover .tab-background {
+  background: var(--tr-live) !important;
+}
+.tabbrowser-tab[zen-essential="true"][selected] .tab-background {
+  background: var(--tr-pin-live) !important;
+}
+
+/* "+ New tab": a faint row under the tabs (Side.swift:2328-2341, Quiet 3349-3388). */
+#tabbrowser-tabs #tabs-newtab-button {
+  min-height: var(--tr-row) !important;
+  border-radius: var(--tr-row-radius) !important;
+  font-size: var(--tr-title) !important;
+  color: var(--tr-faint) !important;
+  background: transparent !important;
+  transition: color var(--tr-quick), background-color var(--tr-quick);
+}
+#tabbrowser-tabs #tabs-newtab-button:hover {
+  color: color-mix(in srgb, var(--tr-ink) 70%, transparent) !important;
+  background: var(--tr-hover) !important;
+}
+
+/* The floating address field (Omnibox.swift:90-213): 560 wide, radius 14, a hairline and a soft
+ * shadow, 22 px text inside 14 px of padding. */
+#urlbar[open][zen-floating-urlbar="true"] {
+  width: min(560px, calc(100vw - 28px)) !important;
+  min-width: 0 !important;
+  font-size: 1em !important;
+}
+#urlbar[zen-floating-urlbar="true"] .urlbar-background {
+  border-radius: 14px !important;
+  outline: 1px solid var(--tr-hairline) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06) !important;
+  background: var(--tr-ground) !important;
+}
+
+/* Zen's extras that Search doesn't have. */
+#zen-media-controls-toolbar,
+.pinned-tabs-container-separator,
+#zen-current-workspace-indicator-container,
+.zen-current-workspace-indicator {
+  display: none !important;
+}
+
+/* Reduce motion: Search's transitions become instant. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --tr-quick: 0s;
+  }
+}

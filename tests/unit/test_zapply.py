@@ -1,0 +1,89 @@
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import zapply  # noqa: E402
+from rebrand import FieldNotFound  # noqa: E402
+
+
+def zen_tree(tmp_path: Path) -> Path:
+    z = tmp_path / "zen"
+    (z / "prefs" / "zen").mkdir(parents=True)
+    (z / "prefs" / "zen" / "theme.yaml").write_text(
+        "# MPL header\n\n"
+        "- name: zen.theme.acrylic-urlbar\n  value: true\n  cpptype: bool\n  mirror: once\n\n"
+        "- name: zen.theme.border-radius\n  value: -1\n", encoding="utf-8")
+    (z / "src" / "zen" / "common").mkdir(parents=True)
+    (z / "src" / "zen" / "common" / "jar.inc.mn").write_text(
+        "        content/browser/zen-styles/zen-browser-ui.css                           "
+        "(../../zen/common/styles/zen-browser-ui.css)\n", encoding="utf-8")
+    (z / "src" / "browser" / "base" / "content").mkdir(parents=True)
+    (z / "src" / "browser" / "base" / "content" / "zen-assets.inc.xhtml").write_text(
+        '<link rel="stylesheet" type="text/css" href="chrome://browser/content/zen-styles/zen-browser-ui.css" />\n',
+        encoding="utf-8")
+    return z
+
+
+def test_existing_pref_value_changes_in_place(tmp_path):
+    z = zen_tree(tmp_path)
+    zapply.set_prefs(z, {"zen.theme.acrylic-urlbar": False, "zen.theme.border-radius": 16})
+    text = (z / "prefs" / "zen" / "theme.yaml").read_text(encoding="utf-8")
+    assert "- name: zen.theme.acrylic-urlbar\n  value: false\n  cpptype: bool\n  mirror: once" in text
+    assert "- name: zen.theme.border-radius\n  value: 16\n" in text
+    assert not (z / "prefs" / "tranduil").exists()
+
+
+def test_new_pref_goes_to_tranduil_yaml_once(tmp_path):
+    z = zen_tree(tmp_path)
+    prefs = {"identity.fxaccounts.enabled": False, "app.update.url": "https://x/update.xml"}
+    zapply.set_prefs(z, prefs)
+    zapply.set_prefs(z, prefs)  # applying twice changes nothing: the file is regenerated whole
+    text = (z / "prefs" / "tranduil" / "tranduil.yaml").read_text(encoding="utf-8")
+    assert text.count("- name: identity.fxaccounts.enabled\n  value: false\n") == 1
+    assert '- name: app.update.url\n  value: "https://x/update.xml"\n' in text
+
+
+def test_locked_prefs_say_so(tmp_path):
+    z = zen_tree(tmp_path)
+    zapply.set_prefs(z, {"toolkit.telemetry.enabled": zapply.Locked(False)})
+    text = (z / "prefs" / "tranduil" / "tranduil.yaml").read_text(encoding="utf-8")
+    assert "- name: toolkit.telemetry.enabled\n  value: false\n  locked: true\n" in text
+
+
+def test_a_pref_defined_twice_in_zen_is_refused(tmp_path):
+    z = zen_tree(tmp_path)
+    (z / "prefs" / "zen" / "other.yaml").write_text("- name: zen.theme.border-radius\n  value: 4\n",
+                                                    encoding="utf-8")
+    with pytest.raises(FieldNotFound, match="2 places"):
+        zapply.set_prefs(z, {"zen.theme.border-radius": 16})
+
+
+def test_stylesheet_is_shipped_and_linked_last(tmp_path):
+    z = zen_tree(tmp_path)
+    zapply.add_stylesheet(z, "tranduil-look.css", "/* look */")
+    assert (z / "src" / "zen" / "tranduil" / "tranduil-look.css").read_text(encoding="utf-8") == "/* look */"
+    jar = (z / "src" / "zen" / "common" / "jar.inc.mn").read_text(encoding="utf-8")
+    assert "content/browser/zen-styles/tranduil-look.css" in jar and "(../../zen/tranduil/tranduil-look.css)" in jar
+    xhtml = (z / "src" / "browser" / "base" / "content" / "zen-assets.inc.xhtml").read_text(encoding="utf-8")
+    assert xhtml.index("zen-browser-ui.css") < xhtml.index("tranduil-look.css")
+    zapply.add_stylesheet(z, "tranduil-look.css", "/* look */")  # idempotent
+    assert (z / "src" / "zen" / "common" / "jar.inc.mn").read_text(encoding="utf-8").count("tranduil-look.css") == 2
+
+
+def test_overrides_are_valid():
+    # Every pref Tranduil sets, from the plan's privacy table and the look.
+    prefs = zapply.PREFS
+    assert prefs["toolkit.telemetry.enabled"] == zapply.Locked(False)
+    assert prefs["app.normandy.enabled"] == zapply.Locked(False)
+    assert prefs["identity.fxaccounts.enabled"] == zapply.Locked(False)
+    assert prefs["network.captive-portal-service.enabled"] is False
+    assert prefs["network.trr.mode"] == 5
+    assert prefs["browser.safebrowsing.malware.enabled"] is False
+    assert prefs["media.eme.enabled"] is True  # DRM allowed (spec 9a)
+    assert prefs["widget.windows.mica"] is False
+    assert prefs["zen.urlbar.behavior"] == "float"
+    assert prefs["zen.view.experimental-force-window-controls-left"] is True
