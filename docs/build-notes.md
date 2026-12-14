@@ -103,3 +103,44 @@ The desktop app is a packaged Windows app, so anything it writes under `%LOCALAP
 
 So run the end-to-end tests from a normal terminal: `E:\tw\run-e2e-158.ps1` (Python packages from
 `E:\tw\pydeps`, installed with `pip install --target E:\tw\pydeps -r requirements-dev.txt`).
+
+## Zen (from 15 Dec 2026)
+
+Tranduil now builds on Zen Browser 1.26b (Firefox 162), pinned in `upstream/zen.pin`. Everything
+lives on E:; C: is nearly full.
+
+| What | Where |
+|---|---|
+| Zen checkout (`python scripts/fetch_zen.py`) | `E:\tw\zen` |
+| Firefox source (unpacked by surfer) | `E:\tw\zen\engine` |
+| MozillaBuild 4.2.1 (extracted with 7-Zip, no installer, no UAC) | `E:\mozilla-build` |
+| Mozilla toolchains (`MOZBUILD_STATE_PATH`) | `E:\tw\mozbuild` |
+| Rust (`RUSTUP_HOME`, `CARGO_HOME`) | `E:\tw\rustup`, `E:\tw\cargo` |
+| Temp, uv, pip and npm caches | `E:\tw\tmp`, `E:\tw\cache` |
+| Environment for every command | `E:\tw\zen-env.cmd` |
+
+Visual Studio 2026 Build Tools (MSVC 14.51.36231) was already installed; it's the version Zen's
+own CI uses.
+
+What went wrong on the first night, and the fix:
+
+- **Surfer couldn't move the unpacked source** (`EPERM` on rename): a disk-size check was reading
+  the folder at that moment. Don't touch `.surfer/engine` while surfer runs.
+- **Rust's linker wrote temp files to `C:\WINDOWS`** (`LNK1104`) inside MozillaBuild's shell:
+  its profile sets `TMP=/tmp`, and MozillaBuild's `msys2\tmp` folder didn't exist after
+  extracting with 7-Zip. Fix: create `E:\mozilla-build\msys2\tmp`.
+- **mach couldn't read the mozconfig** ("could not find /tmp"): the same missing folder.
+- **`npm run init` and `surfer bootstrap/build` call `mach` through cmd**, which can't run it.
+  Run the steps directly in MozillaBuild's shell instead: `E:\tw\zen-prep.sh` (prefs, dumps,
+  import, en-US), `E:\tw\zen-boot.sh` (`mach bootstrap`), `E:\tw\zen-build.sh` (surfer writes the
+  mozconfig, then `mach build`).
+- **pyyaml 6.0.3 vs 6.0.4** during bootstrap: harmless; mach falls back to its vendored pyyaml.
+- **`mach bootstrap` asks to add Microsoft Defender exclusions** for the source, MozillaBuild and
+  mozbuild folders, through a UAC prompt. On 15 Dec it ran while Tom was asleep, so nobody
+  answered it and most likely no exclusion was added. It won't ask again unless
+  `E:\tw\mozbuild\.ANTIVIRUS_EXCLUSIONS_DONE` is deleted. Builds work without exclusions, only
+  slower.
+
+Tranduil's layer goes on with `python scripts/zapply.py` before `npm run import` (or the
+`ffprefs` step): it changes Zen's own pref values in place, adds `prefs/tranduil/tranduil.yaml`,
+and ships `zen/tranduil-look.css` linked after Zen's UI stylesheet.
