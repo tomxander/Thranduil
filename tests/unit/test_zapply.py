@@ -87,3 +87,19 @@ def test_overrides_are_valid():
     assert prefs["widget.windows.mica"] is False
     assert prefs["zen.urlbar.behavior"] == "float"
     assert prefs["zen.view.experimental-force-window-controls-left"] is True
+
+
+def test_files_without_our_prefs_are_left_byte_for_byte(tmp_path):
+    z = zen_tree(tmp_path)
+    other = z / "prefs" / "zen" / "pip.yaml"
+    other.write_bytes(b"- name: zen.pip.enabled\r\n  value: true\r\n")
+    zapply.set_prefs(z, {"zen.theme.border-radius": 16})
+    assert other.read_bytes() == b"- name: zen.pip.enabled\r\n  value: true\r\n"
+
+
+def test_crlf_files_keep_crlf_when_changed(tmp_path):
+    z = zen_tree(tmp_path)
+    f = z / "prefs" / "zen" / "theme.yaml"
+    f.write_bytes(b"- name: zen.theme.border-radius\r\n  value: -1\r\n")
+    zapply.set_prefs(z, {"zen.theme.border-radius": 16})
+    assert f.read_bytes() == b"- name: zen.theme.border-radius\r\n  value: 16\r\n"

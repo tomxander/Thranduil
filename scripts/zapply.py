@@ -75,6 +75,18 @@ PREFS: dict[str, object] = {
 }
 
 
+def _read(path: Path) -> tuple[str, bool]:
+    """The file's text with \n line ends, and whether it used \r\n."""
+    raw = path.read_bytes().decode("utf-8")
+    return raw.replace("\r\n", "\n"), "\r\n" in raw
+
+
+def _write_if_changed(path: Path, text: str, crlf: bool) -> None:
+    data = (text.replace("\n", "\r\n") if crlf else text).encode("utf-8")
+    if not path.exists() or path.read_bytes() != data:
+        path.write_bytes(data)
+
+
 def _yaml_value(value: object) -> str:
     if isinstance(value, bool):
         return "true" if value else "false"
@@ -89,7 +101,8 @@ def _entry_pattern(name: str) -> re.Pattern:
 
 def set_prefs(zen: Path, prefs: dict[str, object]) -> None:
     files = sorted((zen / "prefs").rglob("*.yaml"))
-    texts = {f: f.read_text(encoding="utf-8") for f in files}
+    read = {f: _read(f) for f in files}
+    texts = {f: text for f, (text, _) in read.items()}
     ours = zen / "prefs" / "tranduil" / "tranduil.yaml"
     new_entries = []
     for name, raw in prefs.items():
@@ -109,8 +122,8 @@ def set_prefs(zen: Path, prefs: dict[str, object]) -> None:
             new_entries.append(f"- name: {name}\n  value: {_yaml_value(value)}\n"
                                + ("  locked: true\n" if locked else ""))
     for f, text in texts.items():
-        if f != ours:
-            f.write_text(text, encoding="utf-8", newline="\n")
+        if f != ours and text != read[f][0]:
+            _write_if_changed(f, text, read[f][1])
     if new_entries:
         ours.parent.mkdir(parents=True, exist_ok=True)
         ours.write_text("# Tranduil's own prefs (scripts/zapply.py). Generated; edit PREFS there.\n\n"
@@ -134,15 +147,17 @@ def add_stylesheet(zen: Path, name: str, css: str) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(css, encoding="utf-8", newline="\n")
     jar = zen / "src" / "zen" / "common" / "jar.inc.mn"
-    jar.write_text(_insert_after_once(
-        jar.read_text(encoding="utf-8"), "content/browser/zen-styles/zen-browser-ui.css",
+    text, crlf = _read(jar)
+    _write_if_changed(jar, _insert_after_once(
+        text, "content/browser/zen-styles/zen-browser-ui.css",
         f"        content/browser/zen-styles/{name}                           (../../zen/tranduil/{name})\n",
-        "jar.inc.mn"), encoding="utf-8", newline="\n")
+        "jar.inc.mn"), crlf)
     xhtml = zen / "src" / "browser" / "base" / "content" / "zen-assets.inc.xhtml"
-    xhtml.write_text(_insert_after_once(
-        xhtml.read_text(encoding="utf-8"), "zen-styles/zen-browser-ui.css",
+    text, crlf = _read(xhtml)
+    _write_if_changed(xhtml, _insert_after_once(
+        text, "zen-styles/zen-browser-ui.css",
         f'<link rel="stylesheet" type="text/css" href="chrome://browser/content/zen-styles/{name}" />\n',
-        "zen-assets.inc.xhtml"), encoding="utf-8", newline="\n")
+        "zen-assets.inc.xhtml"), crlf)
 
 
 def apply(zen: Path = ZEN) -> None:
