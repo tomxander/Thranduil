@@ -77,6 +77,9 @@ def test_card_shadow_is_on_and_rounded_10():
     fn = body(out, "double ShadowOverlayView::GetShadowValue() const {")
     assert "IsVerticalTabs" in fn or "ShouldDisplayVerticalTabs" in fn
     assert fn.index("return 1.0;") < fn.index("GetCurrentValue(")
+    # Called from the constructor (VisibilityChanged) before the view is in a widget: asking
+    # IsFullscreen() then crashed 5803 at startup.
+    assert fn.index("GetWidget()") < fn.index("IsFullscreen()")
 
 
 def test_card_edits_fail_loudly_when_moved():

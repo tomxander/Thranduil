@@ -98,15 +98,16 @@
  
    views::ProposedLayout layout;
    layout.host_size = gfx::Size(size_bounds.width().value_or(corner_radius),
-@@ -267,6 +273,13 @@
+@@ -267,6 +273,14 @@
  }
  
  double ShadowOverlayView::GetShadowValue() const {
-+  // Tranduil: with tabs on the side the card's shadow is always there.
++  // Tranduil: with tabs on the side the card's shadow is always there. Asked from the
++  // constructor too, before the view has a widget, so check for one first.
 +  if (const auto* vertical = tabs::VerticalTabStripStateController::From(
 +          browser_view_->browser());
 +      vertical && vertical->ShouldDisplayVerticalTabs() &&
-+      !browser_view_->IsFullscreen()) {
++      browser_view_->GetWidget() && !browser_view_->IsFullscreen()) {
 +    return 1.0;
 +  }
    // Get the current animation value (if any).

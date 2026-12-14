@@ -438,11 +438,12 @@ def look_card_shadow(text: str) -> str:
     text = text.replace(metric, "kTranduilCardRadius")
     fn = "double ShadowOverlayView::GetShadowValue() const {\n"
     return _replace_once(text, fn, fn +
-        "  // Tranduil: with tabs on the side the card's shadow is always there.\n"
+        "  // Tranduil: with tabs on the side the card's shadow is always there. Asked from the\n"
+        "  // constructor too, before the view has a widget, so check for one first.\n"
         "  if (const auto* vertical = tabs::VerticalTabStripStateController::From(\n"
         "          browser_view_->browser());\n"
         "      vertical && vertical->ShouldDisplayVerticalTabs() &&\n"
-        "      !browser_view_->IsFullscreen()) {\n"
+        "      browser_view_->GetWidget() && !browser_view_->IsFullscreen()) {\n"
         "    return 1.0;\n"
         "  }\n", "GetShadowValue")
 
