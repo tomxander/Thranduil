@@ -148,8 +148,11 @@ Accepted costs:
 ## 9. Open (for Tom)
 
 - **Engine:** Gecko means a few Chrome-only sites may misbehave; Chrome Web Store extensions don't install. Accepted by choosing Zen; listed here so it's on record.
-- **Reference copy of Search:** is there a Mac to run Search on for side-by-side checks, and which Search version is the target? Without a Mac, behaviour is matched to Search's source as read, and checked against its screenshots.
-- **DRM video (Widevine/OpenH264):** these are background downloads from Google and Mozilla hosts. Allowing them makes Netflix-type video work and adds rows to the network table; refusing keeps the PC quieter and breaks those sites.
+
+## 9a. Answered by Tom (15 Dec 2026)
+
+- **No Mac.** Behaviour is matched to Search's source as read (pinned to commit 258ef5b, version 1.0.28; a later re-sync is a deliberate step, not drift) and checked against Search's screenshots (its repository's `.github/screenshot.png` and searchbrowser.app). Each Z2/Z3 task's acceptance names the Swift file and lines it follows.
+- **DRM video is allowed.** Widevine and OpenH264 download in the background so Netflix-type sites work; both hosts are rows in the "what leaves your PC" table.
 
 ## VERIFICATION LIST
 
