@@ -53,6 +53,22 @@ PATCHES = {
         "chrome/browser/ui/views/tabs/tab/tab_icon.cc": lambda t, ids: edits.window_pin_letter_cc(t),
         "chrome/browser/ui/views/tabs/tab/tab_icon.h": lambda t, ids: edits.window_pin_letter_h(t),
     },
+    "look.patch": {
+        "chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc":
+            lambda t, ids: edits.look_card_layout(t),
+        "chrome/browser/ui/views/frame/shadow_overlay_view.cc": lambda t, ids: edits.look_card_shadow(t),
+        "chrome/browser/ui/color/chrome_color_mixers.cc": lambda t, ids: edits.look_greys(t),
+        "chrome/browser/ui/layout_constants.cc": lambda t, ids: edits.look_rows_constants(t),
+        "chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc": lambda t, ids: edits.look_rows_close(t),
+        "chrome/browser/ui/views/tabs/common/vertical_tab_style_views.cc": lambda t, ids: edits.look_rows_fill(t),
+        "content/public/browser/web_contents_delegate.h": lambda t, ids: edits.swipe_delegate_h(t),
+        "content/public/browser/web_contents_delegate.cc": lambda t, ids: edits.swipe_delegate_cc(t),
+        "content/browser/web_contents/aura/gesture_nav_simple.cc": lambda t, ids: edits.swipe_gesture(t),
+        "chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h":
+            lambda t, ids: edits.swipe_browser_h(t),
+        "chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc":
+            lambda t, ids: edits.swipe_browser_cc(t),
+    },
 }
 
 
