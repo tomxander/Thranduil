@@ -130,39 +130,37 @@
  #include "ui/color/color_provider_utils.h"
  
  namespace {
-@@ -45,6 +53,31 @@
+@@ -45,6 +53,29 @@
  
  }  // namespace
  
++namespace {
++
 +// Tranduil: Search's greys (Design.swift). The frame, the tab column and the address field sit on
-+// one flat grey, white 0.955 or 0.075; the live tab is black at 6.3% (white at 7.3% dark), a hovered
-+// one 3.5% (4.5%), the rest bare. A custom theme still wins (it runs after this); high contrast is
-+// left to Windows.
++// one flat grey, white 0.955 or 0.075. Chromium's own colours stay for incognito (keyed as the
++// grayscale source), for a colour the user picked, for a custom theme (it runs after this) and for
++// high contrast. The rows' fills are the vertical tab style's (vertical_tab_style_views.cc).
 +void AddTranduilColorMixer(ui::ColorProvider* provider,
 +                           const ui::ColorProviderKey& key) {
-+  if (key.forced_colors != ui::ColorProviderKey::ForcedColors::kNone) {
++  if (key.forced_colors != ui::ColorProviderKey::ForcedColors::kNone ||
++      key.user_color_source == ui::ColorProviderKey::UserColorSource::kGrayscale ||
++      key.user_color.has_value()) {
 +    return;
 +  }
 +  const bool dark = key.color_mode == ui::ColorProviderKey::ColorMode::kDark;
 +  const SkColor ground = dark ? SkColorSetRGB(19, 19, 19) : SkColorSetRGB(244, 244, 244);
-+  const SkColor live = dark ? SkColorSetA(SK_ColorWHITE, 19) : SkColorSetA(SK_ColorBLACK, 16);
-+  const SkColor hover = dark ? SkColorSetA(SK_ColorWHITE, 11) : SkColorSetA(SK_ColorBLACK, 9);
 +  ui::ColorMixer& mixer = provider->AddMixer();
 +  mixer[ui::kColorFrameActive] = ui::ColorTransform(ground);
 +  mixer[ui::kColorFrameInactive] = ui::ColorTransform(ground);
 +  mixer[kColorToolbar] = ui::ColorTransform(ground);
-+  mixer[kColorTabBackgroundActiveFrameActive] = ui::ColorTransform(live);
-+  mixer[kColorTabBackgroundActiveFrameInactive] = ui::ColorTransform(live);
-+  mixer[kColorTabBackgroundInactiveHoverFrameActive] = ui::ColorTransform(hover);
-+  mixer[kColorTabBackgroundInactiveHoverFrameInactive] = ui::ColorTransform(hover);
-+  mixer[kColorTabBackgroundInactiveFrameActive] = ui::ColorTransform(SK_ColorTRANSPARENT);
-+  mixer[kColorTabBackgroundInactiveFrameInactive] = ui::ColorTransform(SK_ColorTRANSPARENT);
 +}
++
++}  // namespace
 +
  void AddChromeColorMixers(ui::ColorProvider* provider,
                            const ui::ColorProviderKey& key) {
    static base::NoDestructor<ChromeColorProviderUtilsCallbacks>
-@@ -65,6 +98,7 @@
+@@ -65,6 +96,7 @@
  
    // Must be the last one in order to override other mixer colors.
    AddNativeChromeColorMixer(provider, key);
@@ -199,6 +197,66 @@
    }
  
    NOTREACHED() << "Unknown tab child view";
+--- a/chrome/browser/ui/views/tabs/common/vertical_tab_style_views.cc
++++ b/chrome/browser/ui/views/tabs/common/vertical_tab_style_views.cc
+@@ -4,6 +4,7 @@
+ 
+ #include "chrome/browser/ui/views/tabs/common/vertical_tab_style_views.h"
+ 
++#include <cmath>
+ #include <optional>
+ #include <string>
+ 
+@@ -22,6 +23,8 @@
+ #include "ui/gfx/scoped_canvas.h"
+ #include "ui/views/view_utils.h"
+ #include "ui/views/widget/widget.h"
++#include "ui/color/color_id.h"
++#include "ui/color/color_provider.h"
+ 
+ VerticalTabStyleViews::VerticalTabStyleViews(
+     std::unique_ptr<TabStyleViewDelegate> delegate)
+@@ -192,8 +195,40 @@
+   return delegate_->ShouldPaintTabBackgroundColor();
+ }
+ 
++namespace {
++
++// Tranduil: Search's rows (Design.swift) while its greys are on (the frame is Search's grey):
++// the live row black at 6.3% (white at 7.3% dark), a hovered one 3.5% (4.5%), the rest bare.
++// Otherwise nothing, and Chromium's own colours apply (themes, incognito, high contrast).
++std::optional<SkColor> TranduilRowFill(const ui::ColorProvider* colors,
++                                       TabStyle::TabSelectionState state,
++                                       double hover) {
++  if (!colors) {
++    return std::nullopt;
++  }
++  const SkColor frame = colors->GetColor(ui::kColorFrameActive);
++  const bool dark = frame == SkColorSetRGB(19, 19, 19);
++  if (!dark && frame != SkColorSetRGB(244, 244, 244)) {
++    return std::nullopt;
++  }
++  const SkColor ink = dark ? SK_ColorWHITE : SK_ColorBLACK;
++  if (state != TabStyle::TabSelectionState::kInactive) {
++    return SkColorSetA(ink, dark ? 19 : 16);
++  }
++  const int alpha = static_cast<int>(std::lround((dark ? 11 : 9) * hover));
++  return alpha > 0 ? SkColorSetA(ink, alpha) : SK_ColorTRANSPARENT;
++}
++
++}  // namespace
++
+ SkColor VerticalTabStyleViews::GetCurrentTabBackgroundColor(
+     TabStyle::TabSelectionState selection_state) const {
++  if (const auto fill = TranduilRowFill(
++          delegate_->GetView()->GetColorProvider(), selection_state,
++          delegate_->IsHoverAnimationActive() ? delegate_->GetHoverAnimationValue()
++                                              : 0.0)) {
++    return *fill;
++  }
+   const bool frame_glass = delegate_->IsGlassFrame();
+   return tab_style()->GetCurrentTabBackgroundColor(
+       selection_state, delegate_->IsHoverAnimationActive(),
 --- a/content/public/browser/web_contents_delegate.h
 +++ b/content/public/browser/web_contents_delegate.h
 @@ -258,6 +258,11 @@

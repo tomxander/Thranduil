@@ -449,30 +449,28 @@ def look_card_shadow(text: str) -> str:
 
 
 GREYS = '''
+namespace {
+
 // Tranduil: Search's greys (Design.swift). The frame, the tab column and the address field sit on
-// one flat grey, white 0.955 or 0.075; the live tab is black at 6.3% (white at 7.3% dark), a hovered
-// one 3.5% (4.5%), the rest bare. A custom theme still wins (it runs after this); high contrast is
-// left to Windows.
+// one flat grey, white 0.955 or 0.075. Chromium's own colours stay for incognito (keyed as the
+// grayscale source), for a colour the user picked, for a custom theme (it runs after this) and for
+// high contrast. The rows' fills are the vertical tab style's (vertical_tab_style_views.cc).
 void AddTranduilColorMixer(ui::ColorProvider* provider,
                            const ui::ColorProviderKey& key) {
-  if (key.forced_colors != ui::ColorProviderKey::ForcedColors::kNone) {
+  if (key.forced_colors != ui::ColorProviderKey::ForcedColors::kNone ||
+      key.user_color_source == ui::ColorProviderKey::UserColorSource::kGrayscale ||
+      key.user_color.has_value()) {
     return;
   }
   const bool dark = key.color_mode == ui::ColorProviderKey::ColorMode::kDark;
   const SkColor ground = dark ? SkColorSetRGB(19, 19, 19) : SkColorSetRGB(244, 244, 244);
-  const SkColor live = dark ? SkColorSetA(SK_ColorWHITE, 19) : SkColorSetA(SK_ColorBLACK, 16);
-  const SkColor hover = dark ? SkColorSetA(SK_ColorWHITE, 11) : SkColorSetA(SK_ColorBLACK, 9);
   ui::ColorMixer& mixer = provider->AddMixer();
   mixer[ui::kColorFrameActive] = ui::ColorTransform(ground);
   mixer[ui::kColorFrameInactive] = ui::ColorTransform(ground);
   mixer[kColorToolbar] = ui::ColorTransform(ground);
-  mixer[kColorTabBackgroundActiveFrameActive] = ui::ColorTransform(live);
-  mixer[kColorTabBackgroundActiveFrameInactive] = ui::ColorTransform(live);
-  mixer[kColorTabBackgroundInactiveHoverFrameActive] = ui::ColorTransform(hover);
-  mixer[kColorTabBackgroundInactiveHoverFrameInactive] = ui::ColorTransform(hover);
-  mixer[kColorTabBackgroundInactiveFrameActive] = ui::ColorTransform(SK_ColorTRANSPARENT);
-  mixer[kColorTabBackgroundInactiveFrameInactive] = ui::ColorTransform(SK_ColorTRANSPARENT);
 }
+
+}  // namespace
 
 '''
 
@@ -614,3 +612,53 @@ def swipe_browser_cc(text: str) -> str:
         "  chrome::GoBack(source);\n"
         "}\n"
         "\n" + anchor, "CanOverscrollContent definition")
+
+
+ROW_FILL = '''
+namespace {
+
+// Tranduil: Search's rows (Design.swift) while its greys are on (the frame is Search's grey):
+// the live row black at 6.3% (white at 7.3% dark), a hovered one 3.5% (4.5%), the rest bare.
+// Otherwise nothing, and Chromium's own colours apply (themes, incognito, high contrast).
+std::optional<SkColor> TranduilRowFill(const ui::ColorProvider* colors,
+                                       TabStyle::TabSelectionState state,
+                                       double hover) {
+  if (!colors) {
+    return std::nullopt;
+  }
+  const SkColor frame = colors->GetColor(ui::kColorFrameActive);
+  const bool dark = frame == SkColorSetRGB(19, 19, 19);
+  if (!dark && frame != SkColorSetRGB(244, 244, 244)) {
+    return std::nullopt;
+  }
+  const SkColor ink = dark ? SK_ColorWHITE : SK_ColorBLACK;
+  if (state != TabStyle::TabSelectionState::kInactive) {
+    return SkColorSetA(ink, dark ? 19 : 16);
+  }
+  const int alpha = static_cast<int>(std::lround((dark ? 11 : 9) * hover));
+  return alpha > 0 ? SkColorSetA(ink, alpha) : SK_ColorTRANSPARENT;
+}
+
+}  // namespace
+
+'''
+
+
+def look_rows_fill(text: str) -> str:
+    """chrome/browser/ui/views/tabs/common/vertical_tab_style_views.cc: Search's row fills in the
+    tab column only; tabs on top keep Chromium's."""
+    inc = '#include "ui/views/widget/widget.h"\n'
+    text = _replace_once(text, inc, inc +
+        '#include "ui/color/color_id.h"\n'
+        '#include "ui/color/color_provider.h"\n', "widget.h include")
+    inc = '#include <optional>\n'
+    text = _replace_once(text, inc, '#include <cmath>\n' + inc, "<optional> include")
+    fn = ("SkColor VerticalTabStyleViews::GetCurrentTabBackgroundColor(\n"
+          "    TabStyle::TabSelectionState selection_state) const {\n")
+    return _replace_once(text, fn, ROW_FILL.lstrip("\n") + fn +
+        "  if (const auto fill = TranduilRowFill(\n"
+        "          delegate_->GetView()->GetColorProvider(), selection_state,\n"
+        "          delegate_->IsHoverAnimationActive() ? delegate_->GetHoverAnimationValue()\n"
+        "                                              : 0.0)) {\n"
+        "    return *fill;\n"
+        "  }\n", "VerticalTabStyleViews::GetCurrentTabBackgroundColor")

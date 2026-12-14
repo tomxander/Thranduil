@@ -60,6 +60,7 @@ PATCHES = {
         "chrome/browser/ui/color/chrome_color_mixers.cc": lambda t, ids: edits.look_greys(t),
         "chrome/browser/ui/layout_constants.cc": lambda t, ids: edits.look_rows_constants(t),
         "chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc": lambda t, ids: edits.look_rows_close(t),
+        "chrome/browser/ui/views/tabs/common/vertical_tab_style_views.cc": lambda t, ids: edits.look_rows_fill(t),
         "content/public/browser/web_contents_delegate.h": lambda t, ids: edits.swipe_delegate_h(t),
         "content/public/browser/web_contents_delegate.cc": lambda t, ids: edits.swipe_delegate_cc(t),
         "content/browser/web_contents/aura/gesture_nav_simple.cc": lambda t, ids: edits.swipe_gesture(t),

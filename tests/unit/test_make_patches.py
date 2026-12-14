@@ -37,6 +37,7 @@ PRISTINE_158 = {  # Chromium 158.0.8127.107's own files, as chromium.googlesourc
     "chrome/browser/ui/color/chrome_color_mixers.cc": "chrome_color_mixers.cc.159",
     "chrome/browser/ui/layout_constants.cc": "layout_constants.cc.159",
     "chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc": "tab_view_vertical_layout.cc.159",
+    "chrome/browser/ui/views/tabs/common/vertical_tab_style_views.cc": "vertical_tab_style_views.cc.159",
     "content/public/browser/web_contents_delegate.h": "web_contents_delegate.h.159",
     "content/public/browser/web_contents_delegate.cc": "web_contents_delegate.cc.159",
     "content/browser/web_contents/aura/gesture_nav_simple.cc": "gesture_nav_simple.cc.159",
