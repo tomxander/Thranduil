@@ -9,6 +9,7 @@ SURFER="node node_modules/@zen-browser/surfer/dist/index.js"
 echo "== brand"; $SURFER set brand tranduil; $SURFER get brand
 echo "== ffprefs"; (cd tools/ffprefs && cargo run -q --bin ffprefs -- ../../)
 echo "== import $(date +%T)"; $SURFER import 2>&1 | grep -E "branding|Branding|ERROR|error|FINISH\] Apply [0-9]" | head -20
+/c/Python315/python.exe /e/Claude/Thranduil/scripts/zbrand.py --after-import
 ls engine/browser/branding/tranduil | head -5
 echo "== mozconfig"; $SURFER build 2>&1 | tail -2 || true
 grep -n "basename\|BRANDING\|app-name" engine/mozconfig

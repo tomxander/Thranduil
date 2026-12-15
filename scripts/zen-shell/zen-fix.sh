@@ -14,6 +14,7 @@ git log --oneline -1
 cd /e/tw/zen
 echo "== import $(date +%T)"
 node node_modules/@zen-browser/surfer/dist/index.js import 2>&1 | grep -v "^\s*\[FINISH\] Apply .*\(\.inc\|\.mjs\|\.css\|\.js\|\.svg\|\.ftl\|\.html\|\.xhtml\|\.json\|\.mn\|\.png\|\.toml\|\.ini\|\.manifest\|\.sys\.mjs\)$" | tail -40
+/c/Python315/python.exe /e/Claude/Thranduil/scripts/zbrand.py --after-import
 echo "== check $(date +%T)"
 grep -c zen engine/browser/base/content/browser.xhtml
 cd engine

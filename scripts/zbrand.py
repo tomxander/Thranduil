@@ -268,6 +268,46 @@ def _branding(zen: Path) -> None:
             raise FieldNotFound(f"{f.name}: no Tranduil stand-in for a {kind or 'plain'} file in Zen's brand")
 
 
+REPO_URL = f"https://github.com/{REPO}"
+RELEASES = f"{REPO_URL}/releases"
+# The branding surfer writes at every import, with Zen's addresses. Firefox loads these prefs after
+# the app's own, so they win over zapply's: the network audit saw a fresh start open Zen's welcome
+# and privacy pages. The installer's links (Add or remove programs) point at Zen too.
+BRANDING_PREFS = {
+    "startup.homepage_override_url": "",
+    "startup.homepage_welcome_url": "",
+    "startup.homepage_welcome_url.additional": "",
+    "app.update.url.manual": RELEASES,
+    "app.update.url.details": RELEASES,
+    "app.releaseNotesURL": RELEASES,
+    "app.releaseNotesURL.aboutDialog": RELEASES,
+    "app.releaseNotesURL.prompt": RELEASES,
+}
+BRANDING_NSI = {
+    "URLInfoAbout": REPO_URL,
+    "URLUpdateInfo": RELEASES,
+    "HelpLink": f"{REPO_URL}/issues",
+    "URLManualDownload": RELEASES,
+}
+
+
+def after_import(zen: Path = ZEN) -> None:
+    """Puts Tranduil's addresses in the branding surfer has just generated. Run after every import."""
+    brand = zen / "engine" / "browser" / "branding" / "tranduil"
+    prefs = brand / "pref" / "firefox-branding.js"
+    text = prefs.read_text(encoding="utf-8")
+    for name, value in BRANDING_PREFS.items():
+        text = _replace_once(text, r'(?m)^pref\("' + re.escape(name) + r'", ".*"\);$',
+                             f'pref("{name}", "{value}");', f"{name} in firefox-branding.js")
+    prefs.write_text(text, encoding="utf-8", newline="\n")
+    nsi = brand / "branding.nsi"
+    text = nsi.read_text(encoding="utf-8")
+    for name, value in BRANDING_NSI.items():
+        text = _replace_once(text, r'(?m)^!define ' + re.escape(name) + r'(\s+)".*"$',
+                             f'!define {name} "{value}"', f"{name} in branding.nsi")
+    nsi.write_text(text, encoding="utf-8", newline="\n")
+
+
 def apply(zen: Path = ZEN, version: str = DISPLAY_VERSION) -> None:
     _surfer_json(zen, version)
     _mozconfig(zen)
@@ -278,6 +318,10 @@ def apply(zen: Path = ZEN, version: str = DISPLAY_VERSION) -> None:
 
 
 def main() -> int:
+    if "--after-import" in sys.argv:
+        after_import()
+        print("Tranduil's addresses put in the generated branding")
+        return 0
     version = sys.argv[sys.argv.index("--version") + 1] if "--version" in sys.argv else DISPLAY_VERSION
     apply(version=version)
     print(f"{ZEN} renamed to {NAME}; now run: surfer set brand tranduil")

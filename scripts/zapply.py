@@ -50,6 +50,24 @@ PREFS: dict[str, object] = {
     "browser.safebrowsing.downloads.remote.enabled": False,
     # Per-user installs update without Mozilla's maintenance service (Z1 Task 7).
     "app.update.service.enabled": False,
+    # Found by the network audit (15 Dec 2026): nothing fetched on first run or in the background.
+    # Zen's welcome and privacy pages opened as tabs on first run (with Cloudflare's analytics);
+    # Firefox's privacy notice tab; the region lookup; web push connecting at startup (a switch).
+    "startup.homepage_welcome_url": "",
+    "startup.homepage_welcome_url.additional": "",
+    "startup.homepage_override_url": "",
+    "datareporting.policy.firstRunURL": "",
+    "browser.region.network.url": "",
+    "browser.region.update.enabled": False,
+    "dom.push.connection.enabled": False,
+    # Zen's share feature uploads to Zen's own server; Search has no such feature.
+    "zen.share.base-url": "",
+    # Links the user may follow (About, update failure): Tranduil's, not Zen's.
+    "app.update.url.manual": "https://github.com/tomxander/Thranduil/releases",
+    "app.update.url.details": "https://github.com/tomxander/Thranduil/releases",
+    "app.releaseNotesURL": "https://github.com/tomxander/Thranduil/releases",
+    "app.releaseNotesURL.aboutDialog": "https://github.com/tomxander/Thranduil/releases",
+    "app.releaseNotesURL.prompt": "https://github.com/tomxander/Thranduil/releases",
     # DRM video allowed (Tom, 15 Dec 2026).
     "media.eme.enabled": True,
     "media.gmp-widevinecdm.enabled": True,

@@ -50,13 +50,15 @@ page you're reading. Close it and you're exactly where you were.
 - **No telemetry.** Tranduil doesn't collect usage data, run studies, or report back, and these
   settings are locked off.
 - **No accounts.** There's nothing to sign in to.
-- **Quiet in the background.** No connectivity checks, no captive-portal pings. Secure DNS is off
-  unless you turn it on.
+- **Nothing on first start.** No welcome page from a website, no analytics, no location lookup.
+- **Quiet in the background.** No connectivity checks, no captive-portal pings, no push service.
+  Secure DNS is off unless you turn it on.
 - **Updates come from Tranduil's own site, and are signed.** An update that isn't signed with
-  Tranduil's key is refused.
+  Tranduil's key is refused; that has been tested.
 
-Before the first release, every connection a fresh copy makes while left alone will be measured
-and published, so you can see exactly what leaves your PC.
+Every connection a fresh copy makes while left alone is measured and published in
+[What leaves your PC](docs/network.md): certificate revocation lists, the video plugins that make
+protected video and video calls work, and Tranduil's own update check. Nothing else.
 
 ## Keys worth knowing
 
@@ -90,7 +92,7 @@ Search's makers.
 
 | Milestone | What it covers | State |
 |---|---|---|
-| Z1 | Zen built as Tranduil: build, branding, privacy prefs, signed installer, signed updates, a rehearsed update | In progress: the update rehearsal and the network audit remain |
+| Z1 | Zen built as Tranduil: build, branding, privacy prefs, signed installer, signed updates, a rehearsed update, the network audit | Done (Remote Settings still fetches all lists, not only the security ones) |
 | Z2 | Search's window: the column, the floating field, pins, spaces' tint, peek, motion | First pass done |
 | Z3 | Search's settings, with an Advanced page; the Zen and Firefox interface Search lacks, hidden or removed | Not started |
 | Z4 | The built-in features from the earlier Chromium build: blocking, hiding page elements, reading mode and more | Not started |

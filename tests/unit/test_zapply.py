@@ -201,3 +201,18 @@ def test_every_source_edit_applies_twice_to_zen_1_26b(tmp_path):
         (tmp_path / rel).write_text(text, encoding="utf-8")
     zapply.apply_source_edits(tmp_path)
     zapply.apply_source_edits(tmp_path)  # a second run must find every edit applied, not fail
+
+
+def test_nothing_is_fetched_on_first_run_or_in_the_background():
+    # Measured by the network audit (15 Dec 2026): Zen's welcome and privacy pages on first run
+    # (with Cloudflare analytics), Firefox's region lookup, web push, and Zen's share server.
+    p = zapply.PREFS
+    for pref in ("startup.homepage_welcome_url", "startup.homepage_welcome_url.additional",
+                 "startup.homepage_override_url", "datareporting.policy.firstRunURL",
+                 "browser.region.network.url", "zen.share.base-url"):
+        assert p[pref] == "", pref
+    assert p["browser.region.update.enabled"] is False
+    assert p["dom.push.connection.enabled"] is False
+    for pref in ("app.update.url.manual", "app.update.url.details", "app.releaseNotesURL",
+                 "app.releaseNotesURL.aboutDialog", "app.releaseNotesURL.prompt"):
+        assert "zen-browser.app" not in p[pref], pref

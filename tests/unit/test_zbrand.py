@@ -160,3 +160,22 @@ def test_vendor_is_tranduil_not_mozilla(tmp_path):
     text = (z / "engine" / "browser" / "moz.configure").read_text(encoding="utf-8")
     assert text.count('imply_option("MOZ_APP_VENDOR", "Tranduil")') == 1
     assert '"Mozilla"' not in text.split("MOZ_APP_VENDOR")[1].split("\n")[0]
+
+
+def test_after_import_no_zen_address_is_left_in_the_branding(tmp_path):
+    # Surfer writes these at every import with Zen's addresses; Firefox loads the branding prefs
+    # after the app's own, so they win: a fresh start opened Zen's welcome page (network audit).
+    z = tmp_path / "zen"
+    brand = z / "engine" / "browser" / "branding" / "tranduil"
+    (brand / "pref").mkdir(parents=True)
+    shutil.copy(FIXTURES / "generated-firefox-branding.js", brand / "pref" / "firefox-branding.js")
+    shutil.copy(FIXTURES / "generated-branding.nsi", brand / "branding.nsi")
+    zbrand.after_import(z)
+    zbrand.after_import(z)
+    prefs = (brand / "pref" / "firefox-branding.js").read_text(encoding="utf-8")
+    nsi = (brand / "branding.nsi").read_text(encoding="utf-8")
+    assert "zen-browser.app" not in prefs and "zen-browser.app" not in nsi
+    assert 'pref("startup.homepage_welcome_url", "");' in prefs
+    assert 'pref("startup.homepage_welcome_url.additional", "");' in prefs
+    assert 'pref("startup.homepage_override_url", "");' in prefs
+    assert "https://github.com/tomxander/Thranduil" in nsi
