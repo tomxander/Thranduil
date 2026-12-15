@@ -19,7 +19,9 @@ import sys
 import time
 from pathlib import Path
 
-EXE = Path(r"E:\tw\zen\engine\obj-x86_64-pc-windows-msvc\dist\bin\zen.exe")
+BIN = Path(r"E:\tw\zen\engine\obj-x86_64-pc-windows-msvc\dist\bin")
+# tranduil.exe once the rename (zbrand.py) is built in; zen.exe before that.
+EXE = next((BIN / n for n in ("tranduil.exe", "zen.exe") if (BIN / n).exists()), BIN / "tranduil.exe")
 PROFILES = Path(r"E:\tw\profiles")
 SHOTS = Path(r"E:\tw\shots")
 PAGES = "https://example.com|https://www.wikipedia.org"

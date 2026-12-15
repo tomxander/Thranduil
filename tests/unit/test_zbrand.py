@@ -1,0 +1,80 @@
+import json
+import shutil
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import zbrand  # noqa: E402
+from rebrand import FieldNotFound  # noqa: E402
+
+FIXTURES = ROOT / "tests" / "fixtures" / "zen-1.26b"
+
+
+def zen_tree(tmp_path: Path) -> Path:
+    z = tmp_path / "zen"
+    (z / "configs" / "common").mkdir(parents=True)
+    shutil.copy(FIXTURES / "surfer.json", z / "surfer.json")
+    shutil.copy(FIXTURES / "common-mozconfig", z / "configs" / "common" / "mozconfig")
+    release = z / "configs" / "branding" / "release"
+    (release / "content").mkdir(parents=True)
+    for name in ("logo16.png", "logo256.png", "firefox.ico", "content/about-logo.png", "content/about-logo.svg"):
+        (release / name).write_bytes(b"zen-logo")
+    return z
+
+
+def test_surfer_json_names_tranduil(tmp_path):
+    z = zen_tree(tmp_path)
+    zbrand.apply(z)
+    cfg = json.loads((z / "surfer.json").read_text(encoding="utf-8"))
+    assert (cfg["name"], cfg["vendor"], cfg["appId"], cfg["binaryName"]) == (
+        "Tranduil", "Tranduil", "tranduil", "tranduil")
+    brand = cfg["brands"]["tranduil"]
+    assert brand["brandShortName"] == brand["brandFullName"] == brand["brandShorterName"] == "Tranduil"
+    assert brand["release"]["displayVersion"] == zbrand.DISPLAY_VERSION
+    assert brand["release"]["github"]["repo"] == "tomxander/Thranduil"
+    # Nothing may ask Zen's update server: .invalid never resolves (RFC 2606).
+    assert cfg["updateHostname"].endswith(".invalid")
+    assert cfg["version"]["version"] == "162.0"  # untouched
+
+
+def test_mozconfig_basename_and_ids(tmp_path):
+    z = zen_tree(tmp_path)
+    zbrand.apply(z)
+    text = (z / "configs" / "common" / "mozconfig").read_text(encoding="utf-8")
+    assert "ac_add_options --with-app-basename=Tranduil\n" in text
+    assert "export MOZ_APP_BASENAME=Tranduil\n" in text
+    assert "ac_add_options --with-distribution-id=app.tranduil\n" in text
+    assert "export MOZ_SOURCE_REPO=https://github.com/tomxander/Thranduil\n" in text
+    assert "Zen" not in "".join(l for l in text.splitlines(True) if "basename" in l.lower())
+
+
+def test_branding_folder_has_no_zen_logo(tmp_path):
+    z = zen_tree(tmp_path)
+    zbrand.apply(z)
+    brand = z / "configs" / "branding" / "tranduil"
+    assert (brand / "logo256.png").read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+    assert (brand / "firefox.ico").read_bytes()[:4] == b"\x00\x00\x01\x00"
+    for f in brand.rglob("*"):
+        if f.is_file():
+            assert f.read_bytes() != b"zen-logo", f"{f} is still Zen's logo"
+
+
+def test_apply_twice_is_the_same(tmp_path):
+    z = zen_tree(tmp_path)
+    zbrand.apply(z)
+    first = (z / "surfer.json").read_bytes(), (z / "configs" / "common" / "mozconfig").read_bytes()
+    zbrand.apply(z)
+    assert ((z / "surfer.json").read_bytes(), (z / "configs" / "common" / "mozconfig").read_bytes()) == first
+
+
+def test_a_moved_anchor_fails_loudly(tmp_path):
+    z = zen_tree(tmp_path)
+    m = z / "configs" / "common" / "mozconfig"
+    m.write_text(m.read_text(encoding="utf-8").replace("--with-app-basename=Zen", "--with-app-basename=Moved"),
+                 encoding="utf-8")
+    with pytest.raises(FieldNotFound, match="app-basename"):
+        zbrand.apply(z)
