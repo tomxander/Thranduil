@@ -87,12 +87,14 @@ def create_mar(payload: Path, out: Path, version: str) -> None:
 
 
 def sign_mar(unsigned: Path, signed: Path, keys: Path = KEYS) -> None:
+    unsigned, signed, keys = unsigned.resolve(), signed.resolve(), keys.resolve()  # signmar runs in BIN
     r = _nss("signmar.exe", "-d", f"sql:{keys / 'nss'}", "-n", NICK, "-s", str(unsigned), str(signed))
     if r.returncode != 0:
         raise RuntimeError(f"signmar failed: {r.stderr or r.stdout}")
 
 
 def verify_mar(mar: Path, public_der: Path) -> bool:
+    mar, public_der = mar.resolve(), public_der.resolve()  # signmar runs in BIN
     return _nss("signmar.exe", "-D", str(public_der), "-v", str(mar)).returncode == 0
 
 

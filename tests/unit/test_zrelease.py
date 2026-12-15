@@ -69,3 +69,16 @@ def test_make_key_never_overwrites(tmp_path):
     zrelease.make_key(tmp_path / "k")
     with pytest.raises(FileExistsError):
         zrelease.make_key(tmp_path / "k")
+
+
+@pytest.mark.skipif(not zrelease.tools_available(), reason="needs a built Zen (signmar, certutil, mar)")
+def test_relative_paths_verify_too(tmp_path, monkeypatch):
+    # signmar runs from the build's bin folder: a relative path must still mean the caller's.
+    keys = zrelease.make_key(tmp_path / "k")
+    payload = tmp_path / "p"
+    payload.mkdir()
+    (payload / "a.txt").write_text("a")
+    zrelease.create_mar(payload, tmp_path / "u.mar", version="1.0")
+    zrelease.sign_mar(tmp_path / "u.mar", tmp_path / "s.mar", keys)
+    monkeypatch.chdir(tmp_path)
+    assert zrelease.verify_mar(Path("s.mar"), Path("k") / "public_key.der")
