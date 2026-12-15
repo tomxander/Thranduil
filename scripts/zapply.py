@@ -96,6 +96,32 @@ SOURCE_EDITS: tuple[tuple[str, str, str], ...] = (
           );
           docElement.style.setProperty("--tr-space-colour", `rgb(${dominantColor.join(", ")})`);
 """),
+    # Search's fold (Design.swift: fold out spring 0.14/0.86, in 0.13/1.0), timed against Arc and
+    # Dia: 90% of the way out in about 95 ms, back in about 70 ms, damped all the way going in.
+    # Calibrated headless against those (frame-sampled margin, 90% of the travel): 0.06 s
+    # gives about 70 ms going in, 0.13 s with its 0.14 bounce about 95 ms coming out.
+    ("src/zen/compact-mode/ZenCompactMode.mjs",
+     """              ease: "easeIn",
+              type: "spring",
+              bounce: 0,
+              duration: 0.1,
+""",
+     """              ease: "easeIn",
+              type: "spring",
+              bounce: 0,
+              visualDuration: 0.06,
+"""),
+    ("src/zen/compact-mode/ZenCompactMode.mjs",
+     """              ease: "easeOut",
+              type: "spring",
+              bounce: 0,
+              duration: 0.1,
+""",
+     """              ease: "easeOut",
+              type: "spring",
+              bounce: 0.14,
+              visualDuration: 0.13,
+"""),
 )
 
 

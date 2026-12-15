@@ -32,7 +32,8 @@
   /* Motion (Design.swift:557-705): quick and turn are easeOut 0.14 s; give is 0.97. */
   --tr-quick: 140ms ease-out;
   --zen-active-tab-scale: 0.97;
-  --zen-hidden-toolbar-transition-duration: 0.14s;
+  /* The folded column sliding out on hover: Search's fold reaches 90% in about 95 ms. */
+  --zen-hidden-toolbar-transition-duration: 0.1s;
 
   /* The page and the frame. */
   --zen-browser-content-background: var(--tr-ground) !important;
@@ -340,9 +341,25 @@
   display: none !important;
 }
 
+/* The floating field comes in from 97% with a fade (Omnibox.swift:166), on Search's quick. */
+@keyframes tr-field-in {
+  from { opacity: 0; scale: 0.97; }
+  to { opacity: 1; scale: 1; }
+}
+#urlbar[open][zen-floating-urlbar="true"] {
+  animation: tr-field-in var(--tr-quick);
+}
+/* Row fills fade on hover and selection on the same quick (Side.swift:3305-3341). */
+#tabbrowser-tabs .tabbrowser-tab .tab-background {
+  transition: background-color var(--tr-quick), box-shadow var(--tr-quick) !important;
+}
+
 /* Reduce motion: Search's transitions become instant. */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --tr-quick: 0s;
+  }
+  #urlbar[open][zen-floating-urlbar="true"] {
+    animation: none;
   }
 }
