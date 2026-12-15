@@ -13,6 +13,7 @@ import argparse
 import base64
 import json
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -25,6 +26,8 @@ EXE = next((BIN / n for n in ("tranduil.exe", "zen.exe") if (BIN / n).exists()),
 PROFILES = Path(r"E:\tw\profiles")
 SHOTS = Path(r"E:\tw\shots")
 PAGES = "https://example.com|https://www.wikipedia.org"
+# Even with -profile, the browser makes %APPDATA%\Tranduil (crash-report ids, empty folders).
+APPDATA_DIR = Path(os.environ.get("APPDATA", r"C:\Users\USER\AppData\Roaming")) / "Tranduil"
 
 
 def user_js(port: int, scheme: str | None) -> str:
@@ -111,9 +114,11 @@ def main(argv: list[str] | None = None) -> int:
     port = free_port()
     (profile / "user.js").write_text(user_js(port, args.scheme), encoding="ascii")
 
+    appdata_existed = APPDATA_DIR.exists()
     proc = subprocess.Popen([str(EXE), "--headless", "--marionette", "-no-remote", "-profile",
                              str(profile), "--window-size=1440,900"],
-                            env={**os.environ, "MOZ_REMOTE_ALLOW_SYSTEM_ACCESS": "1"})
+                            env={**os.environ, "MOZ_REMOTE_ALLOW_SYSTEM_ACCESS": "1",
+                                 "MOZ_CRASHREPORTER_DISABLE": "1"})
     try:
         m = Marionette(port)
         m.call("WebDriver:NewSession", {"capabilities": {}})
@@ -137,6 +142,8 @@ def main(argv: list[str] | None = None) -> int:
             proc.wait(timeout=20)
         except subprocess.TimeoutExpired:
             proc.kill()
+        if not appdata_existed and APPDATA_DIR.exists():
+            shutil.rmtree(APPDATA_DIR, ignore_errors=True)  # only what this run created
     return 0
 
 
