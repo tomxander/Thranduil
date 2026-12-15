@@ -130,7 +130,7 @@ def build_id(staging: Path = STAGING) -> str:
     raise ValueError("no BuildID in application.ini")
 
 
-def make(version: str, base_url: str, dest: Path, keys: Path = KEYS) -> Path:
+def make(version: str, base_url: str, dest: Path, keys: Path = KEYS, cert: Path = REPO_CERT) -> Path:
     """The release folder for VERSION: the signed full MAR, update/<channel>/update.xml, SHA256SUMS."""
     dest.mkdir(parents=True, exist_ok=True)
     unsigned = Path(r"E:\tw\tmp") / f"tranduil-{version}.unsigned.mar"
@@ -143,9 +143,9 @@ def make(version: str, base_url: str, dest: Path, keys: Path = KEYS) -> Path:
     mar = dest / f"tranduil-{version}.complete.mar"
     sign_mar(unsigned, mar, keys)
     unsigned.unlink()
-    if not verify_mar(mar, REPO_CERT):
+    if not verify_mar(mar, cert):
         mar.unlink()
-        raise RuntimeError("the signed MAR doesn't verify against branding/mar/tranduil-mar.der")
+        raise RuntimeError(f"the signed MAR doesn't verify against {cert}")
     feed = dest / "update" / CHANNEL
     feed.mkdir(parents=True, exist_ok=True)
     (feed / "update.xml").write_text(update_xml(mar, version, version, build_id(), base_url), encoding="utf-8")
