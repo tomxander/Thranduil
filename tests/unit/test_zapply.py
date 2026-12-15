@@ -113,10 +113,10 @@ def test_every_source_edit_finds_zen_1_26b_once():
     if not (zen / "src").exists():
         pytest.skip("no Zen checkout on this PC")
     import subprocess
-    for rel, old, new in zapply.SOURCE_EDITS:
+    for rel, old, new, *count in zapply.SOURCE_EDITS:
         text = subprocess.run(["git", "-C", str(zen), "show", f"HEAD:{rel}"], capture_output=True,
                               text=True, encoding="utf-8", check=True).stdout.replace("\r\n", "\n")
-        assert text.count(old) == 1, rel
+        assert text.count(old) == (count[0] if count else 1), rel
 
 
 def _js_tree(tmp_path):

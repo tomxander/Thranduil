@@ -32,6 +32,12 @@
   /* Motion (Design.swift:557-705): quick and turn are easeOut 0.14 s; give is 0.97. */
   --tr-quick: 140ms ease-out;
   --zen-active-tab-scale: 0.97;
+  /* Search's springs (Design.swift: glide 0.34/0.82, settle 0.30/0.86), traced as CSS linear()
+   * by scripts/zmotion.py; a test keeps these equal to what it computes. */
+  --tr-glide-duration: 460ms;
+  --tr-glide: linear(0, 0.0305, 0.1054, 0.2047, 0.3141, 0.4239, 0.5277, 0.6217, 0.704, 0.7741, 0.8323, 0.8795, 0.9168, 0.9457, 0.9675, 0.9834, 0.9947, 1.0023, 1.007, 1.0097, 1.0109, 1.0111, 1.0105, 1.0096, 1.0084, 1.0072, 1.006, 1.0049, 1.0039, 1.003, 1.0023, 1.0017, 1);
+  --tr-settle-duration: 390ms;
+  --tr-settle: linear(0, 0.0281, 0.0973, 0.1892, 0.2909, 0.3937, 0.4918, 0.5817, 0.6616, 0.7308, 0.7896, 0.8385, 0.8785, 0.9106, 0.9361, 0.9558, 0.9709, 0.9821, 0.9903, 0.996, 1, 1.0025, 1.004, 1.0048, 1.005, 1.0049, 1.0046, 1.0041, 1.0036, 1.0031, 1.0026, 1.0022, 1);
   /* The folded column sliding out on hover: Search's fold reaches 90% in about 95 ms. */
   --zen-hidden-toolbar-transition-duration: 0.1s;
 
@@ -354,6 +360,18 @@
   transition: background-color var(--tr-quick), box-shadow var(--tr-quick) !important;
 }
 
+/* Rows opening, closing and moving (Side.swift:607-611, 1696): Search's settle spring. Firefox
+ * grows and shrinks a vertical row's grid (tabs.css, [height-animating]) and slides rows aside
+ * on a drag (--tab-dragover-transition); both take the spring here. */
+#tabbrowser-tabs .tabbrowser-tab[height-animating],
+#tabbrowser-tabs .tabbrowser-tab[height-animating]:not([fadein]) {
+  transition-duration: var(--tr-settle-duration) !important;
+  transition-timing-function: var(--tr-settle) !important;
+}
+#tabbrowser-tabs {
+  --tab-dragover-transition: transform var(--tr-settle-duration) var(--tr-settle) !important;
+}
+
 /* Reduce motion: Search's transitions become instant. */
 @media (prefers-reduced-motion: reduce) {
   :root {
@@ -361,5 +379,9 @@
   }
   #urlbar[open][zen-floating-urlbar="true"] {
     animation: none;
+  }
+  :root {
+    --tr-settle-duration: 0ms;
+    --tr-glide-duration: 0ms;
   }
 }
