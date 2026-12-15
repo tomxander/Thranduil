@@ -216,3 +216,8 @@ def test_nothing_is_fetched_on_first_run_or_in_the_background():
     for pref in ("app.update.url.manual", "app.update.url.details", "app.releaseNotesURL",
                  "app.releaseNotesURL.aboutDialog", "app.releaseNotesURL.prompt"):
         assert "zen-browser.app" not in p[pref], pref
+
+
+def test_set_prefs_refuses_strings_ffprefs_would_leave_unquoted(tmp_path):
+    with pytest.raises(ValueError):
+        zapply.set_prefs(tmp_path, {"ui.textHighlightForeground": "#000000"})

@@ -87,6 +87,42 @@
   outline-offset: -1px;
 }
 
+/* Behind a page that hasn't painted, and on a blank tab, the card is the ground colour
+ * (Design.swift:33), not Zen's see-through white or its dark grey. */
+#tabbrowser-tabpanels browser[type="content"] {
+  background-color: var(--tr-ground) !important;
+}
+
+/* With the column put away (Zen's compact mode), the page fills the window: no gaps, square corners,
+ * no edge (App.swift:966-973, Design.swift:885). When the column slides out over it, it comes as a
+ * card 8 in from the window's edges, at the card's radius, with a shadow of black 14%, radius 20,
+ * 4 to the side (Fold.swift:736-752, 1437-1442). */
+:root[zen-compact-mode="true"] {
+  --zen-element-separation: 0px !important;
+  --tr-card-radius: 0px;
+}
+:root[zen-compact-mode="true"] #tabbrowser-tabbox #tabbrowser-tabpanels .browserSidebarContainer {
+  outline: none !important;
+}
+:root[zen-compact-mode="true"] #navigator-toolbox#navigator-toolbox:not([animate="true"]) {
+  --zen-compact-float: 8px !important;
+  left: 0 !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  height: 100% !important;
+  padding: 8px !important;
+}
+:root[zen-compact-mode="true"] #navigator-toolbox .zen-toolbar-background {
+  background: var(--tr-frame) !important;
+  box-shadow: 4px 0 40px rgba(0, 0, 0, 0.14) !important;
+}
+:root[zen-compact-mode="true"] #navigator-toolbox .zen-toolbar-background,
+:root[zen-compact-mode="true"] #navigator-toolbox .zen-toolbar-background::before,
+:root[zen-compact-mode="true"] #navigator-toolbox .zen-toolbar-background::after {
+  border-radius: 8px !important;
+  outline-color: var(--tr-hairline) !important;
+}
+
 /* The column's top row (Design.swift:238-278, Lights.swift): 52 high; the window buttons where
  * Search's traffic lights sit, 14 px, 23 apart centre to centre, from 19 to 79 with the first
  * centred at 26, 26 (Design.swift:258-261, Lights.swift:20); then back, forward and reload,
@@ -321,8 +357,23 @@
 /* The column's foot (Side.swift:2387-2460): 26 px doors, 10 from the edges, left-aligned. The
  * "+" goes: Search's "+ New tab" row under the tabs does that job. */
 #zen-sidebar-foot-buttons {
-  padding: 0 10px 10px !important;
+  /* The column's own 10 is the only margin: doors 10 from its edge and 10 from the bottom. */
+  padding: 0 !important;
+  margin: 0 !important;
   gap: 2px !important;
+}
+/* Zen's Library stands where Search's bookmarks door does (Side.swift:2462-2471): a plain muted
+ * glyph in the door, not Zen's animated sprite. */
+#zen-library-button .zen-library-sprite {
+  display: none !important;
+}
+#zen-library-button::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  background-color: currentColor;
+  mask: url("chrome://browser/skin/library.svg") center / 14px 14px no-repeat;
+  pointer-events: none;
 }
 #zen-sidebar-foot-buttons #zen-create-new-button {
   display: none !important;
@@ -423,6 +474,37 @@
   /* Out of the row at rest, so the title runs to the 10 px edge. */
   position: absolute !important;
 }
+/* The column's edge (Design.swift:357-378, Side.swift:608-636): no accent bar, a 4 px pill 28 long
+ * in the faint grey, shown only while the pointer is on the edge; 40 long and muted while it is
+ * held to resize. */
+#zen-sidebar-splitter#zen-sidebar-splitter {
+  background: transparent !important;
+  opacity: 1 !important;
+  top: 0 !important;
+  height: 100% !important;
+}
+#zen-sidebar-splitter::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 28px;
+  translate: -50% -50%;
+  border-radius: 2px;
+  background: var(--tr-faint);
+  opacity: 0;
+  transition: opacity var(--tr-quick), height var(--tr-quick), background-color var(--tr-quick);
+}
+#zen-sidebar-splitter:hover::before {
+  opacity: 1;
+}
+#zen-sidebar-splitter:is([zen-resizing="true"], :hover:active)::before {
+  opacity: 1;
+  height: 40px;
+  background: var(--tr-muted);
+}
+
 /* Ten under the pinned squares before the rows (Side.swift:855). */
 #zen-essentials:has(.tabbrowser-tab) {
   margin-bottom: 10px !important;
@@ -495,6 +577,79 @@
 }
 .tabbrowser-tab[zen-essential="true"][tranduil-letter]:not([image])[visuallyselected]::after {
   color: var(--tr-ink);
+}
+
+/* A row's icon (Icons.swift:823-838): clipped to 22% of its size (3.3 at 15). With none, the site's
+ * letter at 0.56 of the size, medium, muted, on ink at 6%; a blank tab shows no mark. */
+#tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) .tab-icon-image {
+  border-radius: 3.3px !important;
+}
+#tabbrowser-tabs .tabbrowser-tab:not([zen-essential])[tranduil-letter]:not([image], [busy], [tranduil-blank]) .tab-icon-image {
+  visibility: hidden !important;
+}
+#tabbrowser-tabs .tabbrowser-tab:not([zen-essential])[tranduil-letter]:not([image], [busy], [tranduil-blank]) .tab-icon-stack {
+  position: relative;
+}
+#tabbrowser-tabs .tabbrowser-tab:not([zen-essential])[tranduil-letter]:not([image], [busy], [tranduil-blank]) .tab-icon-stack::after {
+  content: var(--tr-letter);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3.3px;
+  background: color-mix(in srgb, var(--tr-ink) 6%, transparent);
+  font: 500 8.4px/1 system-ui, sans-serif;
+  color: var(--tr-muted);
+}
+#tabbrowser-tabs .tabbrowser-tab:not([zen-essential])[tranduil-blank]:not([image]) .tab-icon-stack {
+  display: none !important;
+}
+:root[zen-sidebar-expanded="true"] #tabbrowser-tabs .tabbrowser-tab:not([zen-essential])[tranduil-blank]:not([image]) .tab-label-container {
+  /* The title starts where the icon would have ended, as in Search's row. */
+  margin-inline-start: 23px !important;
+}
+/* Loading (Side.swift:3186-3201, TabBar.swift:2789-2851): the icon stays; a 10 px ring, 1.4 wide
+ * and 78% round, muted at 70%, one turn in 0.85 s, sits in a 15 px place 7 from the row's right
+ * edge. The cross takes that place under the pointer. */
+#tabbrowser-tabs .tabbrowser-tab:not([zen-essential])[busy] .tab-throbber {
+  display: none !important;
+}
+#tabbrowser-tabs .tabbrowser-tab:not([zen-essential])[busy] .tab-icon-image {
+  display: flex !important;
+}
+#tabbrowser-tabs .tabbrowser-tab:not([zen-essential])[busy]:not(:hover) .tab-content::after {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  margin-inline: 6.5px -0.5px;
+  border-radius: 50%;
+  border: 1.4px solid color-mix(in srgb, var(--tr-muted) 70%, transparent);
+  border-inline-end-color: transparent;
+  animation: tr-turn 0.85s linear infinite;
+}
+@keyframes tr-turn {
+  to { rotate: 1turn; }
+}
+/* The speaker (Side.swift:3476-3486): an 8 pt muted glyph in a 15 px place, a disc of ink at 7%
+ * under the pointer. */
+#tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) .tab-audio-button {
+  width: 15px !important;
+  height: 15px !important;
+  min-width: 15px !important;
+  padding: 3.5px !important;
+  margin-inline: 4px 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  fill: var(--tr-muted) !important;
+  color: var(--tr-muted) !important;
+  -moz-context-properties: fill;
+  transition: background-color var(--tr-quick);
+}
+#tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) .tab-audio-button:hover {
+  background: color-mix(in srgb, var(--tr-ink) 7%, transparent) !important;
 }
 
 /* "+ New tab": a faint row under the tabs (Side.swift:2328-2341, Quiet 3349-3388). */
@@ -608,6 +763,31 @@
   padding-block: 0 !important;
   border: 0 !important;
   overflow: clip !important;
+}
+
+/* On a blank tab the field breathes (Omnibox.swift:494-560): a soft glow of ink at 0.07, radius 26,
+ * swelling from 97% to 103% and its strength from 65% to all, 2.6 s each way, ease-in-out. */
+@keyframes tr-breath {
+  from { scale: 0.97; opacity: 0.65; }
+  to { scale: 1.03; opacity: 1; }
+}
+#urlbar[open][zen-floating-urlbar="true"] .urlbar-input-container {
+  position: relative;
+}
+:root:has(.tabbrowser-tab[selected]:is([zen-empty-tab], [tranduil-blank])) #urlbar[open][zen-floating-urlbar="true"] .urlbar-input-container::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 26px;
+  box-shadow: 0 0 52px color-mix(in srgb, var(--tr-ink) 7%, transparent);
+  pointer-events: none;
+  animation: tr-breath 2.6s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  #urlbar .urlbar-input-container::before {
+    animation: none !important;
+  }
 }
 
 /* While the field floats, the whole room right of the column (the gaps too) is covered with the
@@ -767,6 +947,131 @@
 /* Row fills never fade on hover (Side.swift:3287, 3333); the live fill moves with the glide. */
 #tabbrowser-tabs .tabbrowser-tab .tab-background {
   transition: none !important;
+}
+
+/* Find on page (Find.swift:36-125): a capsule 12 below the page card's top and 14 from its right,
+ * not a strip along the bottom. 16 inside on the left, 8 on the right and above and below, 6
+ * between its parts: a 150 px field (12.5 px, placeholder ink at 0.3), the "1 of 3" count in
+ * 10 px medium muted figures, then previous, next and close as 24 px doors with small muted
+ * glyphs. Ground, a 1 px hairline (red at 0.35 when nothing matches), shadow black 0.10 r18 y5.
+ * Search keeps match case and whole words in a small menu; here the checkboxes go. */
+.browserContainer {
+  position: relative;
+}
+findbar {
+  /* The page's box is a grid; the bar takes the page's own cell, or it lands in a row below. */
+  grid-area: 1 / 1 !important;
+  align-self: start !important;
+  justify-self: end !important;
+  position: absolute !important;
+  top: 12px !important;
+  inset-inline-end: 14px !important;
+  z-index: 4 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  width: max-content !important;
+  max-width: calc(100% - 28px) !important;
+  contain: none !important; /* Firefox's inline-size containment would keep it 0 wide */
+  overflow: visible !important;
+  padding: 8px 8px 8px 16px !important;
+  border: 1px solid var(--tr-line) !important;
+  border-radius: 999px !important;
+  background: var(--tr-ground) !important;
+  box-shadow: 0 5px 36px rgba(0, 0, 0, 0.10) !important;
+  color: var(--tr-ink) !important;
+  transition: border-color var(--tr-quick), opacity var(--tr-quick) !important;
+}
+findbar[hidden] {
+  display: none !important;
+}
+findbar:has(.findbar-textbox[status="notfound"]) {
+  border-color: rgba(255, 0, 0, 0.35) !important;
+}
+findbar .findbar-container {
+  height: 24px !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex: none !important;
+  width: auto !important;
+  min-width: max-content !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  height: auto !important;
+  flex-wrap: nowrap !important;
+}
+findbar hbox[anonid="findbar-textbox-wrapper"] {
+  display: contents !important;
+}
+findbar .findbar-textbox {
+  order: 1;
+  width: 150px !important;
+  min-width: 40px !important;
+  height: 24px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  outline: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 12.5px !important;
+  color: var(--tr-ink) !important;
+}
+findbar .findbar-textbox::placeholder {
+  color: color-mix(in srgb, var(--tr-ink) 30%, transparent) !important;
+  opacity: 1 !important;
+}
+findbar .found-matches,
+findbar .findbar-find-status {
+  order: 2;
+  margin: 0 !important;
+  padding: 0 !important;
+  font: 500 10px/1 system-ui, sans-serif !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--tr-muted) !important;
+  white-space: nowrap !important;
+}
+findbar .findbar-find-status[status="notfound"] {
+  color: rgba(255, 0, 0, 0.8) !important;
+}
+findbar .findbar-find-previous { order: 3; }
+findbar .findbar-find-next { order: 4; }
+findbar :is(.findbar-find-previous, .findbar-find-next, .findbar-closebutton) {
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  margin: 0 !important;
+  padding: 7px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  fill: var(--tr-muted) !important;
+  color: var(--tr-muted) !important;
+  -moz-context-properties: fill;
+}
+findbar :is(.findbar-find-previous, .findbar-find-next, .findbar-closebutton) > .toolbarbutton-icon {
+  width: 10px !important;
+  height: 10px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+findbar :is(.findbar-find-previous, .findbar-find-next, .findbar-closebutton):not([disabled]):hover {
+  background: var(--tr-hover) !important;
+  fill: color-mix(in srgb, var(--tr-ink) 70%, transparent) !important;
+}
+findbar :is(.findbar-find-previous, .findbar-find-next)[disabled] {
+  opacity: 0.5 !important;
+}
+findbar :is(.findbar-highlight, .findbar-case-sensitive, .findbar-match-diacritics, .findbar-entire-word, .findbar-label:not(.found-matches, .findbar-find-status)) {
+  display: none !important;
+}
+findbar .findbar-closebutton {
+  order: 5;
 }
 
 /* Menus (SiteCard.swift:966-997, Search's copy of a Mac menu): radius 12, 5 above and below,
@@ -946,14 +1251,54 @@ zen-workspace {
   --tab-dragover-transition: transform var(--tr-settle-duration) var(--tr-settle) !important;
 }
 
+/* Several picked at once (Side.swift:3254-3257, 2818-2829): the live fill and a 1 px line of ink at
+ * 35%, on rows and pinned squares alike. */
+#tabbrowser-tabs .tabbrowser-tab[multiselected] .tab-background {
+  background: var(--tr-live) !important;
+  outline: 1px solid color-mix(in srgb, var(--tr-ink) 35%, transparent) !important;
+  outline-offset: -1px !important;
+}
+.tabbrowser-tab[zen-essential="true"][multiselected] .tab-background {
+  background: var(--tr-pin-live) !important;
+}
+/* A new row grows in from 94% at its left edge with a fade; a new pinned square from 80%, a new
+ * tile in the folded column from 90% (Side.swift:3261, 2881; SideIcons.swift:381), on settle.
+ * zen/tranduil-pins.js marks a tab new for a moment when it opens or is pinned, so a tab that is
+ * only moved doesn't replay it. */
+@keyframes tr-row-in {
+  from { opacity: 0; scale: 0.94; }
+  to { opacity: 1; scale: 1; }
+}
+@keyframes tr-pin-in {
+  from { opacity: 0; scale: 0.8; }
+  to { opacity: 1; scale: 1; }
+}
+@keyframes tr-tile-in {
+  from { opacity: 0; scale: 0.9; }
+  to { opacity: 1; scale: 1; }
+}
+#tabbrowser-tabs .tabbrowser-tab[tranduil-new]:not([zen-essential]) > .tab-stack {
+  transform-origin: left center;
+  animation: tr-row-in var(--tr-settle-duration) var(--tr-settle) backwards;
+}
+.tabbrowser-tab[zen-essential="true"][tranduil-new] > .tab-stack {
+  animation: tr-pin-in var(--tr-settle-duration) var(--tr-settle) backwards;
+}
+:root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs .tabbrowser-tab[tranduil-new]:not([zen-essential]) > .tab-stack {
+  transform-origin: center;
+  animation-name: tr-tile-in;
+}
+
 /* Reduce motion: Search's transitions become instant. */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --tr-quick: 0s;
   }
   #urlbar[open][zen-floating-urlbar="true"],
-  #urlbar[open][zen-floating-urlbar="true"] .urlbarView {
-    animation: none;
+  #urlbar[open][zen-floating-urlbar="true"] .urlbarView,
+  .tabbrowser-tab > .tab-stack,
+  .tabbrowser-tab .tab-content::after {
+    animation: none !important;
   }
   :root {
     --tr-settle-duration: 0ms;

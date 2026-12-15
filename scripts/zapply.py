@@ -59,6 +59,13 @@ PREFS: dict[str, object] = {
     "datareporting.policy.firstRunURL": "",
     "browser.region.network.url": "",
     "browser.region.update.enabled": False,
+    # Find on page as Search shows it (PageFind.swift:709-710): every match marked, the current one
+    # in orange with black text. ("black", not "#000000": Zen's pref tool leaves a value with no
+    # letters in it unquoted, which breaks the line.) The other matches' colours don't follow
+    # ui.textHighlight* in this build, so those are left alone.
+    "findbar.highlightAll": True,
+    "ui.textSelectAttentionBackground": "#ff9632",
+    "ui.textSelectAttentionForeground": "black",
     "dom.push.connection.enabled": False,
     # Zen's share feature uploads to Zen's own server; Search has no such feature.
     "zen.share.base-url": "",
@@ -229,6 +236,10 @@ def _entry_pattern(name: str) -> re.Pattern:
 
 
 def set_prefs(zen: Path, prefs: dict[str, object]) -> None:
+    for name, raw in prefs.items():
+        value = raw.value if isinstance(raw, Locked) else raw
+        if isinstance(value, str) and value and not any(c.isalpha() or c == "." for c in value):
+            raise ValueError(f"{name}: Zen's ffprefs writes {value!r} unquoted; give it a letter")
     files = sorted((zen / "prefs").rglob("*.yaml"))
     read = {f: _read(f) for f in files}
     texts = {f: text for f, (text, _) in read.items()}
