@@ -144,3 +144,40 @@ What went wrong on the first night, and the fix:
 Tranduil's layer goes on with `python scripts/zapply.py` before `npm run import` (or the
 `ffprefs` step): it changes Zen's own pref values in place, adds `prefs/tranduil/tranduil.yaml`,
 and ships `zen/tranduil-look.css` linked after Zen's UI stylesheet.
+
+## The update rehearsal (Z1 Task 8, 15 Dec 2026)
+
+`scripts/zen-shell/rehearse-both.ps1`, run from the Terminal panel, outside the Claude app's
+package:
+
+| Run | Result |
+|---|---|
+| 1.26b-t1 installed per-user, 1.26b-t2 offered, signed with Tranduil's MAR key | Downloaded, verified, staged ("applied"), swapped in at the next start: **1.26b-t2** |
+| The same 1.26b-t2 signed with a throwaway key | Downloaded, refused, discarded: **stayed 1.26b-t1** |
+
+Each install and uninstall took under a minute, and the check, download and staging about 20 s.
+
+What it took to get there:
+
+- **Updates switched off:** Marionette sets `app.update.disabledForTesting`, so a test-driven
+  browser never updates. The rehearsal switches it back on.
+- **BITS download stalled:** Windows BITS can hold the download in its queue. The rehearsal uses
+  Firefox's own downloader.
+- **Policy ignored:** Windows PowerShell 5.1's `utf8` writes a byte-order mark, and Firefox then
+  ignores `distribution\policies.json` and asks the built-in update server. The policy is written
+  without one.
+- **Wrong port:** the policy only moves the feed. The MAR's address is in `update.xml`, so the
+  server must be on the port the release was made for.
+- **Staging:** staging runs after the download, in the background. Wait for "applied" before
+  restarting.
+- **Swap needs an ordinary start:** an ordinary start swaps a staged update in; a Marionette-driven
+  start doesn't.
+- **Don't apply from inside the app's package:** run from inside the Claude app's package, the
+  updater's swap and its registry writes go to the package's private storage, and the real
+  install disappears. Install, update and uninstall only from the Terminal panel.
+- **Uninstall returns early:** the uninstaller hands off to a copy of itself and returns at once,
+  and leaves `update_telemetry.json` (local only) behind.
+- **Zen's update server contacted:** while the policy wasn't being read, the installed test copy
+  asked **`updates.zen-browser.app`** for an update, because Zen bakes that host into
+  `application.ini`. zbrand now replaces it with `updates.tranduil.invalid` until Tom's site is
+  set. The N and N+1 rehearsal builds predate that fix.

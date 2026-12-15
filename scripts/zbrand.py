@@ -86,6 +86,23 @@ CONFIGURE_EDITS = (
 )
 
 
+def _update_host(zen: Path) -> None:
+    """Zen bakes its own update server into application.ini (src/build/moz-build.patch)."""
+    path = zen / "src" / "build" / "moz-build.patch"
+    raw = path.read_bytes().decode("utf-8")
+    crlf = "\r\n" in raw
+    text = raw.replace("\r\n", "\n")
+    old = 'appini_defines["MOZ_APPUPDATE_HOST"] = "updates.zen-browser.app"'
+    new = f'appini_defines["MOZ_APPUPDATE_HOST"] = "{UPDATE_HOST}"'
+    if old in text:
+        if text.count(old) != 1:
+            raise FieldNotFound("Zen's update host not found once in src/build/moz-build.patch")
+        text = text.replace(old, new)
+    elif new not in text:
+        raise FieldNotFound("Zen's update host not found in src/build/moz-build.patch")
+    path.write_bytes((text.replace("\n", "\r\n") if crlf else text).encode("utf-8"))
+
+
 def _configure_patch(zen: Path) -> None:
     path = zen / "src" / "toolkit" / "moz-configure.patch"
     raw = path.read_bytes().decode("utf-8")
@@ -239,6 +256,7 @@ def apply(zen: Path = ZEN, version: str = DISPLAY_VERSION) -> None:
     _surfer_json(zen, version)
     _mozconfig(zen)
     _configure_patch(zen)
+    _update_host(zen)
     _branding(zen)
 
 

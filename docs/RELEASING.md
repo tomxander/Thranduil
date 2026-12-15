@@ -24,8 +24,8 @@ edit's name says which; fix it or ship without it and fix it in the next build.
 5. **Release folder:** `python scripts/zrelease.py make <version> https://<site>/tranduil/update <dest>`.
 
    It signs the full MAR with the MAR key in `%USERPROFILE%\.tranduil-keys\mar`, checks it
-   against `branding/mar/tranduil-mar.der`, and writes `update/tranduil/update.xml` and
-   `SHA256SUMS`. It refuses a folder holding key material.
+   against `branding/mar/tranduil-mar.der`, and writes the feed where the browser asks for it
+   (`updates/browser/WINNT_x86_64-msvc-x64/tranduil/update.xml`) and `SHA256SUMS`. It refuses a folder holding key material.
 6. **Publish:** upload the folder's contents to the site, MAR first, then `update.xml`.
 
 **The MAR key** (`%USERPROFILE%\.tranduil-keys\mar`) must be backed up somewhere safe. Every

@@ -19,6 +19,11 @@ import zshot
 
 CHECK = """
 return (async () => {
+  // Marionette switches updates off for test runs (app.update.disabledForTesting); this run is
+  // about updates, so it switches them back on.
+  Services.prefs.setBoolPref("app.update.disabledForTesting", false);
+  // Firefox's own downloader, not Windows BITS: a BITS job can sit queued past the rehearsal.
+  Services.prefs.setBoolPref("app.update.BITS.enabled", false);
   const us = Cc["@mozilla.org/updates/update-service;1"].getService(Ci.nsIApplicationUpdateService);
   const um = Cc["@mozilla.org/updates/update-manager;1"].getService(Ci.nsIUpdateManager);
   const checker = Cc["@mozilla.org/updates/update-checker;1"].getService(Ci.nsIUpdateChecker);
@@ -29,15 +34,18 @@ return (async () => {
   }
   const update = await us.selectUpdate(result.updates);
   if (!update) return "update not selected";
-  await us.downloadUpdate(update);
-  for (let i = 0; i < 240; i++) {
+  const started = await us.downloadUpdate(update);
+  let state = "none";
+  for (let i = 0; i < 480; i++) {
     const active = await um.getDownloadingUpdate() || await um.getReadyUpdate();
-    const state = active?.state || "none";
-    if (["pending", "applied", "pending-service", "applied-service"].includes(state)) return "staged: " + state + " " + update.displayVersion;
+    state = active?.state || "none";
+    // "pending" is downloaded; staging (applying into the install's updated folder) then runs in
+    // the background. Wait for "applied", or the next start finds it still mid-way.
+    if (["applied", "applied-service"].includes(state)) return "staged: " + state + " " + update.displayVersion;
     if (state.startsWith("failed") || active?.errorCode) return "failed: " + state + " " + (active?.errorCode || "");
     await new Promise(r => setTimeout(r, 500));
   }
-  return "timed out";
+  return "timed out: download started " + started + ", last state " + state;
 })();
 """
 
@@ -53,6 +61,9 @@ def run(exe: Path, version_only: bool) -> str:
     try:
         m = zshot.Marionette(port, timeout=120)
         m.call("WebDriver:NewSession", {"capabilities": {}})
+        # Downloading and staging a 120 MB update outlasts Marionette's 30 s script limit.
+        m.call("WebDriver:SetTimeouts", {"script": 300_000})
+        m.sock.settimeout(330)
         m.call("Marionette:SetContext", {"value": "chrome"})
         time.sleep(3)
         out = (m.chrome_js("return Services.appinfo.version")["value"] if version_only

@@ -32,6 +32,9 @@ OBJ = Path(r"E:\tw\zen\engine\obj-x86_64-pc-windows-msvc")
 BIN = OBJ / "dist" / "bin"  # signmar, certutil, pk12util and the NSS DLLs they need
 MAR = OBJ / "dist" / "host" / "bin" / "mar.exe"
 CHANNEL = "tranduil"
+# Where the browser asks (application.ini's [AppUpdate] URL, after the host):
+# /updates/browser/%BUILD_TARGET%/%CHANNEL%/update.xml
+FEED_PATH = f"updates/browser/WINNT_x86_64-msvc-x64/{CHANNEL}/update.xml"
 NICK = "tranduil-mar"
 PASSWORD = ""  # the store sits in Tom's own profile folder; an empty password, as Zen's default
 SECRET_MARKERS = (b"PRIVATE KEY", b"BEGIN RSA", b"BEGIN ENCRYPTED")
@@ -133,7 +136,7 @@ def build_id(staging: Path = STAGING) -> str:
 
 
 def make(version: str, base_url: str, dest: Path, keys: Path = KEYS, cert: Path = REPO_CERT) -> Path:
-    """The release folder for VERSION: the signed full MAR, update/<channel>/update.xml, SHA256SUMS."""
+    """The release folder for VERSION: the signed full MAR, its feed at FEED_PATH, SHA256SUMS."""
     dest.mkdir(parents=True, exist_ok=True)
     unsigned = Path(r"E:\tw\tmp") / f"tranduil-{version}.unsigned.mar"
     Path(r"E:\tw\zen-mar.env").write_text(
@@ -148,9 +151,9 @@ def make(version: str, base_url: str, dest: Path, keys: Path = KEYS, cert: Path 
     if not verify_mar(mar, cert):
         mar.unlink()
         raise RuntimeError(f"the signed MAR doesn't verify against {cert}")
-    feed = dest / "update" / CHANNEL
-    feed.mkdir(parents=True, exist_ok=True)
-    (feed / "update.xml").write_text(update_xml(mar, version, version, build_id(), base_url), encoding="utf-8")
+    feed = dest / FEED_PATH
+    feed.parent.mkdir(parents=True, exist_ok=True)
+    feed.write_text(update_xml(mar, version, version, build_id(), base_url), encoding="utf-8")
     write_sha256sums(dest)
     assert_no_secrets(dest)
     return dest

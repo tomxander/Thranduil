@@ -82,3 +82,8 @@ def test_relative_paths_verify_too(tmp_path, monkeypatch):
     zrelease.sign_mar(tmp_path / "u.mar", tmp_path / "s.mar", keys)
     monkeypatch.chdir(tmp_path)
     assert zrelease.verify_mar(Path("s.mar"), Path("k") / "public_key.der")
+
+
+def test_the_feed_sits_where_the_browser_asks_for_it():
+    # application.ini: https://HOST/updates/browser/%BUILD_TARGET%/%CHANNEL%/update.xml
+    assert zrelease.FEED_PATH == "updates/browser/WINNT_x86_64-msvc-x64/tranduil/update.xml"

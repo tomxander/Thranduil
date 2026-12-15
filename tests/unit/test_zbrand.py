@@ -19,6 +19,8 @@ def zen_tree(tmp_path: Path) -> Path:
     (z / "configs" / "common").mkdir(parents=True)
     shutil.copy(FIXTURES / "surfer.json", z / "surfer.json")
     shutil.copy(FIXTURES / "common-mozconfig", z / "configs" / "common" / "mozconfig")
+    (z / "src" / "build").mkdir(parents=True)
+    shutil.copy(FIXTURES / "build-moz-build.patch", z / "src" / "build" / "moz-build.patch")
     (z / "src" / "toolkit").mkdir(parents=True)
     shutil.copy(FIXTURES / "toolkit-moz-configure.patch", z / "src" / "toolkit" / "moz-configure.patch")
     release = z / "configs" / "branding" / "release"
@@ -134,3 +136,14 @@ def test_a_new_build_number_changes_only_the_display_version(tmp_path):
     assert after["brands"]["tranduil"]["release"]["displayVersion"] == "1.26b-t2"
     before["brands"]["tranduil"]["release"]["displayVersion"] = "1.26b-t2"
     assert after == before
+
+
+def test_the_built_in_update_host_is_never_zens(tmp_path):
+    # Zen bakes its own update server into application.ini (src/build/moz-build.patch); until
+    # Tom's site is set, Tranduil's is a name that never resolves.
+    z = zen_tree(tmp_path)
+    zbrand.apply(z)
+    zbrand.apply(z)
+    patch = (z / "src" / "build" / "moz-build.patch").read_text(encoding="utf-8")
+    assert f'appini_defines["MOZ_APPUPDATE_HOST"] = "{zbrand.UPDATE_HOST}"' in patch
+    assert "zen-browser.app" not in patch
