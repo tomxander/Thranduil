@@ -76,10 +76,16 @@
   height: var(--tr-mark) !important;
 }
 /* Live row: the frame's wash, no shadow; other rows' titles in the muted grey. */
-zen-workspace,
-#tabbrowser-tabs {
+/* Zen sets these on zen-workspace with !important, from a sheet that loads after ours; the :root
+ * prefix outranks it. The row fill is also set directly, since Firefox paints it as an image. */
+:root zen-workspace,
+:root #tabbrowser-tabs {
   --tab-background-color-selected: var(--tr-live) !important;
   --tab-box-shadow-selected: none !important;
+}
+#tabbrowser-tabs .tabbrowser-tab:not([zen-essential])[visuallyselected] .tab-background {
+  background: var(--tr-live) !important;
+  box-shadow: none !important;
 }
 #tabbrowser-tabs .tabbrowser-tab:not([selected]) .tab-label {
   color: var(--tr-muted);
@@ -134,12 +140,49 @@ zen-workspace,
 
 /* The floating address field (Omnibox.swift:90-213): 560 wide, radius 14, a hairline and a soft
  * shadow, 22 px text inside 14 px of padding. */
+/* Zen sizes the floating field from variables its JavaScript sets inline
+ * (ZenUIManager.updateTabsToolbar); a stylesheet !important beats an inline value. */
+:root,
+#urlbar {
+  --zen-urlbar-width: min(560px, calc(100vw - 28px)) !important;
+  --zen-urlbar-floating-min-width: 0px !important;
+}
 #urlbar[open][zen-floating-urlbar="true"] {
-  width: min(560px, calc(100vw - 28px)) !important;
-  min-width: 0 !important;
   font-size: 1em !important;
 }
-#urlbar[zen-floating-urlbar="true"] .urlbar-background {
+/* No toolbar: the docked address field in the column is hidden (Side.swift:400 shows it only
+ * with the "address line" option). Ctrl+L opens the same element as a top-layer popover that
+ * floats over the page, so collapsing its row here doesn't hide the floating field. The doubled
+ * ID beats Zen's own !important heights. Not display:none: Zen measures this element. */
+:root[zen-single-toolbar="true"] #urlbar-container#urlbar-container {
+  height: 0 !important;
+  min-height: 0 !important;
+  max-height: 0 !important;
+  margin-block: 0 !important;
+  padding-block: 0 !important;
+  border: 0 !important;
+  overflow: clip !important;
+}
+
+/* While the field floats, the page card is covered with the ground colour at 74%, clipped to the
+ * card's corners (Omnibox.swift:122-123), fading in and out over Search's quick 0.14 s. */
+.browserStack::after {
+  /* .browserStack is a one-cell grid, so this sits over the page without taking any room. */
+  content: "";
+  grid-area: 1 / 1;
+  align-self: stretch;
+  justify-self: stretch;
+  background: color-mix(in srgb, var(--tr-ground) 74%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--tr-quick);
+  z-index: 1;
+}
+:root:has(#urlbar[open][zen-floating-urlbar="true"]) .browserStack::after {
+  opacity: 1;
+}
+
+#urlbar#urlbar[zen-floating-urlbar="true"] .urlbar-background {
   border-radius: 14px !important;
   outline: 1px solid var(--tr-hairline) !important;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06) !important;
