@@ -149,6 +149,43 @@
   --zen-toolbox-min-width: 204px !important;
 }
 
+/* The folded column (SideIcons.swift): Zen moves the top row into the nav-bar, so there it stays
+ * shown, as Search's icon column has it: the lights in a row at the top (three 12 px lights 8
+ * apart fill 52), then back, forward and reload stacked, then the menu. */
+:root[zen-single-toolbar="true"]:not([zen-sidebar-expanded="true"]) #nav-bar#nav-bar {
+  /* 12 + the lights (12) + 8 + three doors (3 x 26 + 2 x 4) + 4 + the menu (28) + 8 */
+  height: 158px !important;
+  min-height: 158px !important;
+  max-height: none !important;
+  overflow: visible !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  padding: 12px 0 8px !important;
+  margin: 0 !important;
+}
+:root:not([zen-sidebar-expanded="true"]) #zen-sidebar-top-buttons {
+  flex-direction: column !important;
+  align-items: center !important;
+  width: 100% !important;
+  min-height: 0 !important;
+  height: auto !important;
+  gap: 8px !important;
+}
+:root:not([zen-sidebar-expanded="true"]) #zen-sidebar-top-buttons .titlebar-buttonbox-container {
+  margin: 0 !important;
+}
+:root:not([zen-sidebar-expanded="true"]) #zen-sidebar-top-buttons-customization-target {
+  flex: none !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+:root:not([zen-sidebar-expanded="true"]) #zen-sidebar-top-buttons #PanelUI-button {
+  margin: 0 !important;
+}
+
 /* Zen's compact-mode toggle and the separator after it: Search has neither. */
 #zen-sidebar-top-buttons :is(#zen-toggle-compact-mode, #zen-sidebar-top-buttons-separator) {
   display: none !important;
@@ -200,10 +237,17 @@
   --tab-background-color-hover: var(--tr-hover) !important;
   font-size: var(--tr-title) !important;
 }
-#tabbrowser-tabs .tabbrowser-tab .tab-icon-image,
-#tabbrowser-tabs .tabbrowser-tab .tab-icon-stack {
+/* The icon is 15 (tabMark) with 8 before the title. Only the image is sized: clamping the stack
+ * around it let Firefox's own icon margins push the icon over the title. */
+#tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) .tab-icon-image {
   width: var(--tr-mark) !important;
   height: var(--tr-mark) !important;
+  margin-inline: 0 !important;
+}
+#tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) .tab-icon-stack {
+  width: auto !important;
+  height: auto !important;
+  margin-inline: 0 8px !important;
 }
 /* Live row: the frame's wash, no shadow; other rows' titles in the muted grey. */
 /* Zen sets these on zen-workspace with !important, from a sheet that loads after ours; the :root
@@ -332,7 +376,7 @@
  * floats over the page, so collapsing its row here doesn't hide the floating field. The doubled
  * ID beats Zen's own !important heights. Not display:none: Zen measures this element. */
 :root[zen-single-toolbar="true"] #urlbar-container#urlbar-container,
-:root[zen-single-toolbar="true"] #nav-bar#nav-bar {
+:root[zen-single-toolbar="true"][zen-sidebar-expanded="true"] #nav-bar#nav-bar {
   height: 0 !important;
   min-height: 0 !important;
   max-height: 0 !important;
@@ -365,6 +409,42 @@
   outline: 1px solid var(--tr-hairline) !important;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06) !important;
   background: var(--tr-ground) !important;
+}
+
+/* The field's suggestions (Omnibox.swift:343-355): the picked row in Search's wash grey, the
+ * hovered one in its hover grey, 9 px corners, ink text: not Windows' accent colour. And selected
+ * text in the field at a tenth of the ink (Omnibox.swift:931-937), not an accent block. */
+#urlbar {
+  --tr-wash: light-dark(#efefef, #2d2d2d);      /* Palette.wash 0.937 / 0.175 */
+  --tr-hover-row: light-dark(#f6f6f6, #262626); /* Palette.hover 0.965 / 0.15 */
+  --urlbarView-highlight-background: var(--tr-wash) !important;
+  --urlbarView-highlight-color: var(--tr-ink) !important;
+}
+#urlbar .urlbarView-row:is([selected], [aria-selected="true"]),
+#urlbar .urlbarView-row:is([selected], [aria-selected="true"]) > .urlbarView-row-inner {
+  outline: none !important;
+  box-shadow: none !important;
+}
+#urlbar .urlbarView-row:is([selected], [aria-selected="true"]) > .urlbarView-row-inner {
+  background: var(--tr-wash) !important;
+  color: var(--tr-ink) !important;
+  border-radius: 9px !important;
+}
+#urlbar .urlbarView-row:is([selected], [aria-selected="true"]) :is(.urlbarView-title, .urlbarView-action,
+  .urlbarView-url, .urlbarView-title-separator, .urlbarView-favicon) {
+  color: var(--tr-ink) !important;
+  fill: var(--tr-ink) !important;
+}
+#urlbar .urlbarView-row:is([selected], [aria-selected="true"]) .urlbarView-action {
+  color: var(--tr-muted) !important;
+}
+#urlbar .urlbarView-row:not([selected]):hover > .urlbarView-row-inner {
+  background: var(--tr-hover-row) !important;
+  border-radius: 9px !important;
+}
+#urlbar .urlbar-input::selection {
+  background: color-mix(in srgb, var(--tr-ink) 12%, transparent);
+  color: var(--tr-ink);
 }
 
 /* Zen's extras that Search doesn't have. */
