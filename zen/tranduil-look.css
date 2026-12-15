@@ -220,8 +220,27 @@
 #zen-essentials {
   --tab-min-height: var(--tr-square) !important;
 }
+/* Search's pin rows (Side.swift:1390-1460): each row splits the column's width between its own
+ * pins, edge to edge, 34 tall; at most four a row, as even as can be with the fuller rows first
+ * (5 = 3+2, 7 = 4+3, 9 = 3+3+3); up to three keep one row of three places. The count picks the
+ * per-row number. Ten comes out 4+4+2 here, not Search's 4+3+3: CSS can't say that one. */
 .zen-essentials-container {
+  display: flex !important;
+  flex-wrap: wrap !important;
   gap: var(--tr-pin-gap) !important;
+  --tr-pins-a-row: 4;
+}
+.zen-essentials-container:is(:has(> :nth-child(5):last-child), :has(> :nth-child(6):last-child), :has(> :nth-child(9):last-child)) {
+  --tr-pins-a-row: 3;
+}
+.zen-essentials-container > .tabbrowser-tab {
+  flex: 1 1 calc((100% - (var(--tr-pins-a-row) - 1) * var(--tr-pin-gap)) / var(--tr-pins-a-row) - 0.5px) !important;
+  min-width: 20px !important;
+  max-width: none !important;
+  width: auto !important;
+}
+.zen-essentials-container:not(:has(> :nth-child(4))) > .tabbrowser-tab {
+  flex: 0 0 calc((100% - 2 * var(--tr-pin-gap)) / 3) !important;
 }
 .tabbrowser-tab[zen-essential="true"] {
   --border-radius-medium: var(--tr-row-radius) !important;
@@ -268,7 +287,8 @@
  * with the "address line" option). Ctrl+L opens the same element as a top-layer popover that
  * floats over the page, so collapsing its row here doesn't hide the floating field. The doubled
  * ID beats Zen's own !important heights. Not display:none: Zen measures this element. */
-:root[zen-single-toolbar="true"] #urlbar-container#urlbar-container {
+:root[zen-single-toolbar="true"] #urlbar-container#urlbar-container,
+:root[zen-single-toolbar="true"] #nav-bar#nav-bar {
   height: 0 !important;
   min-height: 0 !important;
   max-height: 0 !important;
