@@ -123,3 +123,14 @@ def test_icon_is_the_mark_on_a_light_tile(tmp_path):
     assert icon.getpixel((0, 0))[3] == 0                 # rounded corner
     assert icon.getpixel((128, 20))[:3] == (255, 255, 255)  # the tile
     assert sum(icon.getpixel((128, 128 - 82))[:3]) < 150  # the rim, dark
+
+
+def test_a_new_build_number_changes_only_the_display_version(tmp_path):
+    z = zen_tree(tmp_path)
+    zbrand.apply(z)
+    before = json.loads((z / "surfer.json").read_text(encoding="utf-8"))
+    zbrand.apply(z, version="1.26b-t2")
+    after = json.loads((z / "surfer.json").read_text(encoding="utf-8"))
+    assert after["brands"]["tranduil"]["release"]["displayVersion"] == "1.26b-t2"
+    before["brands"]["tranduil"]["release"]["displayVersion"] = "1.26b-t2"
+    assert after == before

@@ -54,7 +54,7 @@ def _replace_once(text: str, pattern: str, repl: str, field: str) -> str:
     return new
 
 
-def _surfer_json(zen: Path) -> None:
+def _surfer_json(zen: Path, version: str = DISPLAY_VERSION) -> None:
     path = zen / "surfer.json"
     cfg = json.loads(path.read_text(encoding="utf-8"))
     cfg.update(name=NAME, vendor=NAME, appId="tranduil", binaryName="tranduil", updateHostname=UPDATE_HOST)
@@ -63,7 +63,7 @@ def _surfer_json(zen: Path) -> None:
         "brandShorterName": NAME,
         "brandShortName": NAME,
         "brandFullName": NAME,
-        "release": {"displayVersion": DISPLAY_VERSION, "github": {"repo": REPO}},
+        "release": {"displayVersion": version, "github": {"repo": REPO}},
     }
     path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8", newline="\n")
 
@@ -235,15 +235,16 @@ def _branding(zen: Path) -> None:
             raise FieldNotFound(f"{f.name}: no Tranduil stand-in for a {kind or 'plain'} file in Zen's brand")
 
 
-def apply(zen: Path = ZEN) -> None:
-    _surfer_json(zen)
+def apply(zen: Path = ZEN, version: str = DISPLAY_VERSION) -> None:
+    _surfer_json(zen, version)
     _mozconfig(zen)
     _configure_patch(zen)
     _branding(zen)
 
 
 def main() -> int:
-    apply()
+    version = sys.argv[sys.argv.index("--version") + 1] if "--version" in sys.argv else DISPLAY_VERSION
+    apply(version=version)
     print(f"{ZEN} renamed to {NAME}; now run: surfer set brand tranduil")
     return 0
 
