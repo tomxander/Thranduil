@@ -147,3 +147,16 @@ def test_the_built_in_update_host_is_never_zens(tmp_path):
     patch = (z / "src" / "build" / "moz-build.patch").read_text(encoding="utf-8")
     assert f'appini_defines["MOZ_APPUPDATE_HOST"] = "{zbrand.UPDATE_HOST}"' in patch
     assert "zen-browser.app" not in patch
+
+
+def test_vendor_is_tranduil_not_mozilla(tmp_path):
+    # Firefox's browser/moz.configure implies MOZ_APP_VENDOR "Mozilla" over Zen's default; the
+    # vendor names the app's registry keys and shows in its metadata.
+    z = zen_tree(tmp_path)
+    (z / "engine" / "browser").mkdir(parents=True)
+    shutil.copy(FIXTURES / "browser-moz.configure", z / "engine" / "browser" / "moz.configure")
+    zbrand.apply(z)
+    zbrand.apply(z)
+    text = (z / "engine" / "browser" / "moz.configure").read_text(encoding="utf-8")
+    assert text.count('imply_option("MOZ_APP_VENDOR", "Tranduil")') == 1
+    assert '"Mozilla"' not in text.split("MOZ_APP_VENDOR")[1].split("\n")[0]

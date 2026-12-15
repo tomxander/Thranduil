@@ -103,6 +103,22 @@ def _update_host(zen: Path) -> None:
     path.write_bytes((text.replace("\n", "\r\n") if crlf else text).encode("utf-8"))
 
 
+def _vendor(zen: Path) -> None:
+    """Firefox's browser/moz.configure implies vendor "Mozilla" over Zen's default (the vendor names
+    the app's registry keys and shows in its metadata). A Firefox file, edited in the source tree."""
+    path = zen / "engine" / "browser" / "moz.configure"
+    if not path.exists():
+        return  # no source tree yet: fetch and import first
+    text = path.read_text(encoding="utf-8")
+    old, new = 'imply_option("MOZ_APP_VENDOR", "Mozilla")', f'imply_option("MOZ_APP_VENDOR", "{NAME}")'
+    if old in text:
+        if text.count(old) != 1:
+            raise FieldNotFound("MOZ_APP_VENDOR not found once in browser/moz.configure")
+        path.write_text(text.replace(old, new), encoding="utf-8", newline="\n")
+    elif new not in text:
+        raise FieldNotFound("MOZ_APP_VENDOR not found in browser/moz.configure: Firefox may have moved it")
+
+
 def _configure_patch(zen: Path) -> None:
     path = zen / "src" / "toolkit" / "moz-configure.patch"
     raw = path.read_bytes().decode("utf-8")
@@ -257,6 +273,7 @@ def apply(zen: Path = ZEN, version: str = DISPLAY_VERSION) -> None:
     _mozconfig(zen)
     _configure_patch(zen)
     _update_host(zen)
+    _vendor(zen)
     _branding(zen)
 
 
