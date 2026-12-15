@@ -8,7 +8,7 @@ not signed with our key.
 
 Run:
   python scripts/zrelease.py key                       (once)
-  python scripts/zrelease.py make VERSION BASE_URL     (after zbuild.py package)
+  python scripts/zrelease.py make VERSION BASE_URL DEST   (after zbuild.py package)
 """
 from __future__ import annotations
 
@@ -119,7 +119,46 @@ def assert_no_secrets(folder: Path) -> None:
             raise SecretInRelease(f"{p} looks like key material: not publishing")
 
 
+STAGING = OBJ / "dist" / "tranduil"
+REPO_CERT = ROOT / "branding" / "mar" / "tranduil-mar.der"
+
+
+def build_id(staging: Path = STAGING) -> str:
+    for line in (staging / "application.ini").read_text(encoding="utf-8").splitlines():
+        if line.startswith("BuildID="):
+            return line.split("=", 1)[1].strip()
+    raise ValueError("no BuildID in application.ini")
+
+
+def make(version: str, base_url: str, dest: Path, keys: Path = KEYS) -> Path:
+    """The release folder for VERSION: the signed full MAR, update/<channel>/update.xml, SHA256SUMS."""
+    dest.mkdir(parents=True, exist_ok=True)
+    unsigned = Path(r"E:\tw\tmp") / f"tranduil-{version}.unsigned.mar"
+    Path(r"E:\tw\zen-mar.env").write_text(
+        f'OUT_MAR="{unsigned.as_posix().replace("E:/", "/e/")}"\nVERSION="{version}"\n', encoding="ascii", newline="\n")
+    with open(r"E:\tw\zen-mar.log", "w", encoding="utf-8") as log:
+        rc = subprocess.run(["cmd", "/c", r"E:\tw\zen-mar.cmd"], stdout=log, stderr=subprocess.STDOUT).returncode
+    if rc != 0 or not unsigned.exists():
+        raise RuntimeError(r"make_full_update.sh failed: see E:\tw\zen-mar.log")
+    mar = dest / f"tranduil-{version}.complete.mar"
+    sign_mar(unsigned, mar, keys)
+    unsigned.unlink()
+    if not verify_mar(mar, REPO_CERT):
+        mar.unlink()
+        raise RuntimeError("the signed MAR doesn't verify against branding/mar/tranduil-mar.der")
+    feed = dest / "update" / CHANNEL
+    feed.mkdir(parents=True, exist_ok=True)
+    (feed / "update.xml").write_text(update_xml(mar, version, version, build_id(), base_url), encoding="utf-8")
+    write_sha256sums(dest)
+    assert_no_secrets(dest)
+    return dest
+
+
 def main(argv: list[str]) -> int:
+    if argv[:1] == ["make"] and len(argv) == 4:
+        out = make(argv[1], argv[2], Path(argv[3]))
+        print(f"release for {argv[1]} in {out}")
+        return 0
     if argv[:1] == ["key"]:
         keys = make_key()
         print(f"MAR key made in {keys}; public certificate: {keys / 'public_key.der'}")
