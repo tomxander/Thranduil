@@ -48,6 +48,8 @@ PREFS: dict[str, object] = {
     "browser.safebrowsing.malware.enabled": False,
     "browser.safebrowsing.phishing.enabled": False,
     "browser.safebrowsing.downloads.remote.enabled": False,
+    # Per-user installs update without Mozilla's maintenance service (Z1 Task 7).
+    "app.update.service.enabled": False,
     # DRM video allowed (Tom, 15 Dec 2026).
     "media.eme.enabled": True,
     "media.gmp-widevinecdm.enabled": True,
@@ -255,6 +257,24 @@ def add_stylesheet(zen: Path, name: str, css: str) -> None:
         "zen-assets.inc.xhtml"), crlf)
 
 
+# The updater accepts only MARs signed with a key whose certificate it was built with. These are
+# the five Firefox keeps (Zen's scripts/mar_sign.sh replaces the same five).
+UPDATER_CERTS = ("release_primary.der", "release_secondary.der", "dep1.der", "dep2.der",
+                 "xpcshellCertificate.der")
+MAR_CERT = ROOT / "branding" / "mar" / "tranduil-mar.der"
+
+
+def install_updater_cert(zen: Path, der: Path = MAR_CERT) -> None:
+    folder = zen / "engine" / "toolkit" / "mozapps" / "update" / "updater"
+    data = der.read_bytes()
+    for name in UPDATER_CERTS:
+        target = folder / name
+        if not target.exists():
+            raise FieldNotFound(f"{name} not in {folder}: Firefox may have moved its updater certificates")
+        if target.read_bytes() != data:
+            target.write_bytes(data)
+
+
 def add_window_script(zen: Path, name: str, js: str) -> None:
     """Ships src/zen/tranduil/<name> and loads it in the browser window after Zen's own scripts."""
     dest = zen / "src" / "zen" / "tranduil" / name
@@ -276,6 +296,8 @@ def add_window_script(zen: Path, name: str, js: str) -> None:
 
 def apply(zen: Path = ZEN) -> None:
     set_prefs(zen, PREFS)
+    if (zen / "engine" / "toolkit").exists():
+        install_updater_cert(zen)
     apply_source_edits(zen)
     add_stylesheet(zen, "tranduil-look.css", LOOK.read_text(encoding="utf-8"))
     for script in ("tranduil-glide.js", "tranduil-pins.js"):

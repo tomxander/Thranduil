@@ -160,3 +160,30 @@ def test_window_script_is_shipped_and_loaded_after_zens(tmp_path):
     tag = '<script type="text/javascript" src="chrome://browser/content/zen-styles/tranduil-glide.js"></script>'
     assert text.count(tag) == 1
     assert text.index("ZenPreloadedScripts.js") < text.index(tag)
+
+
+def test_updater_takes_tranduils_mar_certificate_in_all_five_places(tmp_path):
+    z = zen_tree(tmp_path)
+    certs = z / "engine" / "toolkit" / "mozapps" / "update" / "updater"
+    certs.mkdir(parents=True)
+    for name in zapply.UPDATER_CERTS:
+        (certs / name).write_bytes(b"mozilla's")
+    der = tmp_path / "ours.der"
+    der.write_bytes(b"\x30\x82ours")
+    zapply.install_updater_cert(z, der)
+    assert all((certs / n).read_bytes() == b"\x30\x82ours" for n in zapply.UPDATER_CERTS)
+
+
+def test_updater_certificate_must_exist_where_firefox_keeps_it(tmp_path):
+    z = zen_tree(tmp_path)
+    (z / "engine" / "toolkit" / "mozapps" / "update" / "updater").mkdir(parents=True)
+    der = tmp_path / "ours.der"
+    der.write_bytes(b"\x30\x82ours")
+    with pytest.raises(FieldNotFound, match="release_primary.der"):
+        zapply.install_updater_cert(z, der)
+
+
+def test_the_committed_mar_certificate_is_public_only():
+    der = (ROOT / "branding" / "mar" / "tranduil-mar.der").read_bytes()
+    assert der[:1] == b"\x30" and b"PRIVATE" not in der
+    assert zapply.PREFS["app.update.service.enabled"] is False

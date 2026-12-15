@@ -1,0 +1,132 @@
+"""Tranduil's update releases on Zen: signed MARs, update.xml and SHA256SUMS for Tom's site.
+
+The MAR key is made once, into C:\\Users\\USER\\.tranduil-keys\\mar (never committed): a 4096-bit RSA
+key and its certificate, held in an NSS key store that Mozilla's signmar signs with, as Zen's own
+scripts/mar_sign.sh does. Only public_key.der leaves that folder: it goes into the repo
+(branding/mar/tranduil-mar.der) and, through zapply, into the updater, which then refuses any MAR
+not signed with our key.
+
+Run:
+  python scripts/zrelease.py key                       (once)
+  python scripts/zrelease.py make VERSION BASE_URL     (after zbuild.py package)
+"""
+from __future__ import annotations
+
+import datetime
+import hashlib
+import os
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.serialization import pkcs12
+from cryptography.x509.oid import NameOID
+
+ROOT = Path(__file__).resolve().parents[1]
+KEYS = Path(r"C:\Users\USER\.tranduil-keys\mar")
+OBJ = Path(r"E:\tw\zen\engine\obj-x86_64-pc-windows-msvc")
+BIN = OBJ / "dist" / "bin"  # signmar, certutil, pk12util and the NSS DLLs they need
+MAR = OBJ / "dist" / "host" / "bin" / "mar.exe"
+CHANNEL = "tranduil"
+NICK = "tranduil-mar"
+PASSWORD = ""  # the store sits in Tom's own profile folder; an empty password, as Zen's default
+SECRET_MARKERS = (b"PRIVATE KEY", b"BEGIN RSA", b"BEGIN ENCRYPTED")
+
+
+class SecretInRelease(RuntimeError):
+    pass
+
+
+def tools_available() -> bool:
+    return all((BIN / t).exists() for t in ("signmar.exe", "certutil.exe", "pk12util.exe")) and MAR.exists()
+
+
+def _nss(tool: str, *args: str) -> subprocess.CompletedProcess:
+    env = {**os.environ, "PATH": f"{BIN};{os.environ.get('PATH', '')}"}
+    return subprocess.run([str(BIN / tool), *args], capture_output=True, text=True, cwd=BIN, env=env)
+
+
+def make_key(keys: Path = KEYS) -> Path:
+    """Makes the MAR key, its certificate (public_key.der) and the NSS store signmar uses."""
+    if (keys / "private_key.pem").exists() or (keys / "nss").exists():
+        raise FileExistsError(f"{keys} already holds a MAR key")
+    (keys / "nss").mkdir(parents=True)
+    key = rsa.generate_private_key(public_exponent=65537, key_size=4096)
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Tranduil MAR Signing")])
+    cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
+            .serial_number(x509.random_serial_number())
+            .not_valid_before(datetime.datetime(2000, 1, 1, tzinfo=datetime.timezone.utc))
+            .not_valid_after(datetime.datetime(9999, 12, 31, 23, 59, 59, tzinfo=datetime.timezone.utc))
+            .sign(key, hashes.SHA384()))
+    (keys / "private_key.pem").write_bytes(key.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
+    (keys / "public_key.der").write_bytes(cert.public_bytes(serialization.Encoding.DER))
+    p12 = keys / "key.p12"
+    p12.write_bytes(pkcs12.serialize_key_and_certificates(
+        NICK.encode(), key, cert, None, serialization.NoEncryption()))
+    store = f"sql:{keys / 'nss'}"
+    for step in (("certutil.exe", "-N", "-d", store, "--empty-password"),
+                 ("pk12util.exe", "-i", str(p12), "-d", store, "-W", PASSWORD, "-K", PASSWORD)):
+        r = _nss(*step)
+        if r.returncode != 0:
+            raise RuntimeError(f"{step[0]} failed: {r.stderr or r.stdout}")
+    p12.unlink()
+    return keys
+
+
+def create_mar(payload: Path, out: Path, version: str) -> None:
+    files = sorted(p.relative_to(payload).as_posix() for p in payload.rglob("*") if p.is_file())
+    r = subprocess.run([str(MAR), "-H", CHANNEL, "-V", version, "-C", str(payload), "-c", str(out), *files],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError(f"mar failed: {r.stderr or r.stdout}")
+
+
+def sign_mar(unsigned: Path, signed: Path, keys: Path = KEYS) -> None:
+    r = _nss("signmar.exe", "-d", f"sql:{keys / 'nss'}", "-n", NICK, "-s", str(unsigned), str(signed))
+    if r.returncode != 0:
+        raise RuntimeError(f"signmar failed: {r.stderr or r.stdout}")
+
+
+def verify_mar(mar: Path, public_der: Path) -> bool:
+    return _nss("signmar.exe", "-D", str(public_der), "-v", str(mar)).returncode == 0
+
+
+def update_xml(mar: Path, version: str, app_version: str, build_id: str, base_url: str) -> str:
+    data = mar.read_bytes()
+    updates = ET.Element("updates")
+    update = ET.SubElement(updates, "update", type="minor", displayVersion=version, appVersion=app_version,
+                           buildID=build_id)
+    ET.SubElement(update, "patch", type="complete", URL=f"{base_url.rstrip('/')}/{mar.name}",
+                  hashFunction="sha512", hashValue=hashlib.sha512(data).hexdigest(), size=str(len(data)))
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(updates, encoding="unicode") + "\n"
+
+
+def write_sha256sums(folder: Path) -> None:
+    lines = [f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}"
+             for p in sorted(folder.iterdir()) if p.is_file() and p.name != "SHA256SUMS"]
+    (folder / "SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="ascii", newline="\n")
+
+
+def assert_no_secrets(folder: Path) -> None:
+    for p in folder.rglob("*"):
+        if p.is_file() and (p.suffix.lower() in (".pem", ".p12", ".pfx", ".key", ".db")
+                            or any(m in p.read_bytes()[:1 << 20] for m in SECRET_MARKERS)):
+            raise SecretInRelease(f"{p} looks like key material: not publishing")
+
+
+def main(argv: list[str]) -> int:
+    if argv[:1] == ["key"]:
+        keys = make_key()
+        print(f"MAR key made in {keys}; public certificate: {keys / 'public_key.der'}")
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
