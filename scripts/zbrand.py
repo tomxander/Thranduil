@@ -22,7 +22,7 @@ import math
 
 from PIL import Image, ImageChops, ImageDraw
 
-from rebrand import FieldNotFound
+from zedits import FieldNotFound
 
 ZEN = Path(r"E:\tw\zen")
 NAME = "Tranduil"

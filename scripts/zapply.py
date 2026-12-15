@@ -14,7 +14,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from rebrand import FieldNotFound
+from zedits import FieldNotFound
 
 ROOT = Path(__file__).resolve().parents[1]
 ZEN = Path(r"E:\tw\zen")

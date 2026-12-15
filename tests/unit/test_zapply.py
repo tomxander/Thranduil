@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import zapply  # noqa: E402
-from rebrand import FieldNotFound  # noqa: E402
+from zedits import FieldNotFound  # noqa: E402
 
 
 def zen_tree(tmp_path: Path) -> Path:

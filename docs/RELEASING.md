@@ -1,10 +1,42 @@
 # Releasing Tranduil
 
-The rule: a Tranduil release follows each ungoogled-chromium-windows release within **7 days**.
-Security beats features. If a Tranduil patch won't apply, ship without it (`--drop`) and fix it
-in the next revision.
+The rule: a Tranduil release follows each Zen release that carries Firefox security fixes within
+**7 days**. Security beats features. If one of Tranduil's edits won't apply to a new Zen, the
+edit's name says which; fix it or ship without it and fix it in the next build.
 
-## When upstream tags a release
+## On Zen (from 15 Dec 2026)
+
+1. **Look:** https://github.com/zen-browser/desktop/releases. Note the tag (for example `1.26b`)
+   and its commit: `git ls-remote https://github.com/zen-browser/desktop.git refs/tags/<tag>`.
+2. **Bump the pin:** put the tag and commit in `upstream/zen.pin`, then
+   `python scripts/fetch_zen.py`. It checks the commit.
+3. **Apply and build:**
+   - `python scripts/zapply.py`
+   - `python scripts/zbrand.py --version <tag>-t<n>`
+   - `python scripts/zbuild.py build`
+
+   A failed edit names itself (`FieldNotFound`).
+4. **Package and sign:**
+   - `python scripts/zbuild.py package`
+   - `python scripts/zbuild.py sign`
+
+   Test certificate until Azure Trusted Signing is set up.
+5. **Release folder:** `python scripts/zrelease.py make <version> https://<site>/tranduil/update <dest>`.
+
+   It signs the full MAR with the MAR key in `%USERPROFILE%\.tranduil-keys\mar`, checks it
+   against `branding/mar/tranduil-mar.der`, and writes `update/tranduil/update.xml` and
+   `SHA256SUMS`. It refuses a folder holding key material.
+6. **Publish:** upload the folder's contents to the site, MAR first, then `update.xml`.
+
+**The MAR key** (`%USERPROFILE%\.tranduil-keys\mar`) must be backed up somewhere safe. Every
+installed copy only accepts updates signed with it, so without it they can't be updated. It is
+never committed; only its public certificate is.
+
+The rest of this file is the Chromium runbook, kept for the history at tag `chromium-final`.
+
+## Chromium (until 15 Dec 2026)
+
+### When upstream tags a release
 
 1. **Look:** https://github.com/ungoogled-software/ungoogled-chromium-windows/tags. Note the tag (for
    example `159.0.8154.58-1.1`) and its commit:

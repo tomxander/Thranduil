@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import zbrand  # noqa: E402
-from rebrand import FieldNotFound  # noqa: E402
+from zedits import FieldNotFound  # noqa: E402
 
 FIXTURES = ROOT / "tests" / "fixtures" / "zen-1.26b"
 
