@@ -1,10 +1,10 @@
-"""Renames a Zen checkout to Tranduil: names, ids, the brand, and a placeholder "T" icon.
+"""Renames a Zen checkout to Tranduil: names, ids, the brand, and Tom's logo as the icon.
 
 - surfer.json: name, vendor, app id and binary name, plus a `tranduil` brand.
 - configs/common/mozconfig: app base name, distribution id and source repo, each by a
   single-match edit that fails loudly if Zen moves the line.
-- configs/branding/tranduil: made from Zen's release brand with every image replaced, so no Zen
-  logo ships under our name. Tom's real icon comes later (decision of 11 Dec 2026).
+- configs/branding/tranduil: made from Zen's release brand with every image replaced by Tom's
+  mark (branding/tranduil-logo.svg) on a white tile, so no Zen logo ships under our name.
 
 Then select the brand with `surfer set brand tranduil` before `surfer import`.
 Run: python scripts/zbrand.py   (applies to E:\\tw\\zen)
@@ -18,7 +18,9 @@ import shutil
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+import math
+
+from PIL import Image, ImageChops, ImageDraw
 
 from rebrand import FieldNotFound
 
@@ -29,9 +31,9 @@ REPO = "tomxander/Thranduil"
 # Updates come from Tom's own site (Task 7). Until then nothing may ask Zen's update server;
 # .invalid never resolves (RFC 2606).
 UPDATE_HOST = "updates.tranduil.invalid"
-GROUND = (28, 28, 28, 255)   # Search's dark ground, 0.11 (Design.swift:33)
-INK = (237, 237, 237, 255)   # Search's dark ink, 0.93
-FONT = Path(r"C:\Windows\Fonts\seguisb.ttf")  # Segoe UI Semibold, Windows' own font
+ROOT = Path(__file__).resolve().parents[1]
+LOGO_SVG = ROOT / "branding" / "tranduil-logo.svg"  # Tom's mark, 15 Dec 2026: the source of truth
+TILE = (255, 255, 255, 255)  # the mark is black, so icons put it on a white tile
 
 # Each edit must find Zen 1.26b's value, or ours when applied again; anything else fails loudly.
 MOZCONFIG_EDITS = (
@@ -74,18 +76,80 @@ def _mozconfig(zen: Path) -> None:
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
-def _t_icon(size: int) -> Image.Image:
-    """A white T on Search's dark ground, in a square with rounded corners."""
-    scale = 4  # draw large, then shrink, for smooth edges
-    s = size * scale
-    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+# Tom's mark, in the SVG's own 1024-unit coordinates (branding/tranduil-logo.svg): a circular rim
+# and two congruent ellipses at +45 and -45 degrees, 52-unit bands, woven over and under at the
+# four crossings by cutting one band with the other's 72-unit band inside an 88-unit circle.
+RIM_R = 330
+ELLIPSE = (330, 137)
+BAND, CUT, CLEAR_R = 52, 72, 88
+CROSS = 178.9397295152421  # the crossings lie on the axes at this distance from the middle
+CENTRE = 512
+
+
+def _stroke_ellipse(k: float, rx: float, ry: float, degrees: float, width: float, S: int) -> Image.Image:
+    """An SVG-style stroke: the ellipse offset outward by width/2, minus the one offset inward.
+    Valid while width/2 is under the tightest curve radius, ry*ry/rx = 56.9 units here."""
+    th = math.radians(degrees)
+
+    def offset(d: float):
+        pts = []
+        for i in range(2880):
+            t = 2 * math.pi * i / 2880
+            x, y = rx * math.cos(t), ry * math.sin(t)
+            nx, ny = ry * math.cos(t), rx * math.sin(t)  # outward normal
+            ln = math.hypot(nx, ny)
+            x, y = x + d * nx / ln, y + d * ny / ln
+            pts.append(((CENTRE + x * math.cos(th) - y * math.sin(th)) * k,
+                        (CENTRE + x * math.sin(th) + y * math.cos(th)) * k))
+        return pts
+
+    img = Image.new("L", (S, S), 0)
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle((0, 0, s - 1, s - 1), radius=int(s * 0.22), fill=GROUND)
-    font = ImageFont.truetype(str(FONT), int(s * 0.62)) if FONT.exists() else ImageFont.load_default()
-    box = d.textbbox((0, 0), "T", font=font)
-    w, h = box[2] - box[0], box[3] - box[1]
-    d.text(((s - w) / 2 - box[0], (s - h) / 2 - box[1]), "T", font=font, fill=INK)
-    return img.resize((size, size), Image.LANCZOS)
+    d.polygon(offset(width / 2), fill=255)
+    d.polygon(offset(-width / 2), fill=0)
+    return img
+
+
+def _discs(k: float, centres, r: float, S: int) -> Image.Image:
+    img = Image.new("L", (S, S), 0)
+    d = ImageDraw.Draw(img)
+    for cx, cy in centres:
+        d.ellipse(((cx - r) * k, (cy - r) * k, (cx + r) * k, (cy + r) * k), fill=255)
+    return img
+
+
+def render_mark(size: int, parts: str = "all", colour=(0, 0, 0)) -> Image.Image:
+    """Tom's mark at size x size, transparent background. parts: all, rim, a or b."""
+    S = size * 4  # draw large, then shrink, for smooth edges
+    k = S / 1024
+    e, w = (CENTRE + CROSS, CENTRE), (CENTRE - CROSS, CENTRE)
+    n, south = (CENTRE, CENTRE - CROSS), (CENTRE, CENTRE + CROSS)
+    # a is cut where b passes over it (east and west); b is cut where a passes over (north, south).
+    a = ImageChops.subtract(_stroke_ellipse(k, *ELLIPSE, 45, BAND, S),
+                            ImageChops.multiply(_stroke_ellipse(k, *ELLIPSE, -45, CUT, S), _discs(k, (e, w), CLEAR_R, S)))
+    b = ImageChops.subtract(_stroke_ellipse(k, *ELLIPSE, -45, BAND, S),
+                            ImageChops.multiply(_stroke_ellipse(k, *ELLIPSE, 45, CUT, S), _discs(k, (n, south), CLEAR_R, S)))
+    rim = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(rim).ellipse(((CENTRE - RIM_R - BAND / 2) * k, (CENTRE - RIM_R - BAND / 2) * k,
+                                 (CENTRE + RIM_R + BAND / 2) * k, (CENTRE + RIM_R + BAND / 2) * k),
+                                outline=255, width=round(BAND * k))
+    layers = {"a": [a], "b": [b], "rim": [rim], "all": [rim, a, b]}[parts]
+    alpha = layers[0]
+    for layer in layers[1:]:
+        alpha = ImageChops.lighter(alpha, layer)
+    out = Image.new("RGBA", (S, S), colour + (0,))
+    out.putalpha(alpha)
+    return out.resize((size, size), Image.LANCZOS)
+
+
+def app_icon(size: int) -> Image.Image:
+    """The mark in black on a white tile with rounded corners."""
+    S = size * 4
+    tile = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    ImageDraw.Draw(tile).rounded_rectangle((0, 0, S - 1, S - 1), radius=int(S * 0.22), fill=TILE)
+    tile = tile.resize((size, size), Image.LANCZOS)
+    tile.alpha_composite(render_mark(size))
+    return tile
 
 
 def _size_of(path: Path) -> tuple[int, int]:
@@ -103,13 +167,13 @@ def _image_bytes(path: Path, kind: str) -> bytes | None:
     w, h = _size_of(path)
     buf = io.BytesIO()
     if kind == ".ico":
-        _t_icon(256).save(buf, format="ICO", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (256, 256)])
+        app_icon(256).save(buf, format="ICO", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (256, 256)])
     elif kind == ".icns":
-        _t_icon(1024).save(buf, format="ICNS")
+        app_icon(1024).save(buf, format="ICNS")
     else:
         side = min(w, h)
-        canvas = Image.new("RGBA", (w, h), GROUND if kind == ".bmp" else (0, 0, 0, 0))
-        canvas.alpha_composite(_t_icon(side), ((w - side) // 2, (h - side) // 2))
+        canvas = Image.new("RGBA", (w, h), TILE if kind == ".bmp" else (0, 0, 0, 0))
+        canvas.alpha_composite(app_icon(side), ((w - side) // 2, (h - side) // 2))
         if kind == ".bmp":
             canvas.convert("RGB").save(buf, format="BMP")
         else:
@@ -122,10 +186,12 @@ def _svg(path: Path) -> str:
         return ('<svg xmlns="http://www.w3.org/2000/svg" width="172" height="42" viewBox="0 0 172 42">'
                 '<text x="0" y="32" font-family="Segoe UI, sans-serif" font-size="32" font-weight="600" '
                 'fill="context-fill">Tranduil</text></svg>\n')
-    return ('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">'
-            '<rect width="64" height="64" rx="14" fill="#1C1C1C"/>'
-            '<text x="32" y="45" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="40" '
-            'font-weight="600" fill="#EDEDED">T</text></svg>\n')
+    # Tom's own SVG, on the white tile the icons use.
+    svg = LOGO_SVG.read_text(encoding="utf-8")
+    anchor = '<g fill="none" stroke="#000" stroke-width="52">'
+    if svg.count(anchor) != 1:
+        raise FieldNotFound("branding/tranduil-logo.svg changed: update zbrand's SVG tile")
+    return svg.replace(anchor, '<rect width="1024" height="1024" rx="225" fill="#fff"/>' + anchor)
 
 
 def _branding(zen: Path) -> None:

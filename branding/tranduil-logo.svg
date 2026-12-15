@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+<title>Atlas — geometric interwoven celestial sphere</title>
+<desc>Exact circular rim and congruent ellipses at plus and minus 45 degrees. Four alternating crossings, uniform 52-unit bands, and 10-unit clearances. Fourfold rotational symmetry.</desc>
+<defs>
+<ellipse id="a" cx="512" cy="512" rx="330" ry="137" transform="rotate(45 512 512)" fill="none"/>
+<ellipse id="b" cx="512" cy="512" rx="330" ry="137" transform="rotate(-45 512 512)" fill="none"/>
+<clipPath id="n"><circle cx="512" cy="333.0602704847579" r="88"/></clipPath>
+<clipPath id="e"><circle cx="690.9397295152421" cy="512" r="88"/></clipPath>
+<clipPath id="s"><circle cx="512" cy="690.9397295152421" r="88"/></clipPath>
+<clipPath id="w"><circle cx="333.0602704847579" cy="512" r="88"/></clipPath>
+<mask id="mask-a" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="white"/><g clip-path="url(#e)"><use xlink:href="#b" stroke="black" stroke-width="72"/></g><g clip-path="url(#w)"><use xlink:href="#b" stroke="black" stroke-width="72"/></g></mask><mask id="mask-b" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="white"/><g clip-path="url(#n)"><use xlink:href="#a" stroke="black" stroke-width="72"/></g><g clip-path="url(#s)"><use xlink:href="#a" stroke="black" stroke-width="72"/></g></mask>
+</defs>
+<g fill="none" stroke="#000" stroke-width="52">
+<circle cx="512" cy="512" r="330"/>
+<use xlink:href="#a" mask="url(#mask-a)"/><use xlink:href="#b" mask="url(#mask-b)"/>
+</g>
+</svg>
+

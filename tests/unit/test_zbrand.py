@@ -78,3 +78,32 @@ def test_a_moved_anchor_fails_loudly(tmp_path):
                  encoding="utf-8")
     with pytest.raises(FieldNotFound, match="app-basename"):
         zbrand.apply(z)
+
+
+def test_logo_mark_matches_the_svg_geometry():
+    mark = zbrand.render_mark(1024)
+    alpha = mark.getchannel("A")
+    assert alpha.getpixel((512, 182)) > 200   # top of the rim (r=330, band 52)
+    assert alpha.getpixel((512, 512)) == 0    # the middle is open
+    assert alpha.getpixel((40, 40)) == 0      # outside the sphere
+    # Fourfold rotational symmetry, as the SVG's description says.
+    from PIL import ImageChops
+    diff = ImageChops.difference(alpha, alpha.rotate(90))
+    assert diff.point(lambda v: 255 if v > 128 else 0).histogram()[255] < 0.002 * 1024 * 1024
+
+
+def test_logo_crossings_weave_over_and_under():
+    # At the east crossing ellipse b passes over a: a's band is cut there, so the
+    # mark there is b's band alone, with the 10-unit clearance either side.
+    a_only = zbrand.render_mark(1024, parts="a")
+    assert a_only.getchannel("A").getpixel((690, 512)) == 0      # a cut at the east crossing
+    b_only = zbrand.render_mark(1024, parts="b")
+    assert b_only.getchannel("A").getpixel((512, 333)) == 0      # b cut at the north crossing
+
+
+def test_icon_is_the_mark_on_a_light_tile(tmp_path):
+    icon = zbrand.app_icon(256)
+    assert icon.size == (256, 256)
+    assert icon.getpixel((0, 0))[3] == 0                 # rounded corner
+    assert icon.getpixel((128, 20))[:3] == (255, 255, 255)  # the tile
+    assert sum(icon.getpixel((128, 128 - 82))[:3]) < 150  # the rim, dark
