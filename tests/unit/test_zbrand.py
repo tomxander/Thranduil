@@ -49,6 +49,10 @@ def test_mozconfig_basename_and_ids(tmp_path):
     assert "export MOZ_APP_BASENAME=Tranduil\n" in text
     assert "ac_add_options --with-distribution-id=app.tranduil\n" in text
     assert "export MOZ_SOURCE_REPO=https://github.com/tomxander/Thranduil\n" in text
+    # Zen defaults these to "zen" / "Zen Team" (toolkit/moz-configure.patch), which would put our
+    # profiles in %APPDATA%\zen beside a real Zen install's.
+    assert text.count("export MOZ_APP_PROFILE=Tranduil\n") == 1
+    assert text.count("export MOZ_APP_VENDOR=Tranduil\n") == 1
     assert "Zen" not in "".join(l for l in text.splitlines(True) if "basename" in l.lower())
 
 

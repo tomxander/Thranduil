@@ -73,6 +73,14 @@ def _mozconfig(zen: Path) -> None:
     text = path.read_text(encoding="utf-8")
     for field, pattern, repl in MOZCONFIG_EDITS:
         text = _replace_once(text, pattern, repl, field)
+    # Zen defaults the profile folder and vendor to "zen" / "Zen Team" (toolkit/moz-configure.patch),
+    # which would put Tranduil's profiles in %APPDATA%\zen beside a real Zen install's.
+    extra = f"export MOZ_APP_PROFILE={NAME}\nexport MOZ_APP_VENDOR={NAME}\n"
+    if extra not in text:
+        anchor = f"export MOZ_APP_BASENAME={NAME}\n"
+        if text.count(anchor) != 1:
+            raise FieldNotFound("MOZ_APP_BASENAME not found once in Zen's mozconfig")
+        text = text.replace(anchor, anchor + extra)
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
