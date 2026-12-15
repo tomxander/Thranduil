@@ -360,6 +360,32 @@
   transition: background-color var(--tr-quick), box-shadow var(--tr-quick) !important;
 }
 
+/* The gliding highlight (zen/tranduil-glide.js): one fill per window that moves to the selected
+ * row on Search's glide spring, behind the rows; the rows' own selected fill steps aside. */
+zen-workspace {
+  isolation: isolate;
+}
+#tranduil-glide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: var(--tr-row-radius);
+  background: var(--tr-live);
+  opacity: 0;
+  transition: opacity var(--tr-quick);
+}
+#tranduil-glide[gliding] {
+  transition: transform var(--tr-glide-duration) var(--tr-glide),
+              width var(--tr-glide-duration) var(--tr-glide),
+              height var(--tr-glide-duration) var(--tr-glide),
+              opacity var(--tr-quick);
+}
+:root[tranduil-glide] #tabbrowser-tabs .tabbrowser-tab:not([zen-essential])[visuallyselected] .tab-background {
+  background: transparent !important;
+}
+
 /* Rows opening, closing and moving (Side.swift:607-611, 1696): Search's settle spring. Firefox
  * grows and shrinks a vertical row's grid (tabs.css, [height-animating]) and slides rows aside
  * on a drag (--tab-dragover-transition); both take the spring here. */

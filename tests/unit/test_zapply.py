@@ -143,3 +143,20 @@ def test_source_edit_with_a_moved_anchor_fails_loudly(tmp_path):
     (z / "src" / rel).write_text("// Zen rewrote this\n", encoding="utf-8")
     with pytest.raises(FieldNotFound, match="ZenCustomizableUI"):
         zapply.apply_source_edits(z, WIDTH_EDIT)
+
+
+def test_window_script_is_shipped_and_loaded_after_zens(tmp_path):
+    z = zen_tree(tmp_path)
+    xhtml = z / "src" / "browser" / "base" / "content" / "zen-assets.inc.xhtml"
+    xhtml.write_text(xhtml.read_text(encoding="utf-8") +
+                     '<script type="text/javascript" src="chrome://browser/content/ZenPreloadedScripts.js"></script>\n',
+                     encoding="utf-8")
+    zapply.add_window_script(z, "tranduil-glide.js", "/* glide */")
+    zapply.add_window_script(z, "tranduil-glide.js", "/* glide */")  # idempotent
+    assert (z / "src" / "zen" / "tranduil" / "tranduil-glide.js").read_text(encoding="utf-8") == "/* glide */"
+    jar = (z / "src" / "zen" / "common" / "jar.inc.mn").read_text(encoding="utf-8")
+    assert jar.count("content/browser/zen-styles/tranduil-glide.js") == 1
+    text = xhtml.read_text(encoding="utf-8")
+    tag = '<script type="text/javascript" src="chrome://browser/content/zen-styles/tranduil-glide.js"></script>'
+    assert text.count(tag) == 1
+    assert text.index("ZenPreloadedScripts.js") < text.index(tag)

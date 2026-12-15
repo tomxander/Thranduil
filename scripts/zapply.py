@@ -243,10 +243,30 @@ def add_stylesheet(zen: Path, name: str, css: str) -> None:
         "zen-assets.inc.xhtml"), crlf)
 
 
+def add_window_script(zen: Path, name: str, js: str) -> None:
+    """Ships src/zen/tranduil/<name> and loads it in the browser window after Zen's own scripts."""
+    dest = zen / "src" / "zen" / "tranduil" / name
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(js, encoding="utf-8", newline="\n")
+    jar = zen / "src" / "zen" / "common" / "jar.inc.mn"
+    text, crlf = _read(jar)
+    _write_if_changed(jar, _insert_after_once(
+        text, "content/browser/zen-styles/zen-browser-ui.css",
+        f"        content/browser/zen-styles/{name}                           (../../zen/tranduil/{name})\n",
+        "jar.inc.mn"), crlf)
+    xhtml = zen / "src" / "browser" / "base" / "content" / "zen-assets.inc.xhtml"
+    text, crlf = _read(xhtml)
+    _write_if_changed(xhtml, _insert_after_once(
+        text, "chrome://browser/content/ZenPreloadedScripts.js",
+        f'<script type="text/javascript" src="chrome://browser/content/zen-styles/{name}"></script>\n',
+        "zen-assets.inc.xhtml"), crlf)
+
+
 def apply(zen: Path = ZEN) -> None:
     set_prefs(zen, PREFS)
     apply_source_edits(zen)
     add_stylesheet(zen, "tranduil-look.css", LOOK.read_text(encoding="utf-8"))
+    add_window_script(zen, "tranduil-glide.js", (ROOT / "zen" / "tranduil-glide.js").read_text(encoding="utf-8"))
 
 
 def main() -> int:
