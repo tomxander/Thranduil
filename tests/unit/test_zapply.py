@@ -105,6 +105,20 @@ def test_crlf_files_keep_crlf_when_changed(tmp_path):
     assert f.read_bytes() == b"- name: zen.theme.border-radius\r\n  value: 16\r\n"
 
 
+WIDTH_EDIT = tuple(e for e in zapply.SOURCE_EDITS if e[0].endswith("ZenCustomizableUI.sys.mjs"))
+
+
+def test_every_source_edit_finds_zen_1_26b_once():
+    zen = Path(r"E:\tw\zen")
+    if not (zen / "src").exists():
+        pytest.skip("no Zen checkout on this PC")
+    import subprocess
+    for rel, old, new in zapply.SOURCE_EDITS:
+        text = subprocess.run(["git", "-C", str(zen), "show", f"HEAD:{rel}"], capture_output=True,
+                              text=True, encoding="utf-8", check=True).stdout.replace("\r\n", "\n")
+        assert text.count(old) == 1, rel
+
+
 def _js_tree(tmp_path):
     z = zen_tree(tmp_path)
     rel = Path("zen") / "common" / "sys" / "ZenCustomizableUI.sys.mjs"
@@ -117,10 +131,10 @@ def _js_tree(tmp_path):
 
 def test_source_edit_changes_src_and_the_build_copy(tmp_path):
     z, rel = _js_tree(tmp_path)
-    zapply.apply_source_edits(z, zapply.SOURCE_EDITS)
+    zapply.apply_source_edits(z, WIDTH_EDIT)
     for base in ("src", "engine"):
         assert '"230px" : "232px"' in (z / base / rel).read_text(encoding="utf-8")
-    zapply.apply_source_edits(z, zapply.SOURCE_EDITS)  # applying again changes nothing
+    zapply.apply_source_edits(z, WIDTH_EDIT)  # applying again changes nothing
     assert (z / "src" / rel).read_text(encoding="utf-8").count("232px") == 1
 
 
@@ -128,4 +142,4 @@ def test_source_edit_with_a_moved_anchor_fails_loudly(tmp_path):
     z, rel = _js_tree(tmp_path)
     (z / "src" / rel).write_text("// Zen rewrote this\n", encoding="utf-8")
     with pytest.raises(FieldNotFound, match="ZenCustomizableUI"):
-        zapply.apply_source_edits(z, zapply.SOURCE_EDITS)
+        zapply.apply_source_edits(z, WIDTH_EDIT)

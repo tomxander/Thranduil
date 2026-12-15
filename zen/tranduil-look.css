@@ -41,6 +41,15 @@
   --zen-element-separation: var(--tr-card-gap) !important;
 }
 
+/* Spaces (Spaces.swift:79-86): a space with a colour washes the chrome behind the tabs (the
+ * column, the top, the ground round the card, never the page) with 7% of it on the light frame
+ * and 11% on the dark one. Zen gives the colour through --tr-space-colour (a zapply source edit);
+ * a space without one keeps the flat frame. */
+:root:not([zen-default-theme="true"]) {
+  --tr-frame: light-dark(color-mix(in srgb, var(--tr-space-colour, #f4f4f4) 7%, #f4f4f4),
+                         color-mix(in srgb, var(--tr-space-colour, #131313) 11%, #131313));
+}
+
 /* The frame: one flat grey behind the column, the top and the card (Design.swift:40). Zen
  * paints a gradient here from inline styles, hence !important. */
 .zen-browser-generic-background::before,

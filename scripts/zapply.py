@@ -82,6 +82,20 @@ SOURCE_EDITS: tuple[tuple[str, str, str], ...] = (
     ("src/zen/common/sys/ZenCustomizableUI.sys.mjs",
      'AppConstants.platform === "macosx" ? "230px" : "186px";',
      'AppConstants.platform === "macosx" ? "230px" : "232px";'),
+    # A space's own colour, for Search's wash (tranduil-look.css). Zen exposes only an accent
+    # adjusted for UI, not the colour itself.
+    ("src/zen/spaces/ZenGradientGenerator.mjs",
+     """          docElement.style.setProperty(
+            "--zen-primary-color",
+            this.getAccentColorForUI(dominantColor, isDarkMode)
+          );
+""",
+     """          docElement.style.setProperty(
+            "--zen-primary-color",
+            this.getAccentColorForUI(dominantColor, isDarkMode)
+          );
+          docElement.style.setProperty("--tr-space-colour", `rgb(${dominantColor.join(", ")})`);
+"""),
 )
 
 
