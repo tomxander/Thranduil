@@ -6,4 +6,3 @@ __pycache__/
 *.pfx
 *.key
 .superpowers/
-extension/_metadata/
