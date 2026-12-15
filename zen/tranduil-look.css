@@ -273,6 +273,34 @@
   background: var(--tr-pin-live) !important;
 }
 
+/* A pinned square with no icon shows its letter instead (Side.swift:2770-2788; the letter comes
+ * from zen/tranduil-pins.js): 12/34 of the square, medium weight, the muted grey, 70% ink under
+ * the pointer and full ink when live. */
+.tabbrowser-tab[zen-essential="true"] {
+  position: relative;
+}
+.tabbrowser-tab[zen-essential="true"][tranduil-letter]:not([image]) .tab-icon-image {
+  visibility: hidden !important;
+}
+.tabbrowser-tab[zen-essential="true"][tranduil-letter]:not([image])::after {
+  content: attr(tranduil-letter);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 500 12px/1 system-ui, sans-serif;
+  color: var(--tr-muted);
+  pointer-events: none;
+  transition: color var(--tr-quick);
+}
+.tabbrowser-tab[zen-essential="true"][tranduil-letter]:not([image]):hover::after {
+  color: color-mix(in srgb, var(--tr-ink) 70%, transparent);
+}
+.tabbrowser-tab[zen-essential="true"][tranduil-letter]:not([image])[visuallyselected]::after {
+  color: var(--tr-ink);
+}
+
 /* "+ New tab": a faint row under the tabs (Side.swift:2328-2341, Quiet 3349-3388). */
 #tabbrowser-tabs #tabs-newtab-button {
   min-height: var(--tr-row) !important;
@@ -358,6 +386,46 @@
 /* Row fills fade on hover and selection on the same quick (Side.swift:3305-3341). */
 #tabbrowser-tabs .tabbrowser-tab .tab-background {
   transition: background-color var(--tr-quick), box-shadow var(--tr-quick) !important;
+}
+
+/* Peek (Peek.swift:291-356) on Zen's glance: the panel 82% x 86% of the page, 12 px corners, a
+ * 1 px hairline, a deep soft shadow; the page behind stays put under 22% black (zapply stops Zen
+ * shrinking and fading it). */
+:is(.browserSidebarContainer.zen-glance-overlay, #zen-glance-detached) .browserContainer {
+  width: 82% !important;
+  height: 86% !important;
+}
+:is(.browserSidebarContainer.zen-glance-overlay, #zen-glance-detached) .browserContainer .browserStack {
+  border-radius: 12px !important;
+  outline: 1px solid var(--tr-hairline);
+  outline-offset: -1px;
+  box-shadow: 0 10px 60px rgba(0, 0, 0, 0.25) !important;
+}
+#tabbrowser-tabpanels .browserSidebarContainer.zen-glance-background .browserStack::after {
+  background: rgba(0, 0, 0, 0.22);
+  opacity: 1;
+}
+
+/* The peek's buttons (Peek.swift:363-388): 28 px circles in the ground colour with a hairline,
+ * an ink glyph, the hover grey under the pointer. */
+.zen-glance-sidebar-container toolbarbutton {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  padding: 0 !important;
+  background: var(--tr-ground) !important;
+  border: 1px solid var(--tr-hairline) !important;
+  box-shadow: none !important;
+  color: var(--tr-ink) !important;
+  fill: var(--tr-ink) !important;
+  transition: background-color var(--tr-quick) !important;
+}
+.zen-glance-sidebar-container toolbarbutton:hover {
+  background: color-mix(in srgb, var(--tr-ink) 4%, var(--tr-ground)) !important;
+}
+.zen-glance-sidebar-container toolbarbutton .toolbarbutton-icon {
+  width: 14px !important;
+  height: 14px !important;
 }
 
 /* The gliding highlight (zen/tranduil-glide.js): one fill per window that moves to the selected
