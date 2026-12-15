@@ -187,3 +187,17 @@ def test_the_committed_mar_certificate_is_public_only():
     der = (ROOT / "branding" / "mar" / "tranduil-mar.der").read_bytes()
     assert der[:1] == b"\x30" and b"PRIVATE" not in der
     assert zapply.PREFS["app.update.service.enabled"] is False
+
+
+def test_every_source_edit_applies_twice_to_zen_1_26b(tmp_path):
+    zen = Path(r"E:\tw\zen")
+    if not (zen / "src").exists():
+        pytest.skip("no Zen checkout on this PC")
+    import subprocess
+    for rel in {e[0] for e in zapply.SOURCE_EDITS}:
+        text = subprocess.run(["git", "-C", str(zen), "show", f"HEAD:{rel}"], capture_output=True,
+                              text=True, encoding="utf-8", check=True).stdout
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(text, encoding="utf-8")
+    zapply.apply_source_edits(tmp_path)
+    zapply.apply_source_edits(tmp_path)  # a second run must find every edit applied, not fail
