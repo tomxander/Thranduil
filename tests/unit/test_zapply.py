@@ -103,3 +103,29 @@ def test_crlf_files_keep_crlf_when_changed(tmp_path):
     f.write_bytes(b"- name: zen.theme.border-radius\r\n  value: -1\r\n")
     zapply.set_prefs(z, {"zen.theme.border-radius": 16})
     assert f.read_bytes() == b"- name: zen.theme.border-radius\r\n  value: 16\r\n"
+
+
+def _js_tree(tmp_path):
+    z = zen_tree(tmp_path)
+    rel = Path("zen") / "common" / "sys" / "ZenCustomizableUI.sys.mjs"
+    body = 'const kDefaultSidebarWidth =\n      AppConstants.platform === "macosx" ? "230px" : "186px";\n'
+    for base in (z / "src", z / "engine"):
+        (base / rel).parent.mkdir(parents=True, exist_ok=True)
+        (base / rel).write_text(body, encoding="utf-8")
+    return z, rel
+
+
+def test_source_edit_changes_src_and_the_build_copy(tmp_path):
+    z, rel = _js_tree(tmp_path)
+    zapply.apply_source_edits(z, zapply.SOURCE_EDITS)
+    for base in ("src", "engine"):
+        assert '"230px" : "232px"' in (z / base / rel).read_text(encoding="utf-8")
+    zapply.apply_source_edits(z, zapply.SOURCE_EDITS)  # applying again changes nothing
+    assert (z / "src" / rel).read_text(encoding="utf-8").count("232px") == 1
+
+
+def test_source_edit_with_a_moved_anchor_fails_loudly(tmp_path):
+    z, rel = _js_tree(tmp_path)
+    (z / "src" / rel).write_text("// Zen rewrote this\n", encoding="utf-8")
+    with pytest.raises(FieldNotFound, match="ZenCustomizableUI"):
+        zapply.apply_source_edits(z, zapply.SOURCE_EDITS)

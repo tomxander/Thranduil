@@ -75,6 +75,34 @@ PREFS: dict[str, object] = {
 }
 
 
+# Single-match edits to Zen's own source, for what prefs and CSS can't reach. Each must find
+# Zen 1.26b's text (or ours, applied again) exactly once, or fail loudly.
+SOURCE_EDITS: tuple[tuple[str, str, str], ...] = (
+    # The column's default width: Search's side = 232 (Design.swift:336). Zen: 186 off macOS.
+    ("src/zen/common/sys/ZenCustomizableUI.sys.mjs",
+     'AppConstants.platform === "macosx" ? "230px" : "186px";',
+     'AppConstants.platform === "macosx" ? "230px" : "232px";'),
+)
+
+
+def apply_source_edits(zen: Path, edits=SOURCE_EDITS) -> None:
+    """Edits src/, and the import's copy under engine/ when there is one (a dev build links
+    to that copy, so a restart picks the change up without a rebuild)."""
+    for rel, old, new in edits:
+        src = zen / rel
+        targets = [src]
+        mirror = zen / "engine" / Path(rel).relative_to("src")
+        if mirror.exists():
+            targets.append(mirror)
+        for path in targets:
+            text, crlf = _read(path)
+            if old not in text and text.count(new) == 1:
+                continue  # applied already
+            if text.count(old) != 1:
+                raise FieldNotFound(f"{Path(rel).name}: expected Zen's text once, found {text.count(old)}")
+            _write_if_changed(path, text.replace(old, new), crlf)
+
+
 def _read(path: Path) -> tuple[str, bool]:
     """The file's text with \n line ends, and whether it used \r\n."""
     raw = path.read_bytes().decode("utf-8")
@@ -162,6 +190,7 @@ def add_stylesheet(zen: Path, name: str, css: str) -> None:
 
 def apply(zen: Path = ZEN) -> None:
     set_prefs(zen, PREFS)
+    apply_source_edits(zen)
     add_stylesheet(zen, "tranduil-look.css", LOOK.read_text(encoding="utf-8"))
 
 

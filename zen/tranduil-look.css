@@ -61,6 +61,120 @@
   outline-offset: -1px;
 }
 
+/* The column's top row (Design.swift:238-278): 52 high, the window buttons where Search's traffic
+ * lights sit (19 to 71 from the window's edge: 12 px circles 8 apart), then back, forward and
+ * reload, 26 px doors 4 apart, from 80. The design's Windows equivalent of the lights (spec 8). */
+#zen-sidebar-top-buttons {
+  --zen-toolbar-height: 52px !important;
+  min-height: 52px !important;
+  align-items: center !important;
+}
+#zen-sidebar-top-buttons .titlebar-buttonbox-container {
+  order: -1 !important;
+  align-items: center !important;
+  /* Its own width only: Zen counts it in the column's least width (getSidebarMinWidth). The row
+   * starts 5 in, so 14 + 5 = 19 to the first light, and 9 after the last puts the helm at 80. */
+  width: auto !important;
+  min-width: 0 !important;
+  flex: none !important;
+  margin-inline: 14px 9px !important;
+}
+#zen-sidebar-top-buttons .titlebar-buttonbox {
+  gap: 8px !important;
+  align-items: center !important;
+  margin-inline: 0 !important;
+}
+#zen-sidebar-top-buttons .titlebar-button {
+  appearance: none !important;
+  -moz-default-appearance: none !important;
+  width: 12px !important;
+  min-width: 12px !important;
+  height: 12px !important;
+  min-height: 12px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 50% !important;
+  list-style-image: none !important;
+  background-image: none !important;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12) !important;
+  transition: background-color var(--tr-quick);
+}
+#zen-sidebar-top-buttons .titlebar-button > .toolbarbutton-icon {
+  display: none !important;
+}
+/* macOS order: close, minimise, zoom. */
+#zen-sidebar-top-buttons .titlebar-close { order: -3; background-color: #ff5f57 !important; }
+#zen-sidebar-top-buttons .titlebar-min { order: -2; background-color: #febc2e !important; }
+#zen-sidebar-top-buttons :is(.titlebar-max, .titlebar-restore) { order: -1; background-color: #28c840 !important; }
+/* Behind other windows the lights rest in grey (Design.swift:41-42, resting 0.80 / 0.30). */
+:root:-moz-window-inactive #zen-sidebar-top-buttons .titlebar-button:not(:hover) {
+  background-color: light-dark(#cccccc, #4d4d4d) !important;
+}
+/* Their glyphs show while the pointer is on the group, as on a Mac. */
+#zen-sidebar-top-buttons .titlebar-button::before {
+  display: block;
+  width: 12px;
+  font: 600 10px/12px system-ui, sans-serif;
+  text-align: center;
+  color: rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transition: opacity var(--tr-quick);
+}
+#zen-sidebar-top-buttons .titlebar-buttonbox:hover .titlebar-button::before { opacity: 1; }
+#zen-sidebar-top-buttons .titlebar-close::before { content: "\00d7"; }
+#zen-sidebar-top-buttons .titlebar-min::before { content: "\2212"; }
+#zen-sidebar-top-buttons :is(.titlebar-max, .titlebar-restore)::before { content: "+"; }
+
+/* The column's least width. Zen measures the caption buttons for it once at startup, before this
+ * sheet shrinks them, and writes the stale 254 px inline. 204 fits the row: 5 + 80 to the helm,
+ * three doors and gaps (86), 4 + the menu (28), 5. (Search's least is 120, but it then moves the
+ * helm to a row of its own, which isn't built yet.) */
+#navigator-toolbox {
+  --zen-toolbox-min-width: 204px !important;
+}
+
+/* Zen's compact-mode toggle and the separator after it: Search has neither. */
+#zen-sidebar-top-buttons :is(#zen-toggle-compact-mode, #zen-sidebar-top-buttons-separator) {
+  display: none !important;
+}
+#zen-sidebar-top-buttons-customization-target {
+  flex: 1 !important;
+  gap: 4px !important;
+}
+#zen-sidebar-top-buttons :is(#back-button, #forward-button, #reload-button, #stop-button, #PanelUI-menu-button) {
+  --toolbarbutton-inner-padding: 5px !important;
+  --toolbarbutton-outer-padding: 0px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+#zen-sidebar-top-buttons :is(#back-button, #forward-button, #reload-button, #stop-button, #PanelUI-menu-button) > .toolbarbutton-icon {
+  width: 26px !important;
+  height: 26px !important;
+  padding: 5px !important;
+  border-radius: 7px !important;
+}
+/* Search has no menu button; on Windows it is the way into settings, so it stays, at the far end. */
+#zen-sidebar-top-buttons #PanelUI-button {
+  order: 99 !important;
+  margin-inline-start: auto !important;
+}
+
+/* The column's foot (Side.swift:2387-2460): 26 px doors, 10 from the edges, left-aligned. The
+ * "+" goes: Search's "+ New tab" row under the tabs does that job. */
+#zen-sidebar-foot-buttons {
+  padding: 0 10px 10px !important;
+  gap: 2px !important;
+}
+#zen-sidebar-foot-buttons #zen-create-new-button {
+  display: none !important;
+}
+#zen-sidebar-foot-buttons .toolbarbutton-1 > .toolbarbutton-icon {
+  width: 26px !important;
+  height: 26px !important;
+  padding: 5px !important;
+  border-radius: 7px !important;
+}
+
 /* Tab rows (Side.swift:2960-3346): 28 high, radius 9, 12.5 px titles, 15 px icons, 2 apart. */
 #navigator-toolbox #tabbrowser-tabs {
   --tab-min-height: var(--tr-row) !important;
