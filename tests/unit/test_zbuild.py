@@ -41,3 +41,14 @@ def test_installer_name_follows_the_version(tmp_path):
     (dist / "tranduil-1.26b-t1.en-US.win64.installer.exe").write_bytes(b"x")
     (dist / "tranduil-1.26b-t1.en-US.win64.zip").write_bytes(b"x")
     assert zbuild.installer(dist).name == "tranduil-1.26b-t1.en-US.win64.installer.exe"
+
+
+def test_with_two_installers_the_one_just_packaged_is_picked(tmp_path):
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    for v in ("1.26b-t1", "1.26b-t2"):
+        (dist / f"tranduil-{v}.en-US.win64.installer.exe").write_bytes(b"x")
+    (dist / "package_name.txt").write_text("tranduil-1.26b-t2.en-US.win64")
+    assert zbuild.installer(dist).name == "tranduil-1.26b-t2.en-US.win64.installer.exe"
+    (dist / "package_name.txt").write_text("tranduil-1.26b-t1.en-US.win64.zip\n")  # as mach writes it
+    assert zbuild.installer(dist).name == "tranduil-1.26b-t1.en-US.win64.installer.exe"

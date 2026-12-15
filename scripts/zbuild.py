@@ -49,6 +49,13 @@ def signing_plan(staging: Path, bin_dir: Path, is_signed: Callable[[Path], bool]
 
 
 def installer(dist: Path) -> Path:
+    """The installer for the version just packaged (dist/package_name.txt names it)."""
+    named = dist / "package_name.txt"
+    if named.exists():
+        base = named.read_text(encoding="utf-8").strip().removesuffix(".zip")
+        current = dist / f"{base}.installer.exe"
+        if current.exists():
+            return current
     found = sorted(dist.glob("tranduil-*.installer.exe"))
     if len(found) != 1:
         raise FileNotFoundError(f"expected one installer in {dist}, found {len(found)}")
