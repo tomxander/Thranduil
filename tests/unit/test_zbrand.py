@@ -19,6 +19,8 @@ def zen_tree(tmp_path: Path) -> Path:
     (z / "configs" / "common").mkdir(parents=True)
     shutil.copy(FIXTURES / "surfer.json", z / "surfer.json")
     shutil.copy(FIXTURES / "common-mozconfig", z / "configs" / "common" / "mozconfig")
+    (z / "src" / "toolkit").mkdir(parents=True)
+    shutil.copy(FIXTURES / "toolkit-moz-configure.patch", z / "src" / "toolkit" / "moz-configure.patch")
     release = z / "configs" / "branding" / "release"
     (release / "content").mkdir(parents=True)
     for name in ("logo16.png", "logo256.png", "firefox.ico", "content/about-logo.png", "content/about-logo.svg"):
@@ -49,11 +51,21 @@ def test_mozconfig_basename_and_ids(tmp_path):
     assert "export MOZ_APP_BASENAME=Tranduil\n" in text
     assert "ac_add_options --with-distribution-id=app.tranduil\n" in text
     assert "export MOZ_SOURCE_REPO=https://github.com/tomxander/Thranduil\n" in text
-    # Zen defaults these to "zen" / "Zen Team" (toolkit/moz-configure.patch), which would put our
-    # profiles in %APPDATA%\zen beside a real Zen install's.
-    assert text.count("export MOZ_APP_PROFILE=Tranduil\n") == 1
-    assert text.count("export MOZ_APP_VENDOR=Tranduil\n") == 1
+    # Configure refuses these from a mozconfig ("values are accepted from: implied").
+    assert "MOZ_APP_PROFILE" not in text and "MOZ_APP_VENDOR" not in text
     assert "Zen" not in "".join(l for l in text.splitlines(True) if "basename" in l.lower())
+
+
+def test_profile_folder_and_vendor_are_tranduil(tmp_path):
+    # Zen's own patch defaults them to "zen" / "Zen Team", which would put our profiles in
+    # %APPDATA%\zen beside a real Zen install's.
+    z = zen_tree(tmp_path)
+    zbrand.apply(z)
+    patch = (z / "src" / "toolkit" / "moz-configure.patch").read_text(encoding="utf-8")
+    assert '+    default="Tranduil",\n     nargs=1,\n     help=\'Used for application.ini\\\'s "Profile"' in patch
+    assert '+    default="Tranduil",\n     nargs=1,\n     help=\'Used for application.ini\\\'s "Vendor"' in patch
+    assert '+        return "tranduil"' in patch
+    assert '"zen"' not in patch and "Zen Team" not in patch
 
 
 def test_branding_folder_has_no_zen_logo(tmp_path):

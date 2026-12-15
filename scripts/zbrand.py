@@ -73,15 +73,31 @@ def _mozconfig(zen: Path) -> None:
     text = path.read_text(encoding="utf-8")
     for field, pattern, repl in MOZCONFIG_EDITS:
         text = _replace_once(text, pattern, repl, field)
-    # Zen defaults the profile folder and vendor to "zen" / "Zen Team" (toolkit/moz-configure.patch),
-    # which would put Tranduil's profiles in %APPDATA%\zen beside a real Zen install's.
-    extra = f"export MOZ_APP_PROFILE={NAME}\nexport MOZ_APP_VENDOR={NAME}\n"
-    if extra not in text:
-        anchor = f"export MOZ_APP_BASENAME={NAME}\n"
-        if text.count(anchor) != 1:
-            raise FieldNotFound("MOZ_APP_BASENAME not found once in Zen's mozconfig")
-        text = text.replace(anchor, anchor + extra)
     path.write_text(text, encoding="utf-8", newline="\n")
+
+
+# Zen's configure patch defaults the vendor and profile folder to "Zen Team" / "zen", which would
+# put Tranduil's profiles in %APPDATA%\zen beside a real Zen install's; configure only takes these
+# from code ("implied"), not from a mozconfig, so the patch itself is edited.
+CONFIGURE_EDITS = (
+    ("MOZ_APP_VENDOR default", '+    default="Zen Team",\n', f'+    default="{NAME}",\n'),
+    ("MOZ_APP_PROFILE default", '+    default="zen",\n', f'+    default="{NAME}",\n'),
+    ("user appdir", '+        return "zen"\n', '+        return "tranduil"\n'),
+)
+
+
+def _configure_patch(zen: Path) -> None:
+    path = zen / "src" / "toolkit" / "moz-configure.patch"
+    raw = path.read_bytes().decode("utf-8")
+    crlf = "\r\n" in raw
+    text = raw.replace("\r\n", "\n")
+    for field, old, new in CONFIGURE_EDITS:
+        if old not in text and new in text:
+            continue  # applied already
+        if text.count(old) != 1:
+            raise FieldNotFound(f"{field} not found once in Zen's toolkit/moz-configure.patch")
+        text = text.replace(old, new)
+    path.write_bytes((text.replace("\n", "\r\n") if crlf else text).encode("utf-8"))
 
 
 # Tom's mark, in the SVG's own 1024-unit coordinates (branding/tranduil-logo.svg): a circular rim
@@ -222,6 +238,7 @@ def _branding(zen: Path) -> None:
 def apply(zen: Path = ZEN) -> None:
     _surfer_json(zen)
     _mozconfig(zen)
+    _configure_patch(zen)
     _branding(zen)
 
 
