@@ -1,10 +1,63 @@
 # What leaves your PC
 
-Draft of the table the website publishes (design §4, network rule). Every row is either measured by
-`tests/e2e/test_network_audit.py` or marked as not measured yet. Update it whenever the audit shows a
-change, before the release goes out (`docs/RELEASING.md`, step 7).
+The table the website publishes (design §4, the network rule: a closed allowlist). Every row is
+measured by `scripts/znetaudit.py` or marked as not measured yet. Update it whenever the audit shows
+a change, before a release goes out (`docs/RELEASING.md`).
 
-## In the background (nothing clicked)
+## Tranduil on Zen
+
+Measured 15 Dec 2026 on build 1.26b-t2: a fresh profile, started and left alone for 180 s, with
+Firefox's own network logging (`MOZ_LOG=nsHostResolver:5,nsHttp:3`). Every host it looked up is
+listed below. Nothing else was contacted. The audit fails if a host outside this list appears.
+
+### In the background (nothing clicked)
+
+| What | Host | Why | Sends | Measured |
+|---|---|---|---|---|
+| Certificate revocation and security lists (Remote Settings) | `firefox.settings.services.mozilla.com` | Firefox's CRLite and OneCRL (revoked certificates), intermediate certificates and the add-on blocklist | Requests for the lists, with the browser's version | Yes |
+| The files those lists come in | `firefox-settings-attachments.cdn.mozilla.net` | Remote Settings attachments | The request for each file | Yes |
+| The certificate that proves the lists are Mozilla's | `content-signature-2.cdn.mozilla.net` | Remote Settings verifies every list's signature before using it | The request for the certificate | Yes |
+| Video plugin versions | `aus5.mozilla.org` | Firefox's list of Widevine and OpenH264 versions. DRM video is allowed (decision of 15 Dec 2026). | Browser version, platform | Yes |
+| Widevine (protected video, e.g. streaming services) | `dl.google.com`, `update.googleapis.com` | Google's DRM module, downloaded so protected video plays | The request for the module | Yes |
+| OpenH264 (video calls) | `ciscobinary.openh264.org` | Cisco's H.264 codec for WebRTC | The request for the codec | Yes |
+| Tranduil's update check | `updates.tranduil.invalid` today; Tranduil's own site once chosen | Signed updates. `.invalid` never resolves: until the site is chosen, the check goes nowhere | The update URL: version, build target, channel | Yes (the lookup) |
+
+**Not yet matching the design:** Remote Settings fetches all of Firefox's lists from the same host,
+not only the security ones. The audit is per host, so it can't see that. Keeping only the
+security collections is still to do.
+
+### Found and removed by the audit (15 Dec 2026)
+
+The first run of the audit found these, now gone:
+
+| Host | What it was | Fixed by |
+|---|---|---|
+| `zen-browser.app`, `static.cloudflareinsights.com` | Zen's welcome and privacy-policy pages opened as tabs on first start, with Cloudflare's analytics | `zbrand.py --after-import`: no first-run pages |
+| `location.services.mozilla.com` | Firefox's region lookup | `browser.region.network.url` empty, `browser.region.update.enabled` false |
+| `push.services.mozilla.com` | Web push connecting at startup | `dom.push.connection.enabled` false (a switch) |
+| `updates.zen-browser.app` (seen in the update rehearsal) | Zen's update server, baked into `application.ini` | `zbrand.py`: Tranduil's own update host |
+
+### Only when you ask
+
+| What | Host | Notes |
+|---|---|---|
+| Pages you open, searches after you press Enter | The sites themselves | |
+| Translating a page | Mozilla's translation model servers | Models download only when you ask to translate |
+| DNS over HTTPS | Your chosen provider | Off unless you turn it on |
+| Safe Browsing | Google | Off unless you turn it on |
+
+### Not measured yet
+
+- **Crash reports:** this build includes Firefox's crash reporter, which sends reports to
+  `crash-reports.mozilla.com` only when you agree after a crash. Release builds turn the crash
+  reporter off at build time (`--disable-crashreporter`, as Zen's own release builds do).
+- A longer idle run (an hour or more), for timers that fire later than 3 minutes.
+
+---
+
+## The earlier Chromium build (until 15 Dec 2026)
+
+### In the background (nothing clicked)
 
 | What | Host | How | When | Sends | Measured |
 |---|---|---|---|---|---|
@@ -16,7 +69,7 @@ change, before the release goes out (`docs/RELEASING.md`, step 7).
 | Ad-block filter lists | None | | Never: the blocker's list is built in and updates with the browser (as Search's) | | By construction: no list download exists in M2 |
 | Built-in extension | None | | Never on its own: it makes no request at startup or on a timer | | Not yet against an installed M2 build (`test_network_audit.py` re-run pending) |
 
-## Only when you ask
+### Only when you ask
 
 | What | Host | When |
 |---|---|---|

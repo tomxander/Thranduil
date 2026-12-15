@@ -1,14 +1,13 @@
-"""Clones ungoogled-chromium-windows at the pinned tag and checks the commit.
+"""Clones an upstream repository at a pinned tag and checks the commit: the pin file holds url=,
+tag= and commit=. Used by fetch_zen.py for Zen (upstream/zen.pin).
 
 Stands in for a git submodule, which can't link this SHA-256 repo to upstream's SHA-1 one.
-Run: python scripts/fetch_upstream.py   (reads upstream/ucw.pin, clones to upstream/ucw)
 """
 from __future__ import annotations
 
 import shutil
 import stat
 import subprocess
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -71,14 +70,3 @@ def fetch(pin: Pin, dest: Path) -> None:
     if not head.startswith(pin.commit):
         _rmtree(dest)
         raise PinMismatch(f"tag {pin.tag} is at {head}, but the pin says {pin.commit}")
-
-
-def main() -> int:
-    pin = read_pin(ROOT / "upstream" / "ucw.pin")
-    fetch(pin, ROOT / "upstream" / "ucw")
-    print(f"upstream/ucw at {pin.tag} ({pin.commit})")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

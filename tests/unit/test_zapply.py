@@ -1,0 +1,218 @@
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import zapply  # noqa: E402
+from zedits import FieldNotFound  # noqa: E402
+
+
+def zen_tree(tmp_path: Path) -> Path:
+    z = tmp_path / "zen"
+    (z / "prefs" / "zen").mkdir(parents=True)
+    (z / "prefs" / "zen" / "theme.yaml").write_text(
+        "# MPL header\n\n"
+        "- name: zen.theme.acrylic-urlbar\n  value: true\n  cpptype: bool\n  mirror: once\n\n"
+        "- name: zen.theme.border-radius\n  value: -1\n", encoding="utf-8")
+    (z / "src" / "zen" / "common").mkdir(parents=True)
+    (z / "src" / "zen" / "common" / "jar.inc.mn").write_text(
+        "        content/browser/zen-styles/zen-browser-ui.css                           "
+        "(../../zen/common/styles/zen-browser-ui.css)\n", encoding="utf-8")
+    (z / "src" / "browser" / "base" / "content").mkdir(parents=True)
+    (z / "src" / "browser" / "base" / "content" / "zen-assets.inc.xhtml").write_text(
+        '<link rel="stylesheet" type="text/css" href="chrome://browser/content/zen-styles/zen-browser-ui.css" />\n',
+        encoding="utf-8")
+    return z
+
+
+def test_existing_pref_value_changes_in_place(tmp_path):
+    z = zen_tree(tmp_path)
+    zapply.set_prefs(z, {"zen.theme.acrylic-urlbar": False, "zen.theme.border-radius": 16})
+    text = (z / "prefs" / "zen" / "theme.yaml").read_text(encoding="utf-8")
+    assert "- name: zen.theme.acrylic-urlbar\n  value: false\n  cpptype: bool\n  mirror: once" in text
+    assert "- name: zen.theme.border-radius\n  value: 16\n" in text
+    assert not (z / "prefs" / "tranduil").exists()
+
+
+def test_new_pref_goes_to_tranduil_yaml_once(tmp_path):
+    z = zen_tree(tmp_path)
+    prefs = {"identity.fxaccounts.enabled": False, "app.update.url": "https://x/update.xml"}
+    zapply.set_prefs(z, prefs)
+    zapply.set_prefs(z, prefs)  # applying twice changes nothing: the file is regenerated whole
+    text = (z / "prefs" / "tranduil" / "tranduil.yaml").read_text(encoding="utf-8")
+    assert text.count("- name: identity.fxaccounts.enabled\n  value: false\n") == 1
+    assert '- name: app.update.url\n  value: "https://x/update.xml"\n' in text
+
+
+def test_locked_prefs_say_so(tmp_path):
+    z = zen_tree(tmp_path)
+    zapply.set_prefs(z, {"toolkit.telemetry.enabled": zapply.Locked(False)})
+    text = (z / "prefs" / "tranduil" / "tranduil.yaml").read_text(encoding="utf-8")
+    assert "- name: toolkit.telemetry.enabled\n  value: false\n  locked: true\n" in text
+
+
+def test_a_pref_defined_twice_in_zen_is_refused(tmp_path):
+    z = zen_tree(tmp_path)
+    (z / "prefs" / "zen" / "other.yaml").write_text("- name: zen.theme.border-radius\n  value: 4\n",
+                                                    encoding="utf-8")
+    with pytest.raises(FieldNotFound, match="2 places"):
+        zapply.set_prefs(z, {"zen.theme.border-radius": 16})
+
+
+def test_stylesheet_is_shipped_and_linked_last(tmp_path):
+    z = zen_tree(tmp_path)
+    zapply.add_stylesheet(z, "tranduil-look.css", "/* look */")
+    assert (z / "src" / "zen" / "tranduil" / "tranduil-look.css").read_text(encoding="utf-8") == "/* look */"
+    jar = (z / "src" / "zen" / "common" / "jar.inc.mn").read_text(encoding="utf-8")
+    assert "content/browser/zen-styles/tranduil-look.css" in jar and "(../../zen/tranduil/tranduil-look.css)" in jar
+    xhtml = (z / "src" / "browser" / "base" / "content" / "zen-assets.inc.xhtml").read_text(encoding="utf-8")
+    assert xhtml.index("zen-browser-ui.css") < xhtml.index("tranduil-look.css")
+    zapply.add_stylesheet(z, "tranduil-look.css", "/* look */")  # idempotent
+    assert (z / "src" / "zen" / "common" / "jar.inc.mn").read_text(encoding="utf-8").count("tranduil-look.css") == 2
+
+
+def test_overrides_are_valid():
+    # Every pref Tranduil sets, from the plan's privacy table and the look.
+    prefs = zapply.PREFS
+    assert prefs["toolkit.telemetry.enabled"] == zapply.Locked(False)
+    assert prefs["app.normandy.enabled"] == zapply.Locked(False)
+    assert prefs["identity.fxaccounts.enabled"] == zapply.Locked(False)
+    assert prefs["network.captive-portal-service.enabled"] is False
+    assert prefs["network.trr.mode"] == 5
+    assert prefs["browser.safebrowsing.malware.enabled"] is False
+    assert prefs["media.eme.enabled"] is True  # DRM allowed (spec 9a)
+    assert prefs["widget.windows.mica"] is False
+    assert prefs["zen.urlbar.behavior"] == "float"
+    assert prefs["zen.view.experimental-force-window-controls-left"] is True
+
+
+def test_files_without_our_prefs_are_left_byte_for_byte(tmp_path):
+    z = zen_tree(tmp_path)
+    other = z / "prefs" / "zen" / "pip.yaml"
+    other.write_bytes(b"- name: zen.pip.enabled\r\n  value: true\r\n")
+    zapply.set_prefs(z, {"zen.theme.border-radius": 16})
+    assert other.read_bytes() == b"- name: zen.pip.enabled\r\n  value: true\r\n"
+
+
+def test_crlf_files_keep_crlf_when_changed(tmp_path):
+    z = zen_tree(tmp_path)
+    f = z / "prefs" / "zen" / "theme.yaml"
+    f.write_bytes(b"- name: zen.theme.border-radius\r\n  value: -1\r\n")
+    zapply.set_prefs(z, {"zen.theme.border-radius": 16})
+    assert f.read_bytes() == b"- name: zen.theme.border-radius\r\n  value: 16\r\n"
+
+
+WIDTH_EDIT = tuple(e for e in zapply.SOURCE_EDITS if e[0].endswith("ZenCustomizableUI.sys.mjs"))
+
+
+def test_every_source_edit_finds_zen_1_26b_once():
+    zen = Path(r"E:\tw\zen")
+    if not (zen / "src").exists():
+        pytest.skip("no Zen checkout on this PC")
+    import subprocess
+    for rel, old, new, *count in zapply.SOURCE_EDITS:
+        text = subprocess.run(["git", "-C", str(zen), "show", f"HEAD:{rel}"], capture_output=True,
+                              text=True, encoding="utf-8", check=True).stdout.replace("\r\n", "\n")
+        assert text.count(old) == (count[0] if count else 1), rel
+
+
+def _js_tree(tmp_path):
+    z = zen_tree(tmp_path)
+    rel = Path("zen") / "common" / "sys" / "ZenCustomizableUI.sys.mjs"
+    body = 'const kDefaultSidebarWidth =\n      AppConstants.platform === "macosx" ? "230px" : "186px";\n'
+    for base in (z / "src", z / "engine"):
+        (base / rel).parent.mkdir(parents=True, exist_ok=True)
+        (base / rel).write_text(body, encoding="utf-8")
+    return z, rel
+
+
+def test_source_edit_changes_src_and_the_build_copy(tmp_path):
+    z, rel = _js_tree(tmp_path)
+    zapply.apply_source_edits(z, WIDTH_EDIT)
+    for base in ("src", "engine"):
+        assert '"230px" : "232px"' in (z / base / rel).read_text(encoding="utf-8")
+    zapply.apply_source_edits(z, WIDTH_EDIT)  # applying again changes nothing
+    assert (z / "src" / rel).read_text(encoding="utf-8").count("232px") == 1
+
+
+def test_source_edit_with_a_moved_anchor_fails_loudly(tmp_path):
+    z, rel = _js_tree(tmp_path)
+    (z / "src" / rel).write_text("// Zen rewrote this\n", encoding="utf-8")
+    with pytest.raises(FieldNotFound, match="ZenCustomizableUI"):
+        zapply.apply_source_edits(z, WIDTH_EDIT)
+
+
+def test_window_script_is_shipped_and_loaded_after_zens(tmp_path):
+    z = zen_tree(tmp_path)
+    xhtml = z / "src" / "browser" / "base" / "content" / "zen-assets.inc.xhtml"
+    xhtml.write_text(xhtml.read_text(encoding="utf-8") +
+                     '<script type="text/javascript" src="chrome://browser/content/ZenPreloadedScripts.js"></script>\n',
+                     encoding="utf-8")
+    zapply.add_window_script(z, "tranduil-glide.js", "/* glide */")
+    zapply.add_window_script(z, "tranduil-glide.js", "/* glide */")  # idempotent
+    assert (z / "src" / "zen" / "tranduil" / "tranduil-glide.js").read_text(encoding="utf-8") == "/* glide */"
+    jar = (z / "src" / "zen" / "common" / "jar.inc.mn").read_text(encoding="utf-8")
+    assert jar.count("content/browser/zen-styles/tranduil-glide.js") == 1
+    text = xhtml.read_text(encoding="utf-8")
+    tag = '<script type="text/javascript" src="chrome://browser/content/zen-styles/tranduil-glide.js"></script>'
+    assert text.count(tag) == 1
+    assert text.index("ZenPreloadedScripts.js") < text.index(tag)
+
+
+def test_updater_takes_tranduils_mar_certificate_in_all_five_places(tmp_path):
+    z = zen_tree(tmp_path)
+    certs = z / "engine" / "toolkit" / "mozapps" / "update" / "updater"
+    certs.mkdir(parents=True)
+    for name in zapply.UPDATER_CERTS:
+        (certs / name).write_bytes(b"mozilla's")
+    der = tmp_path / "ours.der"
+    der.write_bytes(b"\x30\x82ours")
+    zapply.install_updater_cert(z, der)
+    assert all((certs / n).read_bytes() == b"\x30\x82ours" for n in zapply.UPDATER_CERTS)
+
+
+def test_updater_certificate_must_exist_where_firefox_keeps_it(tmp_path):
+    z = zen_tree(tmp_path)
+    (z / "engine" / "toolkit" / "mozapps" / "update" / "updater").mkdir(parents=True)
+    der = tmp_path / "ours.der"
+    der.write_bytes(b"\x30\x82ours")
+    with pytest.raises(FieldNotFound, match="release_primary.der"):
+        zapply.install_updater_cert(z, der)
+
+
+def test_the_committed_mar_certificate_is_public_only():
+    der = (ROOT / "branding" / "mar" / "tranduil-mar.der").read_bytes()
+    assert der[:1] == b"\x30" and b"PRIVATE" not in der
+    assert zapply.PREFS["app.update.service.enabled"] is False
+
+
+def test_every_source_edit_applies_twice_to_zen_1_26b(tmp_path):
+    zen = Path(r"E:\tw\zen")
+    if not (zen / "src").exists():
+        pytest.skip("no Zen checkout on this PC")
+    import subprocess
+    for rel in {e[0] for e in zapply.SOURCE_EDITS}:
+        text = subprocess.run(["git", "-C", str(zen), "show", f"HEAD:{rel}"], capture_output=True,
+                              text=True, encoding="utf-8", check=True).stdout
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(text, encoding="utf-8")
+    zapply.apply_source_edits(tmp_path)
+    zapply.apply_source_edits(tmp_path)  # a second run must find every edit applied, not fail
+
+
+def test_nothing_is_fetched_on_first_run_or_in_the_background():
+    # Measured by the network audit (15 Dec 2026): Zen's welcome and privacy pages on first run
+    # (with Cloudflare analytics), Firefox's region lookup, web push, and Zen's share server.
+    p = zapply.PREFS
+    for pref in ("startup.homepage_welcome_url", "startup.homepage_welcome_url.additional",
+                 "startup.homepage_override_url", "datareporting.policy.firstRunURL",
+                 "browser.region.network.url", "zen.share.base-url"):
+        assert p[pref] == "", pref
+    assert p["browser.region.update.enabled"] is False
+    assert p["dom.push.connection.enabled"] is False
+    for pref in ("app.update.url.manual", "app.update.url.details", "app.releaseNotesURL",
+                 "app.releaseNotesURL.aboutDialog", "app.releaseNotesURL.prompt"):
+        assert "zen-browser.app" not in p[pref], pref

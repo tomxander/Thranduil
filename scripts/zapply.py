@@ -1,0 +1,332 @@
+"""Applies Tranduil's layer to a Zen checkout: preferences, and the stylesheet that gives the
+window Search's look.
+
+Prefs Zen already defines (prefs/**/*.yaml) get their value changed in place, so no pref is ever
+defined twice; prefs Zen doesn't define go to prefs/tranduil/tranduil.yaml. Zen's ffprefs tool
+turns all of them into the browser's defaults at `npm run import`.
+
+Run: python scripts/zapply.py   (applies to E:\\tw\\zen; then `npm run import` and `npm run build`)
+"""
+from __future__ import annotations
+
+import re
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+from zedits import FieldNotFound
+
+ROOT = Path(__file__).resolve().parents[1]
+ZEN = Path(r"E:\tw\zen")
+LOOK = ROOT / "zen" / "tranduil-look.css"
+
+
+@dataclass(frozen=True)
+class Locked:
+    """A pref the user can't change (shown greyed out in about:config)."""
+    value: object
+
+
+# The network rule (spec 7a, 9a) and Search's look (Z2 first pass). See docs/network.md.
+PREFS: dict[str, object] = {
+    # Telemetry, studies, Pocket and recommendations: off for good.
+    "toolkit.telemetry.enabled": Locked(False),
+    "toolkit.telemetry.unified": Locked(False),
+    "datareporting.healthreport.uploadEnabled": Locked(False),
+    "datareporting.policy.dataSubmissionEnabled": Locked(False),
+    "app.shield.optoutstudies.enabled": Locked(False),
+    "app.normandy.enabled": Locked(False),
+    "extensions.pocket.enabled": Locked(False),
+    "browser.newtabpage.activity-stream.feeds.topsites": False,
+    # Firefox Accounts and Sync are removed in favour of folder sync (later).
+    "identity.fxaccounts.enabled": Locked(False),
+    # No background connectivity or captive-portal checks; DoH off unless the user turns it on.
+    "network.captive-portal-service.enabled": False,
+    "network.connectivity-service.enabled": False,
+    "network.trr.mode": 5,
+    # Safe Browsing off, but a switch the user can turn on.
+    "browser.safebrowsing.malware.enabled": False,
+    "browser.safebrowsing.phishing.enabled": False,
+    "browser.safebrowsing.downloads.remote.enabled": False,
+    # Per-user installs update without Mozilla's maintenance service (Z1 Task 7).
+    "app.update.service.enabled": False,
+    # Found by the network audit (15 Dec 2026): nothing fetched on first run or in the background.
+    # Zen's welcome and privacy pages opened as tabs on first run (with Cloudflare's analytics);
+    # Firefox's privacy notice tab; the region lookup; web push connecting at startup (a switch).
+    "startup.homepage_welcome_url": "",
+    "startup.homepage_welcome_url.additional": "",
+    "startup.homepage_override_url": "",
+    "datareporting.policy.firstRunURL": "",
+    "browser.region.network.url": "",
+    "browser.region.update.enabled": False,
+    "dom.push.connection.enabled": False,
+    # Zen's share feature uploads to Zen's own server; Search has no such feature.
+    "zen.share.base-url": "",
+    # Links the user may follow (About, update failure): Tranduil's, not Zen's.
+    "app.update.url.manual": "https://github.com/tomxander/Thranduil/releases",
+    "app.update.url.details": "https://github.com/tomxander/Thranduil/releases",
+    "app.releaseNotesURL": "https://github.com/tomxander/Thranduil/releases",
+    "app.releaseNotesURL.aboutDialog": "https://github.com/tomxander/Thranduil/releases",
+    "app.releaseNotesURL.prompt": "https://github.com/tomxander/Thranduil/releases",
+    # DRM video allowed (Tom, 15 Dec 2026).
+    "media.eme.enabled": True,
+    "media.gmp-widevinecdm.enabled": True,
+    # Search's look: a flat frame, no Mica, no acrylic, the page as a card.
+    "widget.windows.mica": False,
+    "zen.view.grey-out-inactive-windows": False,
+    "zen.theme.border-radius": 16,
+    "zen.theme.acrylic-urlbar": False,
+    "zen.theme.acrylic-sidebar": False,
+    "zen.theme.essentials-favicon-bg": False,
+    # No toolbar: the address field floats over the page on Ctrl+L, as Search's.
+    "zen.urlbar.behavior": "float",
+    "zen.urlbar.single-toolbar-show-copy-url": False,
+    # The window buttons at the top of the column, where Search has its traffic lights.
+    "zen.view.experimental-force-window-controls-left": True,
+    "zen.view.sidebar-expanded.max-width": 440,
+    # Search's "+ New tab" row sits under the tabs.
+    "zen.view.show-newtab-button-top": False,
+    # Zen extras Search doesn't have.
+    "zen.mediacontrols.enabled": False,
+    "zen.view.show-clear-tabs-button": False,
+    "zen.view.show-scroll-to-selected-tab": False,
+    # Search's glide (response 0.34 s) for switching spaces.
+    "zen.workspaces.switch-animation-duration": 283,
+}
+
+
+# Edits to Zen's own source, for what prefs and CSS can't reach: (file, Zen's text, ours[, how
+# many times]). Each must find Zen 1.26b's text exactly that often (once unless given), or ours
+# applied already, or fail loudly.
+SOURCE_EDITS: tuple[tuple, ...] = (
+    # The column's default width: Search's side = 232 (Design.swift:336). Zen: 186 off macOS.
+    ("src/zen/common/sys/ZenCustomizableUI.sys.mjs",
+     'AppConstants.platform === "macosx" ? "230px" : "186px";',
+     'AppConstants.platform === "macosx" ? "230px" : "232px";'),
+    # A space's own colour, for Search's wash (tranduil-look.css). Zen exposes only an accent
+    # adjusted for UI, not the colour itself.
+    ("src/zen/spaces/ZenGradientGenerator.mjs",
+     """          docElement.style.setProperty(
+            "--zen-primary-color",
+            this.getAccentColorForUI(dominantColor, isDarkMode)
+          );
+""",
+     """          docElement.style.setProperty(
+            "--zen-primary-color",
+            this.getAccentColorForUI(dominantColor, isDarkMode)
+          );
+          docElement.style.setProperty("--tr-space-colour", `rgb(${dominantColor.join(", ")})`);
+"""),
+    # Search's fold (Design.swift: fold out spring 0.14/0.86, in 0.13/1.0), timed against Arc and
+    # Dia: 90% of the way out in about 95 ms, back in about 70 ms, damped all the way going in.
+    # Calibrated headless against those (frame-sampled margin, 90% of the travel): 0.06 s
+    # gives about 70 ms going in, 0.13 s with its 0.14 bounce about 95 ms coming out.
+    ("src/zen/compact-mode/ZenCompactMode.mjs",
+     """              ease: "easeIn",
+              type: "spring",
+              bounce: 0,
+              duration: 0.1,
+""",
+     """              ease: "easeIn",
+              type: "spring",
+              bounce: 0,
+              visualDuration: 0.06,
+"""),
+    ("src/zen/compact-mode/ZenCompactMode.mjs",
+     """              ease: "easeOut",
+              type: "spring",
+              bounce: 0,
+              duration: 0.1,
+""",
+     """              ease: "easeOut",
+              type: "spring",
+              bounce: 0.14,
+              visualDuration: 0.13,
+"""),
+    # Search's peek (Peek.swift:291-356), on Zen's glance: a panel 82% of the page wide and 86%
+    # high, over the page left where it is and dimmed with 22% black (tranduil-look.css), not
+    # shrunk to 97% and faded to 30% as Zen does.
+    ("src/zen/glance/ZenGlanceManager.mjs", "const widthPercent = 0.8;", "const widthPercent = 0.82;"),
+    ("src/zen/glance/ZenGlanceManager.mjs", "const refHeight = tabPanelsRect.height;", "const refHeight = tabPanelsRect.height * 0.86;"),
+    ("src/zen/glance/ZenGlanceManager.mjs", "height: tabPanelsRect.height,\n", "height: tabPanelsRect.height * 0.86,\n", 2),
+    ("src/zen/glance/ZenGlanceManager.mjs", 'this.browserWrapper.style.height = "100%";\n    this.browserWrapper.style.width = "80%";',
+     'this.browserWrapper.style.height = "86%";\n    this.browserWrapper.style.width = "82%";'),
+    ("src/zen/glance/ZenGlanceManager.mjs", "const GLANCE_BACKGROUND_SCALE = 0.97;", "const GLANCE_BACKGROUND_SCALE = 1;"),
+    ("src/zen/glance/ZenGlanceManager.mjs", "parentSidebarContainer.style.opacity = 0.3;", "parentSidebarContainer.style.opacity = 1;"),
+    ("src/zen/glance/ZenGlanceManager.mjs", "opacity: [1, 0.3],", "opacity: [1, 1], // Tranduil: the page stays as it is (open)"),
+    ("src/zen/glance/ZenGlanceManager.mjs", "opacity: [0.3, 1],", "opacity: [1, 1], // Tranduil: the page stays as it is (close)"),
+    # Search's space slide (SpaceSwipe.swift:1340-1406): critically damped at 34 rad/s, set off at
+    # half its own pace; most of the way in a tenth of a second, in place in a fifth. Zen's spring
+    # set off from rest. The easing is generated by scripts/zmotion.py (a test keeps them equal).
+    # Twice: the rows, and their container.
+    ("src/zen/spaces/ZenSpaceManager.mjs",
+     """                type: "spring",
+                bounce: 0,
+                duration: kGlobalAnimationDuration,
+""",
+     """                type: "tween",
+                duration: 0.25,
+                ease: (p) => p >= 1 ? 1 : (1 - (1 + 17 * p * 0.25) * Math.exp(-34 * p * 0.25)) / 0.998932,
+""", 2),
+)
+
+
+def apply_source_edits(zen: Path, edits=SOURCE_EDITS) -> None:
+    """Edits src/, and the import's copy under engine/ when there is one (a dev build links
+    to that copy, so a restart picks the change up without a rebuild)."""
+    for rel, old, new, *count in edits:
+        times = count[0] if count else 1
+        src = zen / rel
+        targets = [src]
+        mirror = zen / "engine" / Path(rel).relative_to("src")
+        if mirror.exists():
+            targets.append(mirror)
+        for path in targets:
+            text, crlf = _read(path)
+            if old not in text and text.count(new) == times:
+                continue  # applied already
+            if text.count(old) != times:
+                raise FieldNotFound(f"{Path(rel).name}: expected Zen's text {times}x, found {text.count(old)}")
+            _write_if_changed(path, text.replace(old, new), crlf)
+
+
+def _read(path: Path) -> tuple[str, bool]:
+    """The file's text with \n line ends, and whether it used \r\n."""
+    raw = path.read_bytes().decode("utf-8")
+    return raw.replace("\r\n", "\n"), "\r\n" in raw
+
+
+def _write_if_changed(path: Path, text: str, crlf: bool) -> None:
+    data = (text.replace("\n", "\r\n") if crlf else text).encode("utf-8")
+    if not path.exists() or path.read_bytes() != data:
+        path.write_bytes(data)
+
+
+def _yaml_value(value: object) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return str(value)
+    return '"' + str(value).replace('"', '\\"') + '"'
+
+
+def _entry_pattern(name: str) -> re.Pattern:
+    return re.compile(r"^- name: " + re.escape(name) + r"\n  value: [^\n]*\n", re.M)
+
+
+def set_prefs(zen: Path, prefs: dict[str, object]) -> None:
+    files = sorted((zen / "prefs").rglob("*.yaml"))
+    read = {f: _read(f) for f in files}
+    texts = {f: text for f, (text, _) in read.items()}
+    ours = zen / "prefs" / "tranduil" / "tranduil.yaml"
+    new_entries = []
+    for name, raw in prefs.items():
+        locked = isinstance(raw, Locked)
+        value = raw.value if locked else raw
+        hits = [f for f, t in texts.items() if f != ours and _entry_pattern(name).search(t)]
+        if len(hits) > 1:
+            raise FieldNotFound(f"{name} is defined in {len(hits)} places in Zen's prefs")
+        if hits:
+            f = hits[0]
+            replacement = f"- name: {name}\n  value: {_yaml_value(value)}\n" + ("  locked: true\n" if locked else "")
+            text = _entry_pattern(name).sub(replacement, texts[f], count=1)
+            if locked:
+                text = text.replace("  locked: true\n  locked: true\n", "  locked: true\n")
+            texts[f] = text
+        else:
+            new_entries.append(f"- name: {name}\n  value: {_yaml_value(value)}\n"
+                               + ("  locked: true\n" if locked else ""))
+    for f, text in texts.items():
+        if f != ours and text != read[f][0]:
+            _write_if_changed(f, text, read[f][1])
+    if new_entries:
+        ours.parent.mkdir(parents=True, exist_ok=True)
+        ours.write_text("# Tranduil's own prefs (scripts/zapply.py). Generated; edit PREFS there.\n\n"
+                        + "\n".join(new_entries), encoding="utf-8", newline="\n")
+
+
+def _insert_after_once(text: str, anchor_line_contains: str, new_line: str, what: str) -> str:
+    if new_line.strip() in text:
+        return text
+    lines = text.splitlines(True)
+    hits = [i for i, l in enumerate(lines) if anchor_line_contains in l]
+    if len(hits) != 1:
+        raise FieldNotFound(f"{what}: expected 1 line with {anchor_line_contains!r}, found {len(hits)}")
+    lines.insert(hits[0] + 1, new_line)
+    return "".join(lines)
+
+
+def add_stylesheet(zen: Path, name: str, css: str) -> None:
+    """Ships src/zen/tranduil/<name> and links it after zen-browser-ui.css, so it wins."""
+    dest = zen / "src" / "zen" / "tranduil" / name
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(css, encoding="utf-8", newline="\n")
+    jar = zen / "src" / "zen" / "common" / "jar.inc.mn"
+    text, crlf = _read(jar)
+    _write_if_changed(jar, _insert_after_once(
+        text, "content/browser/zen-styles/zen-browser-ui.css",
+        f"        content/browser/zen-styles/{name}                           (../../zen/tranduil/{name})\n",
+        "jar.inc.mn"), crlf)
+    xhtml = zen / "src" / "browser" / "base" / "content" / "zen-assets.inc.xhtml"
+    text, crlf = _read(xhtml)
+    _write_if_changed(xhtml, _insert_after_once(
+        text, "zen-styles/zen-browser-ui.css",
+        f'<link rel="stylesheet" type="text/css" href="chrome://browser/content/zen-styles/{name}" />\n',
+        "zen-assets.inc.xhtml"), crlf)
+
+
+# The updater accepts only MARs signed with a key whose certificate it was built with. These are
+# the five Firefox keeps (Zen's scripts/mar_sign.sh replaces the same five).
+UPDATER_CERTS = ("release_primary.der", "release_secondary.der", "dep1.der", "dep2.der",
+                 "xpcshellCertificate.der")
+MAR_CERT = ROOT / "branding" / "mar" / "tranduil-mar.der"
+
+
+def install_updater_cert(zen: Path, der: Path = MAR_CERT) -> None:
+    folder = zen / "engine" / "toolkit" / "mozapps" / "update" / "updater"
+    data = der.read_bytes()
+    for name in UPDATER_CERTS:
+        target = folder / name
+        if not target.exists():
+            raise FieldNotFound(f"{name} not in {folder}: Firefox may have moved its updater certificates")
+        if target.read_bytes() != data:
+            target.write_bytes(data)
+
+
+def add_window_script(zen: Path, name: str, js: str) -> None:
+    """Ships src/zen/tranduil/<name> and loads it in the browser window after Zen's own scripts."""
+    dest = zen / "src" / "zen" / "tranduil" / name
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(js, encoding="utf-8", newline="\n")
+    jar = zen / "src" / "zen" / "common" / "jar.inc.mn"
+    text, crlf = _read(jar)
+    _write_if_changed(jar, _insert_after_once(
+        text, "content/browser/zen-styles/zen-browser-ui.css",
+        f"        content/browser/zen-styles/{name}                           (../../zen/tranduil/{name})\n",
+        "jar.inc.mn"), crlf)
+    xhtml = zen / "src" / "browser" / "base" / "content" / "zen-assets.inc.xhtml"
+    text, crlf = _read(xhtml)
+    _write_if_changed(xhtml, _insert_after_once(
+        text, "chrome://browser/content/ZenPreloadedScripts.js",
+        f'<script type="text/javascript" src="chrome://browser/content/zen-styles/{name}"></script>\n',
+        "zen-assets.inc.xhtml"), crlf)
+
+
+def apply(zen: Path = ZEN) -> None:
+    set_prefs(zen, PREFS)
+    if (zen / "engine" / "toolkit").exists():
+        install_updater_cert(zen)
+    apply_source_edits(zen)
+    add_stylesheet(zen, "tranduil-look.css", LOOK.read_text(encoding="utf-8"))
+    for script in ("tranduil-glide.js", "tranduil-pins.js"):
+        add_window_script(zen, script, (ROOT / "zen" / script).read_text(encoding="utf-8"))
+
+
+def main() -> int:
+    apply()
+    print(f"Tranduil layer applied to {ZEN}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

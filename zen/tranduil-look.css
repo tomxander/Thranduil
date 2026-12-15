@@ -1,0 +1,481 @@
+/* Tranduil: Search's window on Zen (first pass, Z2).
+ *
+ * Every number comes from Search's own source (driceroland/Search at 258ef5b, Sources/Search),
+ * mostly Design.swift; the file and line are noted beside each. Search is MIT licensed:
+ * Copyright (c) 2026 Office Commun (see LICENSES/search.txt). Linked after Zen's own
+ * zen-browser-ui.css by scripts/zapply.py, so it wins without editing Zen's files. */
+
+:root {
+  /* Palette (Design.swift:13-60): every colour is a grey pair, light / dark. */
+  --tr-frame: light-dark(#f4f4f4, #131313);     /* frame 0.955 / 0.075, :40 */
+  --tr-ground: light-dark(#ffffff, #1c1c1c);    /* ground 1.0 / 0.11, :33 */
+  --tr-ink: light-dark(#171717, #ededed);       /* ink 0.09 / 0.93 */
+  --tr-hairline: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.08)); /* CardEdge, :892 */
+  /* Greys beside the card (Greys.frame, Design.swift:114-117). */
+  --tr-live: light-dark(rgba(0, 0, 0, 0.0628), rgba(255, 255, 255, 0.0865));
+  --tr-hover: light-dark(rgba(0, 0, 0, 0.0419), rgba(255, 255, 255, 0.0595));
+  --tr-tile: light-dark(rgba(0, 0, 0, 0.0314), rgba(255, 255, 255, 0.0432));
+  --tr-pin-live: light-dark(rgba(0, 0, 0, 0.0995), rgba(255, 255, 255, 0.1243));
+  --tr-muted: light-dark(rgba(0, 0, 0, 0.4241), rgba(255, 255, 255, 0.5459));
+  --tr-faint: light-dark(rgba(0, 0, 0, 0.1309), rgba(255, 255, 255, 0.2649));
+
+  /* Metrics (Design.swift:231-350). */
+  --tr-card-gap: 8px;     /* cardGap, :243 */
+  --tr-card-radius: 8px;  /* window radius − 8, floored here for Windows' 8 px windows (:245-248) */
+  --tr-row: 28px;         /* sideRow, Prefs.swift:551 */
+  --tr-row-radius: 9px;   /* Side.swift:3255 */
+  --tr-title: 12.5px;     /* sideTitle, Prefs.swift:552 */
+  --tr-mark: 15px;        /* tabMark, :304 */
+  --tr-square: 34px;      /* pin square, Side.swift:120 */
+  --tr-pin-gap: 4px;      /* pinGap, Side.swift:121 */
+
+  /* Motion (Design.swift:557-705): quick and turn are easeOut 0.14 s; give is 0.97. */
+  --tr-quick: 140ms ease-out;
+  --zen-active-tab-scale: 0.97;
+  /* Search's springs (Design.swift: glide 0.34/0.82, settle 0.30/0.86), traced as CSS linear()
+   * by scripts/zmotion.py; a test keeps these equal to what it computes. */
+  --tr-glide-duration: 460ms;
+  --tr-glide: linear(0, 0.0305, 0.1054, 0.2047, 0.3141, 0.4239, 0.5277, 0.6217, 0.704, 0.7741, 0.8323, 0.8795, 0.9168, 0.9457, 0.9675, 0.9834, 0.9947, 1.0023, 1.007, 1.0097, 1.0109, 1.0111, 1.0105, 1.0096, 1.0084, 1.0072, 1.006, 1.0049, 1.0039, 1.003, 1.0023, 1.0017, 1);
+  --tr-settle-duration: 390ms;
+  --tr-settle: linear(0, 0.0281, 0.0973, 0.1892, 0.2909, 0.3937, 0.4918, 0.5817, 0.6616, 0.7308, 0.7896, 0.8385, 0.8785, 0.9106, 0.9361, 0.9558, 0.9709, 0.9821, 0.9903, 0.996, 1, 1.0025, 1.004, 1.0048, 1.005, 1.0049, 1.0046, 1.0041, 1.0036, 1.0031, 1.0026, 1.0022, 1);
+  /* The folded column sliding out on hover: Search's fold reaches 90% in about 95 ms. */
+  --zen-hidden-toolbar-transition-duration: 0.1s;
+
+  /* The page and the frame. */
+  --zen-browser-content-background: var(--tr-ground) !important;
+  --zen-main-browser-background: var(--tr-frame) !important;
+  --zen-main-browser-background-toolbar: var(--tr-frame) !important;
+  --zen-element-separation: var(--tr-card-gap) !important;
+}
+
+/* Spaces (Spaces.swift:79-86): a space with a colour washes the chrome behind the tabs (the
+ * column, the top, the ground round the card, never the page) with 7% of it on the light frame
+ * and 11% on the dark one. Zen gives the colour through --tr-space-colour (a zapply source edit);
+ * a space without one keeps the flat frame. */
+:root:not([zen-default-theme="true"]) {
+  --tr-frame: light-dark(color-mix(in srgb, var(--tr-space-colour, #f4f4f4) 7%, #f4f4f4),
+                         color-mix(in srgb, var(--tr-space-colour, #131313) 11%, #131313));
+}
+
+/* The frame: one flat grey behind the column, the top and the card (Design.swift:40). Zen
+ * paints a gradient here from inline styles, hence !important. */
+.zen-browser-generic-background::before,
+.zen-browser-generic-background::after,
+#zen-main-app-wrapper {
+  background: var(--tr-frame) !important;
+}
+.zen-browser-grain {
+  display: none !important;
+}
+
+/* The page as a card: inset 8, rounded, a 1 px edge, no heavy shadow (CardEdge, :851-894:
+ * the main page is the crisp card, hairline only). */
+#tabbrowser-tabbox #tabbrowser-tabpanels .browserSidebarContainer {
+  border-radius: var(--tr-card-radius) !important;
+  box-shadow: none !important;
+  outline: 1px solid var(--tr-hairline) !important;
+  outline-offset: -1px;
+}
+
+/* The column's top row (Design.swift:238-278): 52 high, the window buttons where Search's traffic
+ * lights sit (19 to 71 from the window's edge: 12 px circles 8 apart), then back, forward and
+ * reload, 26 px doors 4 apart, from 80. The design's Windows equivalent of the lights (spec 8). */
+#zen-sidebar-top-buttons {
+  --zen-toolbar-height: 52px !important;
+  min-height: 52px !important;
+  align-items: center !important;
+}
+#zen-sidebar-top-buttons .titlebar-buttonbox-container {
+  order: -1 !important;
+  align-items: center !important;
+  /* Its own width only: Zen counts it in the column's least width (getSidebarMinWidth). The row
+   * starts 5 in, so 14 + 5 = 19 to the first light, and 9 after the last puts the helm at 80. */
+  width: auto !important;
+  min-width: 0 !important;
+  flex: none !important;
+  margin-inline: 14px 9px !important;
+}
+#zen-sidebar-top-buttons .titlebar-buttonbox {
+  gap: 8px !important;
+  align-items: center !important;
+  margin-inline: 0 !important;
+}
+#zen-sidebar-top-buttons .titlebar-button {
+  appearance: none !important;
+  -moz-default-appearance: none !important;
+  width: 12px !important;
+  min-width: 12px !important;
+  height: 12px !important;
+  min-height: 12px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 50% !important;
+  list-style-image: none !important;
+  background-image: none !important;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12) !important;
+  transition: background-color var(--tr-quick);
+}
+#zen-sidebar-top-buttons .titlebar-button > .toolbarbutton-icon {
+  display: none !important;
+}
+/* macOS order: close, minimise, zoom. */
+#zen-sidebar-top-buttons .titlebar-close { order: -3; background-color: #ff5f57 !important; }
+#zen-sidebar-top-buttons .titlebar-min { order: -2; background-color: #febc2e !important; }
+#zen-sidebar-top-buttons :is(.titlebar-max, .titlebar-restore) { order: -1; background-color: #28c840 !important; }
+/* Behind other windows the lights rest in grey (Design.swift:41-42, resting 0.80 / 0.30). */
+:root:-moz-window-inactive #zen-sidebar-top-buttons .titlebar-button:not(:hover) {
+  background-color: light-dark(#cccccc, #4d4d4d) !important;
+}
+/* Their glyphs show while the pointer is on the group, as on a Mac. */
+#zen-sidebar-top-buttons .titlebar-button::before {
+  display: block;
+  width: 12px;
+  font: 600 10px/12px system-ui, sans-serif;
+  text-align: center;
+  color: rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  transition: opacity var(--tr-quick);
+}
+#zen-sidebar-top-buttons .titlebar-buttonbox:hover .titlebar-button::before { opacity: 1; }
+#zen-sidebar-top-buttons .titlebar-close::before { content: "\00d7"; }
+#zen-sidebar-top-buttons .titlebar-min::before { content: "\2212"; }
+#zen-sidebar-top-buttons :is(.titlebar-max, .titlebar-restore)::before { content: "+"; }
+
+/* The column's least width. Zen measures the caption buttons for it once at startup, before this
+ * sheet shrinks them, and writes the stale 254 px inline. 204 fits the row: 5 + 80 to the helm,
+ * three doors and gaps (86), 4 + the menu (28), 5. (Search's least is 120, but it then moves the
+ * helm to a row of its own, which isn't built yet.) */
+#navigator-toolbox {
+  --zen-toolbox-min-width: 204px !important;
+}
+
+/* Zen's compact-mode toggle and the separator after it: Search has neither. */
+#zen-sidebar-top-buttons :is(#zen-toggle-compact-mode, #zen-sidebar-top-buttons-separator) {
+  display: none !important;
+}
+#zen-sidebar-top-buttons-customization-target {
+  flex: 1 !important;
+  gap: 4px !important;
+}
+#zen-sidebar-top-buttons :is(#back-button, #forward-button, #reload-button, #stop-button, #PanelUI-menu-button) {
+  --toolbarbutton-inner-padding: 5px !important;
+  --toolbarbutton-outer-padding: 0px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+#zen-sidebar-top-buttons :is(#back-button, #forward-button, #reload-button, #stop-button, #PanelUI-menu-button) > .toolbarbutton-icon {
+  width: 26px !important;
+  height: 26px !important;
+  padding: 5px !important;
+  border-radius: 7px !important;
+}
+/* Search has no menu button; on Windows it is the way into settings, so it stays, at the far end. */
+#zen-sidebar-top-buttons #PanelUI-button {
+  order: 99 !important;
+  margin-inline-start: auto !important;
+}
+
+/* The column's foot (Side.swift:2387-2460): 26 px doors, 10 from the edges, left-aligned. The
+ * "+" goes: Search's "+ New tab" row under the tabs does that job. */
+#zen-sidebar-foot-buttons {
+  padding: 0 10px 10px !important;
+  gap: 2px !important;
+}
+#zen-sidebar-foot-buttons #zen-create-new-button {
+  display: none !important;
+}
+#zen-sidebar-foot-buttons .toolbarbutton-1 > .toolbarbutton-icon {
+  width: 26px !important;
+  height: 26px !important;
+  padding: 5px !important;
+  border-radius: 7px !important;
+}
+
+/* Tab rows (Side.swift:2960-3346): 28 high, radius 9, 12.5 px titles, 15 px icons, 2 apart. */
+#navigator-toolbox #tabbrowser-tabs {
+  --tab-min-height: var(--tr-row) !important;
+  --tab-margin-block: 1px !important;
+  --border-radius-medium: var(--tr-row-radius) !important;
+  --tab-padding-inline: 10px !important;
+  --tab-background-color-hover: var(--tr-hover) !important;
+  font-size: var(--tr-title) !important;
+}
+#tabbrowser-tabs .tabbrowser-tab .tab-icon-image,
+#tabbrowser-tabs .tabbrowser-tab .tab-icon-stack {
+  width: var(--tr-mark) !important;
+  height: var(--tr-mark) !important;
+}
+/* Live row: the frame's wash, no shadow; other rows' titles in the muted grey. */
+/* Zen sets these on zen-workspace with !important, from a sheet that loads after ours; the :root
+ * prefix outranks it. The row fill is also set directly, since Firefox paints it as an image. */
+:root zen-workspace,
+:root #tabbrowser-tabs {
+  --tab-background-color-selected: var(--tr-live) !important;
+  --tab-box-shadow-selected: none !important;
+}
+#tabbrowser-tabs .tabbrowser-tab:not([zen-essential])[visuallyselected] .tab-background {
+  background: var(--tr-live) !important;
+  box-shadow: none !important;
+}
+#tabbrowser-tabs .tabbrowser-tab:not([selected]) .tab-label {
+  color: var(--tr-muted);
+  transition: color var(--tr-quick);
+}
+#tabbrowser-tabs .tabbrowser-tab:not([selected]):hover .tab-label {
+  color: color-mix(in srgb, var(--tr-ink) 70%, transparent);
+}
+/* The close cross: hover only, a 15 px circle with ink at 7% behind it (Side.swift:3217-3240). */
+#tabbrowser-tabs .tabbrowser-tab .tab-close-button {
+  width: 15px !important;
+  height: 15px !important;
+  border-radius: 50% !important;
+  background: color-mix(in srgb, currentColor 7%, transparent) !important;
+}
+
+/* Pins as Search's squares (Side.swift:1395-1463, 2677-2882): up to 34, 4 apart, 4 a row. */
+#zen-essentials {
+  --tab-min-height: var(--tr-square) !important;
+}
+/* Search's pin rows (Side.swift:1390-1460): each row splits the column's width between its own
+ * pins, edge to edge, 34 tall; at most four a row, as even as can be with the fuller rows first
+ * (5 = 3+2, 7 = 4+3, 9 = 3+3+3); up to three keep one row of three places. The count picks the
+ * per-row number. Ten comes out 4+4+2 here, not Search's 4+3+3: CSS can't say that one. */
+.zen-essentials-container {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: var(--tr-pin-gap) !important;
+  --tr-pins-a-row: 4;
+}
+.zen-essentials-container:is(:has(> :nth-child(5):last-child), :has(> :nth-child(6):last-child), :has(> :nth-child(9):last-child)) {
+  --tr-pins-a-row: 3;
+}
+.zen-essentials-container > .tabbrowser-tab {
+  flex: 1 1 calc((100% - (var(--tr-pins-a-row) - 1) * var(--tr-pin-gap)) / var(--tr-pins-a-row) - 0.5px) !important;
+  min-width: 20px !important;
+  max-width: none !important;
+  width: auto !important;
+}
+.zen-essentials-container:not(:has(> :nth-child(4))) > .tabbrowser-tab {
+  flex: 0 0 calc((100% - 2 * var(--tr-pin-gap)) / 3) !important;
+}
+.tabbrowser-tab[zen-essential="true"] {
+  --border-radius-medium: var(--tr-row-radius) !important;
+  max-height: var(--tr-square) !important;
+}
+.tabbrowser-tab[zen-essential="true"] .tab-background {
+  background: var(--tr-tile) !important;
+  box-shadow: none !important;
+}
+.tabbrowser-tab[zen-essential="true"]:hover .tab-background {
+  background: var(--tr-live) !important;
+}
+.tabbrowser-tab[zen-essential="true"][selected] .tab-background {
+  background: var(--tr-pin-live) !important;
+}
+
+/* A pinned square with no icon shows its letter instead (Side.swift:2770-2788; the letter comes
+ * from zen/tranduil-pins.js): 12/34 of the square, medium weight, the muted grey, 70% ink under
+ * the pointer and full ink when live. */
+.tabbrowser-tab[zen-essential="true"] {
+  position: relative;
+}
+.tabbrowser-tab[zen-essential="true"][tranduil-letter]:not([image]) .tab-icon-image {
+  visibility: hidden !important;
+}
+.tabbrowser-tab[zen-essential="true"][tranduil-letter]:not([image])::after {
+  content: attr(tranduil-letter);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 500 12px/1 system-ui, sans-serif;
+  color: var(--tr-muted);
+  pointer-events: none;
+  transition: color var(--tr-quick);
+}
+.tabbrowser-tab[zen-essential="true"][tranduil-letter]:not([image]):hover::after {
+  color: color-mix(in srgb, var(--tr-ink) 70%, transparent);
+}
+.tabbrowser-tab[zen-essential="true"][tranduil-letter]:not([image])[visuallyselected]::after {
+  color: var(--tr-ink);
+}
+
+/* "+ New tab": a faint row under the tabs (Side.swift:2328-2341, Quiet 3349-3388). */
+#tabbrowser-tabs #tabs-newtab-button {
+  min-height: var(--tr-row) !important;
+  border-radius: var(--tr-row-radius) !important;
+  font-size: var(--tr-title) !important;
+  color: var(--tr-faint) !important;
+  background: transparent !important;
+  transition: color var(--tr-quick), background-color var(--tr-quick);
+}
+#tabbrowser-tabs #tabs-newtab-button:hover {
+  color: color-mix(in srgb, var(--tr-ink) 70%, transparent) !important;
+  background: var(--tr-hover) !important;
+}
+
+/* The floating address field (Omnibox.swift:90-213): 560 wide, radius 14, a hairline and a soft
+ * shadow, 22 px text inside 14 px of padding. */
+/* Zen sizes the floating field from variables its JavaScript sets inline
+ * (ZenUIManager.updateTabsToolbar); a stylesheet !important beats an inline value. */
+:root,
+#urlbar {
+  --zen-urlbar-width: min(560px, calc(100vw - 28px)) !important;
+  --zen-urlbar-floating-min-width: 0px !important;
+}
+#urlbar[open][zen-floating-urlbar="true"] {
+  font-size: 1em !important;
+}
+/* No toolbar: the docked address field in the column is hidden (Side.swift:400 shows it only
+ * with the "address line" option). Ctrl+L opens the same element as a top-layer popover that
+ * floats over the page, so collapsing its row here doesn't hide the floating field. The doubled
+ * ID beats Zen's own !important heights. Not display:none: Zen measures this element. */
+:root[zen-single-toolbar="true"] #urlbar-container#urlbar-container,
+:root[zen-single-toolbar="true"] #nav-bar#nav-bar {
+  height: 0 !important;
+  min-height: 0 !important;
+  max-height: 0 !important;
+  margin-block: 0 !important;
+  padding-block: 0 !important;
+  border: 0 !important;
+  overflow: clip !important;
+}
+
+/* While the field floats, the page card is covered with the ground colour at 74%, clipped to the
+ * card's corners (Omnibox.swift:122-123), fading in and out over Search's quick 0.14 s. */
+.browserStack::after {
+  /* .browserStack is a one-cell grid, so this sits over the page without taking any room. */
+  content: "";
+  grid-area: 1 / 1;
+  align-self: stretch;
+  justify-self: stretch;
+  background: color-mix(in srgb, var(--tr-ground) 74%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--tr-quick);
+  z-index: 1;
+}
+:root:has(#urlbar[open][zen-floating-urlbar="true"]) .browserStack::after {
+  opacity: 1;
+}
+
+#urlbar#urlbar[zen-floating-urlbar="true"] .urlbar-background {
+  border-radius: 14px !important;
+  outline: 1px solid var(--tr-hairline) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06) !important;
+  background: var(--tr-ground) !important;
+}
+
+/* Zen's extras that Search doesn't have. */
+#zen-media-controls-toolbar,
+.pinned-tabs-container-separator,
+#zen-current-workspace-indicator-container,
+.zen-current-workspace-indicator {
+  display: none !important;
+}
+
+/* The floating field comes in from 97% with a fade (Omnibox.swift:166), on Search's quick. */
+@keyframes tr-field-in {
+  from { opacity: 0; scale: 0.97; }
+  to { opacity: 1; scale: 1; }
+}
+#urlbar[open][zen-floating-urlbar="true"] {
+  animation: tr-field-in var(--tr-quick);
+}
+/* Row fills fade on hover and selection on the same quick (Side.swift:3305-3341). */
+#tabbrowser-tabs .tabbrowser-tab .tab-background {
+  transition: background-color var(--tr-quick), box-shadow var(--tr-quick) !important;
+}
+
+/* Peek (Peek.swift:291-356) on Zen's glance: the panel 82% x 86% of the page, 12 px corners, a
+ * 1 px hairline, a deep soft shadow; the page behind stays put under 22% black (zapply stops Zen
+ * shrinking and fading it). */
+:is(.browserSidebarContainer.zen-glance-overlay, #zen-glance-detached) .browserContainer {
+  width: 82% !important;
+  height: 86% !important;
+}
+:is(.browserSidebarContainer.zen-glance-overlay, #zen-glance-detached) .browserContainer .browserStack {
+  border-radius: 12px !important;
+  outline: 1px solid var(--tr-hairline);
+  outline-offset: -1px;
+  box-shadow: 0 10px 60px rgba(0, 0, 0, 0.25) !important;
+}
+#tabbrowser-tabpanels .browserSidebarContainer.zen-glance-background .browserStack::after {
+  background: rgba(0, 0, 0, 0.22);
+  opacity: 1;
+}
+
+/* The peek's buttons (Peek.swift:363-388): 28 px circles in the ground colour with a hairline,
+ * an ink glyph, the hover grey under the pointer. */
+.zen-glance-sidebar-container toolbarbutton {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  padding: 0 !important;
+  background: var(--tr-ground) !important;
+  border: 1px solid var(--tr-hairline) !important;
+  box-shadow: none !important;
+  color: var(--tr-ink) !important;
+  fill: var(--tr-ink) !important;
+  transition: background-color var(--tr-quick) !important;
+}
+.zen-glance-sidebar-container toolbarbutton:hover {
+  background: color-mix(in srgb, var(--tr-ink) 4%, var(--tr-ground)) !important;
+}
+.zen-glance-sidebar-container toolbarbutton .toolbarbutton-icon {
+  width: 14px !important;
+  height: 14px !important;
+}
+
+/* The gliding highlight (zen/tranduil-glide.js): one fill per window that moves to the selected
+ * row on Search's glide spring, behind the rows; the rows' own selected fill steps aside. */
+zen-workspace {
+  isolation: isolate;
+}
+#tranduil-glide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: var(--tr-row-radius);
+  background: var(--tr-live);
+  opacity: 0;
+  transition: opacity var(--tr-quick);
+}
+#tranduil-glide[gliding] {
+  transition: transform var(--tr-glide-duration) var(--tr-glide),
+              width var(--tr-glide-duration) var(--tr-glide),
+              height var(--tr-glide-duration) var(--tr-glide),
+              opacity var(--tr-quick);
+}
+:root[tranduil-glide] #tabbrowser-tabs .tabbrowser-tab:not([zen-essential])[visuallyselected] .tab-background {
+  background: transparent !important;
+}
+
+/* Rows opening, closing and moving (Side.swift:607-611, 1696): Search's settle spring. Firefox
+ * grows and shrinks a vertical row's grid (tabs.css, [height-animating]) and slides rows aside
+ * on a drag (--tab-dragover-transition); both take the spring here. */
+#tabbrowser-tabs .tabbrowser-tab[height-animating],
+#tabbrowser-tabs .tabbrowser-tab[height-animating]:not([fadein]) {
+  transition-duration: var(--tr-settle-duration) !important;
+  transition-timing-function: var(--tr-settle) !important;
+}
+#tabbrowser-tabs {
+  --tab-dragover-transition: transform var(--tr-settle-duration) var(--tr-settle) !important;
+}
+
+/* Reduce motion: Search's transitions become instant. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --tr-quick: 0s;
+  }
+  #urlbar[open][zen-floating-urlbar="true"] {
+    animation: none;
+  }
+  :root {
+    --tr-settle-duration: 0ms;
+    --tr-glide-duration: 0ms;
+  }
+}
