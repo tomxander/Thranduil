@@ -18,6 +18,7 @@
   --tr-pin-live: light-dark(rgba(0, 0, 0, 0.0995), rgba(255, 255, 255, 0.1243));
   --tr-muted: light-dark(rgba(0, 0, 0, 0.4241), rgba(255, 255, 255, 0.5459));
   --tr-faint: light-dark(rgba(0, 0, 0, 0.1309), rgba(255, 255, 255, 0.2649));
+  --tr-line: light-dark(#e8e8e8, #333333);   /* Palette.hairline 0.91 / 0.20, opaque, :37 */
 
   /* Metrics (Design.swift:231-350). */
   --tr-card-gap: 8px;     /* cardGap, :243 */
@@ -29,9 +30,10 @@
   --tr-square: 34px;      /* pin square, Side.swift:120 */
   --tr-pin-gap: 4px;      /* pinGap, Side.swift:121 */
 
-  /* Motion (Design.swift:557-705): quick and turn are easeOut 0.14 s; give is 0.97. */
+  /* Motion (Design.swift:557-705): quick and turn are easeOut 0.14 s. A pressed row doesn't
+   * shrink: Search's "give" is off unless asked for (Prefs.swift:2127). */
   --tr-quick: 140ms ease-out;
-  --zen-active-tab-scale: 0.97;
+  --zen-active-tab-scale: 1;
   /* Search's springs (Design.swift: glide 0.34/0.82, settle 0.30/0.86), traced as CSS linear()
    * by scripts/zmotion.py; a test keeps these equal to what it computes. */
   --tr-glide-duration: 460ms;
@@ -46,6 +48,14 @@
   --zen-main-browser-background: var(--tr-frame) !important;
   --zen-main-browser-background-toolbar: var(--tr-frame) !important;
   --zen-element-separation: var(--tr-card-gap) !important;
+}
+/* The column's own padding: 10 at each side of everything in it (Side.swift:406, 1014), and the
+ * card starts right where the column ends (App.swift:980), so a row's edge is 10 from the card.
+ * Zen's is 5. */
+:root #browser,
+:root zen-library {
+  --zen-min-toolbox-padding: 10px !important;
+  --zen-toolbox-padding: 10px !important;
 }
 
 /* Spaces (Spaces.swift:79-86): a space with a colour washes the chrome behind the tabs (the
@@ -77,36 +87,39 @@
   outline-offset: -1px;
 }
 
-/* The column's top row (Design.swift:238-278): 52 high, the window buttons where Search's traffic
- * lights sit (19 to 71 from the window's edge: 12 px circles 8 apart), then back, forward and
- * reload, 26 px doors 4 apart, from 80. The design's Windows equivalent of the lights (spec 8). */
+/* The column's top row (Design.swift:238-278, Lights.swift): 52 high; the window buttons where
+ * Search's traffic lights sit, 14 px, 23 apart centre to centre, from 19 to 79 with the first
+ * centred at 26, 26 (Design.swift:258-261, Lights.swift:20); then back, forward and reload,
+ * 26 px doors 4 apart, the first at 90: the column's 10 and sideLights 80 (Design.swift:273). */
 #zen-sidebar-top-buttons {
   --zen-toolbar-height: 52px !important;
   min-height: 52px !important;
+  height: 52px;
+  margin-block: 0 !important;
   align-items: center !important;
 }
 #zen-sidebar-top-buttons .titlebar-buttonbox-container {
   order: -1 !important;
   align-items: center !important;
   /* Its own width only: Zen counts it in the column's least width (getSidebarMinWidth). The row
-   * starts 5 in, so 14 + 5 = 19 to the first light, and 9 after the last puts the helm at 80. */
+   * starts 10 in, so 9 more puts the first light at 19, and 11 after the last the back door at 90. */
   width: auto !important;
   min-width: 0 !important;
   flex: none !important;
-  margin-inline: 14px 9px !important;
+  margin-inline: 9px 11px !important;
 }
 #zen-sidebar-top-buttons .titlebar-buttonbox {
-  gap: 8px !important;
+  gap: 9px !important;
   align-items: center !important;
   margin-inline: 0 !important;
 }
 #zen-sidebar-top-buttons .titlebar-button {
   appearance: none !important;
   -moz-default-appearance: none !important;
-  width: 12px !important;
-  min-width: 12px !important;
-  height: 12px !important;
-  min-height: 12px !important;
+  width: 14px !important;
+  min-width: 14px !important;
+  height: 14px !important;
+  min-height: 14px !important;
   padding: 0 !important;
   margin: 0 !important;
   border-radius: 50% !important;
@@ -129,8 +142,8 @@
 /* Their glyphs show while the pointer is on the group, as on a Mac. */
 #zen-sidebar-top-buttons .titlebar-button::before {
   display: block;
-  width: 12px;
-  font: 600 10px/12px system-ui, sans-serif;
+  width: 14px;
+  font: 600 11px/14px system-ui, sans-serif;
   text-align: center;
   color: rgba(0, 0, 0, 0.55);
   opacity: 0;
@@ -142,39 +155,63 @@
 #zen-sidebar-top-buttons :is(.titlebar-max, .titlebar-restore)::before { content: "+"; }
 
 /* The column's least width. Zen measures the caption buttons for it once at startup, before this
- * sheet shrinks them, and writes the stale 254 px inline. 204 fits the row: 5 + 80 to the helm,
- * three doors and gaps (86), 4 + the menu (28), 5. (Search's least is 120, but it then moves the
+ * sheet shrinks them, and writes the stale 254 px inline. 216 fits the row: 10 + 80 to the helm,
+ * three doors and gaps (86), 4 + the menu (26), 10. (Search's least is 120, but it then moves the
  * helm to a row of its own, which isn't built yet.) */
 #navigator-toolbox {
-  --zen-toolbox-min-width: 204px !important;
+  --zen-toolbox-min-width: 216px !important;
 }
 
-/* The folded column (SideIcons.swift): Zen moves the top row into the nav-bar, so there it stays
- * shown, as Search's icon column has it: the lights in a row at the top (three 12 px lights 8
- * apart fill 52), then back, forward and reload stacked, then the menu. */
+/* The folded column (SideIcons.swift:25-30, Lights.swift:157-173): 52 wide, 32 px tiles with 10
+ * either side, 2 apart. Zen moves the top row into the nav-bar, so there it stays shown, as
+ * Search's icon column has it: the lights stacked, the first centred 22 down, in an 80 high band;
+ * back, forward and reload stacked 4 apart under it, then 8 to the tiles. No menu button. */
+:root:not([zen-sidebar-expanded="true"]) {
+  --tab-min-width: 32px !important;
+  --zen-toolbox-max-width: 52px !important;
+}
+/* Zen drops the folded column by a toolbar's height for window buttons on the far side; ours
+ * sit in the column itself, at its top. */
+:root:not([zen-sidebar-expanded="true"]) #navigator-toolbox#navigator-toolbox {
+  margin-top: 0 !important;
+}
+/* Firefox decides a toolbar overflows by adding its buttons' widths side by side, so a stacked
+ * column of doors always "overflows" and reload went into a hidden menu. Buttons that aren't
+ * static or relative are left out of that sum; sticky lays out exactly like relative here. */
+:root:not([zen-sidebar-expanded="true"]) #zen-sidebar-top-buttons-customization-target > * {
+  position: sticky !important;
+}
 :root[zen-single-toolbar="true"]:not([zen-sidebar-expanded="true"]) #nav-bar#nav-bar {
-  /* 12 + the lights (12) + 8 + three doors (3 x 26 + 2 x 4) + 4 + the menu (28) + 8 */
-  height: 158px !important;
-  min-height: 158px !important;
+  /* 15 + the lights (3 x 14 + 2 x 9) + 5 to close the band at 80 + three doors (3 x 26 + 2 x 4) + 8 */
+  height: 174px !important;
+  min-height: 174px !important;
   max-height: none !important;
   overflow: visible !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
   justify-content: flex-start !important;
-  padding: 12px 0 8px !important;
+  padding: 15px 0 8px !important;
   margin: 0 !important;
 }
-:root:not([zen-sidebar-expanded="true"]) #zen-sidebar-top-buttons {
+:root:not([zen-sidebar-expanded="true"]) #zen-sidebar-top-buttons#zen-sidebar-top-buttons {
   flex-direction: column !important;
   align-items: center !important;
+  justify-content: flex-start !important;
   width: 100% !important;
   min-height: 0 !important;
   height: auto !important;
-  gap: 8px !important;
+  max-height: none !important;
+  gap: 5px !important;
 }
-:root:not([zen-sidebar-expanded="true"]) #zen-sidebar-top-buttons .titlebar-buttonbox-container {
+:root:not([zen-sidebar-expanded="true"]) #zen-sidebar-top-buttons :is(.titlebar-buttonbox-container, #zen-sidebar-top-buttons-customization-target) {
   margin: 0 !important;
+  padding: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+:root:not([zen-sidebar-expanded="true"]) #zen-sidebar-top-buttons .titlebar-buttonbox {
+  flex-direction: column !important;
 }
 :root:not([zen-sidebar-expanded="true"]) #zen-sidebar-top-buttons-customization-target {
   flex: none !important;
@@ -182,8 +219,51 @@
   align-items: center !important;
   gap: 4px !important;
 }
-:root:not([zen-sidebar-expanded="true"]) #zen-sidebar-top-buttons #PanelUI-button {
+:root:not([zen-sidebar-expanded="true"]) #zen-sidebar-top-buttons :is(#PanelUI-button, #nav-bar-overflow-button) {
+  display: none !important;
+}
+/* Tiles: the live one in the pin grey, marks 16 at 85% unless live or under the pointer
+ * (SideIcons.swift:263-266, 399-409). */
+:root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs .tabbrowser-tab {
+  --tab-min-height: 32px !important;
+  --tab-collapsed-width: 32px !important;
+  width: 32px !important;
+  min-width: 32px !important;
+  max-width: 32px !important;
+}
+:root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs .tabbrowser-tab :is(.tab-stack, .tab-background, .tab-content) {
+  width: 32px !important;
+  min-width: 0 !important;
+  max-width: 32px !important;
+  margin-inline: 0 !important;
+}
+:root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs .tabbrowser-tab .tab-content {
+  padding: 0 !important;
+  justify-content: center !important;
+}
+:root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs #tabs-newtab-button {
+  width: 32px !important;
+  min-width: 0 !important;
+  max-width: 32px !important;
+  margin-inline: 10px !important;
+  padding: 0 !important;
+  justify-content: center !important;
+}
+:root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs #tabs-newtab-button > .toolbarbutton-text {
+  display: none !important;
+}
+:root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) .tab-icon-image {
+  width: 16px !important;
+  height: 16px !important;
+}
+:root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) .tab-icon-stack {
   margin: 0 !important;
+}
+:root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs .tabbrowser-tab:not([visuallyselected]):not(:hover) .tab-icon-stack {
+  opacity: 0.85;
+}
+:root:not([zen-sidebar-expanded="true"]) #tranduil-glide {
+  background: var(--tr-pin-live);
 }
 
 /* Zen's compact-mode toggle and the separator after it: Search has neither. */
@@ -194,17 +274,43 @@
   flex: 1 !important;
   gap: 4px !important;
 }
-#zen-sidebar-top-buttons :is(#back-button, #forward-button, #reload-button, #stop-button, #PanelUI-menu-button) {
-  --toolbarbutton-inner-padding: 5px !important;
+/* Doors (Side.swift:3526-3564): 26 px, radius 8, an 11 pt glyph (14 px here). Muted at rest; under
+ * the pointer ink at 70% on the hover grey; on, ink on the wash; disabled at half; fades on quick. */
+:is(#zen-sidebar-top-buttons, #zen-sidebar-foot-buttons) .toolbarbutton-1 {
+  --toolbarbutton-inner-padding: 6px !important;
   --toolbarbutton-outer-padding: 0px !important;
+  --toolbarbutton-border-radius: 8px !important;
+  --toolbarbutton-hover-background: var(--tr-hover) !important;
+  --toolbarbutton-active-background: var(--tr-live) !important;
   margin: 0 !important;
   padding: 0 !important;
+  fill: var(--tr-muted) !important;
+  color: var(--tr-muted) !important;
 }
-#zen-sidebar-top-buttons :is(#back-button, #forward-button, #reload-button, #stop-button, #PanelUI-menu-button) > .toolbarbutton-icon {
+:is(#zen-sidebar-top-buttons, #zen-sidebar-foot-buttons) .toolbarbutton-1 > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
   width: 26px !important;
   height: 26px !important;
-  padding: 5px !important;
-  border-radius: 7px !important;
+  min-width: 26px !important;
+  padding: 6px !important;
+  border-radius: 8px !important;
+  transition: background-color var(--tr-quick), fill var(--tr-quick);
+}
+:is(#zen-sidebar-top-buttons, #zen-sidebar-foot-buttons) .toolbarbutton-1:not([disabled]):hover {
+  fill: color-mix(in srgb, var(--tr-ink) 70%, transparent) !important;
+  color: color-mix(in srgb, var(--tr-ink) 70%, transparent) !important;
+}
+:is(#zen-sidebar-top-buttons, #zen-sidebar-foot-buttons) .toolbarbutton-1:not([disabled]):hover > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+  background-color: var(--tr-hover) !important;
+}
+:is(#zen-sidebar-top-buttons, #zen-sidebar-foot-buttons) .toolbarbutton-1:is([open], [checked]) > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack),
+:is(#zen-sidebar-top-buttons, #zen-sidebar-foot-buttons) .toolbarbutton-1:not([disabled]):hover:active > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+  background-color: var(--tr-live) !important;
+}
+:is(#zen-sidebar-top-buttons, #zen-sidebar-foot-buttons) .toolbarbutton-1:is([open], [checked]) {
+  fill: var(--tr-ink) !important;
+}
+:is(#zen-sidebar-top-buttons, #zen-sidebar-foot-buttons) .toolbarbutton-1[disabled] > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+  opacity: 0.5 !important;
 }
 /* Search has no menu button; on Windows it is the way into settings, so it stays, at the far end. */
 #zen-sidebar-top-buttons #PanelUI-button {
@@ -220,12 +326,6 @@
 }
 #zen-sidebar-foot-buttons #zen-create-new-button {
   display: none !important;
-}
-#zen-sidebar-foot-buttons .toolbarbutton-1 > .toolbarbutton-icon {
-  width: 26px !important;
-  height: 26px !important;
-  padding: 5px !important;
-  border-radius: 7px !important;
 }
 
 /* Tab rows (Side.swift:2960-3346): 28 high, radius 9, 12.5 px titles, 15 px icons, 2 apart. */
@@ -263,17 +363,69 @@
 }
 #tabbrowser-tabs .tabbrowser-tab:not([selected]) .tab-label {
   color: var(--tr-muted);
-  transition: color var(--tr-quick);
 }
+#tabbrowser-tabs .tabbrowser-tab[selected] .tab-label {
+  color: var(--tr-ink);
+}
+/* Hover changes at once in Search; it never fades (Side.swift:3287, 3333). */
 #tabbrowser-tabs .tabbrowser-tab:not([selected]):hover .tab-label {
   color: color-mix(in srgb, var(--tr-ink) 70%, transparent);
 }
-/* The close cross: hover only, a 15 px circle with ink at 7% behind it (Side.swift:3217-3240). */
-#tabbrowser-tabs .tabbrowser-tab .tab-close-button {
+/* The fill spans the row: 10 to 222 in a 232 column, nothing inset. */
+#tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) .tab-background {
+  margin-inline: 0 !important;
+}
+/* A long title ends in an ellipsis at rest (AtRestLine.swift:114-116). Under the pointer it keeps
+ * its length and fades out over 16 px, then leaves 26 clear for the cross (Side.swift:3207-3217). */
+#tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) .tab-label-container {
+  overflow: hidden !important;
+  min-width: 0 !important;
+  mask-image: none !important;
+}
+#tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) .tab-label {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+#tabbrowser-tabs .tabbrowser-tab:not([zen-essential]):hover .tab-label {
+  text-overflow: clip !important;
+}
+#tabbrowser-tabs .tabbrowser-tab:not([zen-essential]):hover .tab-label-container {
+  mask-image: linear-gradient(to left, transparent 0, black 16px) !important;
+}
+/* The close cross (Side.swift:3221-3244): under the pointer only, a 15 px disc of ink at 7%, an
+ * 8 pt cross in the opaque muted grey, 7 from the row's right edge (the row keeps 10, so it
+ * reaches 3 into it); the title stops 26 short of the edge meanwhile. */
+#tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) .tab-close-button {
+  display: flex !important;
   width: 15px !important;
+  min-width: 15px !important;
   height: 15px !important;
+  padding: 0 !important;
+  margin-inline: 4px -3px !important;
   border-radius: 50% !important;
-  background: color-mix(in srgb, currentColor 7%, transparent) !important;
+  /* Zen draws the cross as two 1.5 px lines; Search's is 8 pt, in the opaque muted grey. */
+  --zen-tab-button-line-length: 8px !important;
+  background: color-mix(in srgb, var(--tr-ink) 7%, transparent) !important;
+  color: light-dark(#8c8c8c, #949494) !important;
+  outline: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+#tabbrowser-tabs .tabbrowser-tab:not([zen-essential]):hover .tab-close-button {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+#tabbrowser-tabs .tabbrowser-tab:not([zen-essential]):not(:hover) .tab-close-button {
+  /* Out of the row at rest, so the title runs to the 10 px edge. */
+  position: absolute !important;
+}
+/* Ten under the pinned squares before the rows (Side.swift:855). */
+#zen-essentials:has(.tabbrowser-tab) {
+  margin-bottom: 10px !important;
 }
 
 /* Pins as Search's squares (Side.swift:1395-1463, 2677-2882): up to 34, 4 apart, 4 a row. */
@@ -346,6 +498,26 @@
 }
 
 /* "+ New tab": a faint row under the tabs (Side.swift:2328-2341, Quiet 3349-3388). */
+/* Its plus is 10 pt in a 15 slot, 10 from the row's edge, 8 before the label, so the label lines up
+ * with the titles above it; 2 above it (Side.swift:2324-2334, 3361-3377). */
+#tabbrowser-tabs #tabs-newtab-button {
+  padding: 0 10px !important;
+  margin-inline: 0 !important;
+  margin-block-start: 2px !important;
+  gap: 8px !important;
+}
+#tabbrowser-tabs #tabs-newtab-button > .toolbarbutton-icon {
+  width: 15px !important;
+  height: 15px !important;
+  min-width: 15px !important;
+  padding: 2px !important;
+  margin: 0 !important;
+  background: transparent !important;
+}
+#tabbrowser-tabs #tabs-newtab-button > .toolbarbutton-text {
+  padding: 0 !important;
+  margin: 0 !important;
+}
 #tabbrowser-tabs #tabs-newtab-button {
   min-height: var(--tr-row) !important;
   border-radius: var(--tr-row-radius) !important;
@@ -359,18 +531,70 @@
   background: var(--tr-hover) !important;
 }
 
-/* The floating address field (Omnibox.swift:90-213): 560 wide, radius 14, a hairline and a soft
- * shadow, 22 px text inside 14 px of padding. */
+/* The floating address field (Omnibox.swift:90-213, App.swift:1231-1239). Ctrl+L opens it over
+ * the page: 50 high (a 22 px line with 14 above and below, 22 at the sides), 15.5 px regular ink
+ * text, no icons at its left, radius 14, a 1 px hairline and a soft shadow. It is centred in the
+ * room to the right of the column (zen/tranduil-room.js keeps --tr-room-left), min(560, room − 28)
+ * wide, and sits 30 above that room's middle: its top is half the height less 55. */
 /* Zen sizes the floating field from variables its JavaScript sets inline
  * (ZenUIManager.updateTabsToolbar); a stylesheet !important beats an inline value. */
 :root,
 #urlbar {
-  --zen-urlbar-width: min(560px, calc(100vw - 28px)) !important;
+  --tr-room: calc(100vw - var(--tr-room-left, 0px));
+  --zen-urlbar-width: min(560px, calc(var(--tr-room) - 28px)) !important;
   --zen-urlbar-floating-min-width: 0px !important;
+  --tr-line: light-dark(#e8e8e8, #333333);      /* Palette.hairline 0.91 / 0.20, Design.swift:37 */
+  --tr-wash: light-dark(#efefef, #2d2d2d);      /* Palette.wash, :38 */
+  --tr-hover-row: light-dark(#f6f6f6, #262626); /* Palette.hover, :39 */
 }
-#urlbar[open][zen-floating-urlbar="true"] {
-  font-size: 1em !important;
+#urlbar#urlbar[open][zen-floating-urlbar="true"] {
+  --urlbar-container-height: 50px !important;
+  --urlbar-height: 50px !important;
+  --urlbar-min-height: 50px !important;
+  --urlbar-margin-inline: 0px !important;
+  font-size: 15.5px !important;
+  left: calc(var(--tr-room-left, 0px) + var(--tr-room) / 2) !important;
+  top: calc(50vh - 55px) !important;
 }
+#urlbar[open][zen-floating-urlbar="true"] .urlbar-input-container {
+  height: 50px !important;
+  min-height: 50px !important;
+  padding: 14px 22px !important;
+  border: 0 !important;
+}
+#urlbar[open][zen-floating-urlbar="true"] .urlbar-input-box {
+  font-weight: 400 !important;
+}
+#urlbar[open][zen-floating-urlbar="true"] #urlbar-input {
+  height: 22px !important;
+  padding: 0 !important;
+  color: var(--tr-ink) !important;
+}
+#urlbar[open][zen-floating-urlbar="true"] #urlbar-input::placeholder {
+  color: color-mix(in srgb, var(--tr-ink) 30%, transparent) !important; /* Omnibox.swift:693-694 */
+  opacity: 1 !important;
+}
+/* No icons beside the text (Omnibox.swift:181-187): no site box, no page actions. */
+#urlbar[open][zen-floating-urlbar="true"] :is(#identity-box, #tracking-protection-icon-container,
+  #page-action-buttons, #urlbar-searchmode-switcher, .urlbar-go-button, #urlbar-revert-button-container) {
+  display: none !important;
+}
+/* Tab-to-search shows the site as a chip (Omnibox.swift:421-433): 22 high, 8 at the sides, the
+ * wash, radius 7, 13 px medium ink. Zen paints it in the accent. */
+#urlbar #urlbar-search-mode-indicator,
+#urlbar #urlbar-label-box {
+  height: 22px !important;
+  padding: 0 8px !important;
+  border-radius: 7px !important;
+  background: var(--tr-wash) !important;
+  color: var(--tr-ink) !important;
+  font: 500 13px/22px system-ui, sans-serif !important;
+  margin-inline-end: 8px !important;
+}
+#urlbar #urlbar-search-mode-indicator-close {
+  fill: var(--tr-muted) !important;
+}
+
 /* No toolbar: the docked address field in the column is hidden (Side.swift:400 shows it only
  * with the "address line" option). Ctrl+L opens the same element as a top-layer popover that
  * floats over the page, so collapsing its row here doesn't hide the floating field. The doubled
@@ -386,65 +610,134 @@
   overflow: clip !important;
 }
 
-/* While the field floats, the page card is covered with the ground colour at 74%, clipped to the
- * card's corners (Omnibox.swift:122-123), fading in and out over Search's quick 0.14 s. */
-.browserStack::after {
-  /* .browserStack is a one-cell grid, so this sits over the page without taking any room. */
+/* While the field floats, the whole room right of the column (the gaps too) is covered with the
+ * ground colour at 74% (Omnibox.swift:119-130), fading on Search's quick 0.14 s; a click there
+ * closes the field, as Firefox already does. */
+#tabbrowser-tabbox::after {
   content: "";
-  grid-area: 1 / 1;
-  align-self: stretch;
-  justify-self: stretch;
+  position: fixed;
+  inset: 0 0 0 var(--tr-room-left, 0px);
   background: color-mix(in srgb, var(--tr-ground) 74%, transparent);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--tr-quick);
-  z-index: 1;
+  z-index: 3;
 }
-:root:has(#urlbar[open][zen-floating-urlbar="true"]) .browserStack::after {
+:root:has(#urlbar[open][zen-floating-urlbar="true"]) #tabbrowser-tabbox::after {
   opacity: 1;
 }
 
+/* The field's own box covers the field only; the suggestions are a second box under it. */
 #urlbar#urlbar[zen-floating-urlbar="true"] .urlbar-background {
+  inset-block-end: auto !important;
+  height: 50px !important;
   border-radius: 14px !important;
-  outline: 1px solid var(--tr-hairline) !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06) !important;
+  outline: 1px solid var(--tr-line) !important;
+  outline-offset: -1px !important;
+  box-shadow: 0 8px 48px rgba(0, 0, 0, 0.06) !important; /* Omnibox.swift:213, radius 24 */
   background: var(--tr-ground) !important;
+  backdrop-filter: none !important;
 }
 
-/* The field's suggestions (Omnibox.swift:343-355): the picked row in Search's wash grey, the
- * hovered one in its hover grey, 9 px corners, ink text: not Windows' accent colour. And selected
- * text in the field at a tenth of the ink (Omnibox.swift:931-937), not an accent block. */
-#urlbar {
-  --tr-wash: light-dark(#efefef, #2d2d2d);      /* Palette.wash 0.937 / 0.175 */
-  --tr-hover-row: light-dark(#f6f6f6, #262626); /* Palette.hover 0.965 / 0.15 */
-  --urlbarView-highlight-background: var(--tr-wash) !important;
-  --urlbarView-highlight-color: var(--tr-ink) !important;
+/* The suggestions (Omnibox.swift:241-361): their own box 8 under the field, as wide, 6 inside,
+ * radius 14, the hairline, ground, a shadow (black 0.07, radius 20, y 6). Rows 12 / 9 inside,
+ * radius 9, a 14 px icon then 10, the title 13 px ink, then its address 12 px muted. No section
+ * lines, no "—", no action words. The picked row in the wash, the hovered one in the hover grey:
+ * never the accent. Zen fills the picked row itself in the accent, hence the row rules. */
+#urlbar[zen-floating-urlbar="true"] .urlbarView {
+  margin: 8px 0 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 6px !important;
+  border-radius: 14px !important;
+  background: var(--tr-ground) !important;
+  outline: 1px solid var(--tr-line) !important;
+  outline-offset: -1px !important;
+  box-shadow: 0 6px 40px rgba(0, 0, 0, 0.07) !important;
+  transform-origin: top center;
+}
+#urlbar[zen-floating-urlbar="true"] .urlbarView:not(:has(.urlbarView-row)) {
+  display: none !important;
+}
+#urlbar .urlbarView-body-inner {
+  border-top: 0 !important;
+}
+#urlbar .urlbarView-results,
+#urlbar #urlbar-results {
+  padding: 0 !important;
+  margin: 0 !important;
+}
+#urlbar .urlbarView-row {
+  min-height: 0 !important;
+  --urlbarview-row-padding-inline: 12px !important;
+  --urlbarview-row-padding-block: 9px !important;
+  border: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  color: var(--tr-ink) !important;
+}
+#urlbar .urlbarView-row > .urlbarView-row-inner {
+  padding: 9px 12px !important;
+  border-radius: 9px !important;
+  min-height: 0 !important;
+}
+#urlbar .urlbarView-favicon {
+  width: 14px !important;
+  height: 14px !important;
+  padding: 0 !important;
+  margin: 0 10px 0 0 !important;
+  border-radius: 3px !important;
+  background: transparent !important;
+  fill: var(--tr-muted) !important;
+  -moz-context-properties: fill;
+}
+#urlbar .urlbarView-title {
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  color: var(--tr-ink) !important;
+}
+#urlbar .urlbarView-url {
+  font-size: 12px !important;
+  color: var(--tr-muted) !important;
+  margin-inline-start: 10px !important;
+}
+#urlbar :is(.urlbarView-title-separator, .urlbarView-action, .urlbarView-type-icon) {
+  display: none !important;
 }
 #urlbar .urlbarView-row:is([selected], [aria-selected="true"]),
-#urlbar .urlbarView-row:is([selected], [aria-selected="true"]) > .urlbarView-row-inner {
+#urlbar .urlbarView-row:hover {
+  background: transparent !important;
   outline: none !important;
   box-shadow: none !important;
 }
 #urlbar .urlbarView-row:is([selected], [aria-selected="true"]) > .urlbarView-row-inner {
   background: var(--tr-wash) !important;
-  color: var(--tr-ink) !important;
-  border-radius: 9px !important;
+  outline: none !important;
+  box-shadow: none !important;
 }
-#urlbar .urlbarView-row:is([selected], [aria-selected="true"]) :is(.urlbarView-title, .urlbarView-action,
-  .urlbarView-url, .urlbarView-title-separator, .urlbarView-favicon) {
-  color: var(--tr-ink) !important;
-  fill: var(--tr-ink) !important;
+#urlbar .urlbarView-row:is([selected], [aria-selected="true"]) * {
+  color: inherit !important;
 }
-#urlbar .urlbarView-row:is([selected], [aria-selected="true"]) .urlbarView-action {
+#urlbar .urlbarView-row:is([selected], [aria-selected="true"]) .urlbarView-url {
   color: var(--tr-muted) !important;
+}
+#urlbar .urlbarView-row:is([selected], [aria-selected="true"]) .urlbarView-favicon {
+  fill: var(--tr-muted) !important;
+  background: transparent !important;
 }
 #urlbar .urlbarView-row:not([selected]):hover > .urlbarView-row-inner {
   background: var(--tr-hover-row) !important;
-  border-radius: 9px !important;
 }
+#urlbar .urlbarView-row > .urlbarView-row-inner {
+  transition: background-color var(--tr-quick);
+}
+/* Selected text in the field: ink at 0.12, not an accent block (Omnibox.swift:931-937). */
+#urlbar #urlbar-input::selection,
 #urlbar .urlbar-input::selection {
-  background: color-mix(in srgb, var(--tr-ink) 12%, transparent);
-  color: var(--tr-ink);
+  background-color: color-mix(in srgb, var(--tr-ink) 12%, transparent) !important;
+  color: var(--tr-ink) !important;
 }
 
 /* Zen's extras that Search doesn't have. */
@@ -455,17 +748,118 @@
   display: none !important;
 }
 
-/* The floating field comes in from 97% with a fade (Omnibox.swift:166), on Search's quick. */
+/* The floating field comes in from 97% with a fade on Search's settle spring (Omnibox.swift:166,
+ * App.swift:1416); the suggestions box from 98% at its top, on quick (Omnibox.swift:264). */
 @keyframes tr-field-in {
   from { opacity: 0; scale: 0.97; }
   to { opacity: 1; scale: 1; }
 }
-#urlbar[open][zen-floating-urlbar="true"] {
-  animation: tr-field-in var(--tr-quick);
+@keyframes tr-list-in {
+  from { opacity: 0; scale: 0.98; }
+  to { opacity: 1; scale: 1; }
 }
-/* Row fills fade on hover and selection on the same quick (Side.swift:3305-3341). */
+#urlbar[open][zen-floating-urlbar="true"] {
+  animation: tr-field-in var(--tr-settle-duration) var(--tr-settle);
+}
+#urlbar[open][zen-floating-urlbar="true"] .urlbarView {
+  animation: tr-list-in var(--tr-quick);
+}
+/* Row fills never fade on hover (Side.swift:3287, 3333); the live fill moves with the glide. */
 #tabbrowser-tabs .tabbrowser-tab .tab-background {
-  transition: background-color var(--tr-quick), box-shadow var(--tr-quick) !important;
+  transition: none !important;
+}
+
+/* Menus (SiteCard.swift:966-997, Search's copy of a Mac menu): radius 12, 5 above and below,
+ * 24 px rows, the highlight inset 5 with radius 6, text 12 in from it, a separator band of 11 with
+ * its 1 px line inset 16, a 0.5 px edge (black 0.26 / white 0.18), 13 px text, at least 180 wide.
+ * The highlight is the system accent taken 42% toward white (15% toward black in dark) with
+ * white text, as Search's own menus draw it. Drawn here, not by Windows (Mica), so they match. */
+menupopup:not(.in-menulist, #ContentSelectDropdown),
+panel[type="arrow"]:not(#feature-callout) {
+  appearance: none !important;
+  -moz-default-appearance: none !important;
+  --panel-border-radius: 12px !important;
+  --panel-padding-block: 5px !important;
+  --panel-padding: 5px 0 !important;
+  --panel-background-color: var(--tr-ground) !important;
+  --panel-background: var(--tr-ground) !important;
+  --arrowpanel-background: var(--tr-ground) !important;
+  --panel-color: var(--tr-ink) !important;
+  --panel-text-color: var(--tr-ink) !important;
+  --arrowpanel-color: var(--tr-ink) !important;
+  --panel-border-color: light-dark(rgba(0, 0, 0, 0.26), rgba(255, 255, 255, 0.18)) !important;
+  --arrowpanel-border-color: light-dark(rgba(0, 0, 0, 0.26), rgba(255, 255, 255, 0.18)) !important;
+  --panel-box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16), 0 0 1px rgba(0, 0, 0, 0.1) !important;
+  --panel-box-shadow-margin: 8px !important;
+  --tr-menu-pick: light-dark(color-mix(in srgb, AccentColor 58%, white), color-mix(in srgb, AccentColor 85%, black));
+  font-size: 13px !important;
+}
+menupopup:not(.in-menulist, #ContentSelectDropdown)::part(content),
+panel[type="arrow"]:not(#feature-callout)::part(content) {
+  border-width: 0.5px !important;
+  border-radius: 12px !important;
+  min-width: 180px;
+}
+menupopup:not(.in-menulist, #ContentSelectDropdown) > :is(menu, menuitem) {
+  min-height: 24px !important;
+  margin: 0 5px !important;
+  padding: 0 12px !important;
+  border-radius: 6px !important;
+  color: var(--tr-ink) !important;
+}
+menupopup:not(.in-menulist, #ContentSelectDropdown) > :is(menu, menuitem)[_moz-menuactive]:not([disabled="true"]) {
+  background-color: var(--tr-menu-pick) !important;
+  color: white !important;
+}
+menupopup:not(.in-menulist, #ContentSelectDropdown) > :is(menu, menuitem)[disabled="true"] {
+  color: var(--tr-muted) !important;
+}
+menupopup:not(.in-menulist, #ContentSelectDropdown) > menuseparator {
+  padding: 0 !important;
+  margin: 5px 16px !important;
+  border-top: 1px solid var(--tr-line) !important;
+  appearance: none !important;
+}
+menupopup:not(.in-menulist, #ContentSelectDropdown) > menuseparator::before {
+  display: none !important;
+}
+/* Firefox's own panels (the app menu, downloads, site information) are Search's own surfaces:
+ * the same box, rows of 26 inset 5 with radius 6, and the hover grey, not the accent. */
+panel[type="arrow"] .subviewbutton {
+  min-height: 26px !important;
+  margin: 0 5px !important;
+  padding: 0 12px !important;
+  border-radius: 6px !important;
+  color: var(--tr-ink) !important;
+}
+panel[type="arrow"] .subviewbutton:not([disabled]):hover {
+  background-color: var(--tr-hover-row, light-dark(#f6f6f6, #262626)) !important;
+}
+panel[type="arrow"] .subviewbutton:not([disabled]):hover:active {
+  background-color: light-dark(#efefef, #2d2d2d) !important;
+}
+panel[type="arrow"] toolbarseparator {
+  margin: 5px 16px !important;
+  border-color: var(--tr-line) !important;
+}
+/* Primary buttons in Search's own surfaces are ink with ground-coloured text; secondary ones ink
+ * at 7% (SplitView.swift:597-601). No accent. */
+panel[type="arrow"] button.primary,
+panel[type="arrow"] .footer-button.primary {
+  background-color: var(--tr-ink) !important;
+  color: var(--tr-ground) !important;
+  border: 0 !important;
+}
+panel[type="arrow"] button:not(.primary, .close-icon),
+panel[type="arrow"] .footer-button:not(.primary) {
+  background-color: color-mix(in srgb, var(--tr-ink) 7%, transparent) !important;
+  color: var(--tr-ink) !important;
+  border: 0 !important;
+}
+/* No focus rings in Search's own surfaces (Omnibox.swift:645). The keyboard ring stays for
+ * Tab-key users, in ink rather than the accent. */
+:root {
+  --focus-outline-color: color-mix(in srgb, var(--tr-ink) 35%, transparent) !important;
 }
 
 /* Peek (Peek.swift:291-356) on Zen's glance: the panel 82% x 86% of the page, 12 px corners, a
@@ -482,8 +876,14 @@
   box-shadow: 0 10px 60px rgba(0, 0, 0, 0.25) !important;
 }
 #tabbrowser-tabpanels .browserSidebarContainer.zen-glance-background .browserStack::after {
+  /* .browserStack is a one-cell grid, so this sits over the page without taking any room. */
+  content: "";
+  grid-area: 1 / 1;
+  align-self: stretch;
+  justify-self: stretch;
+  pointer-events: none;
+  z-index: 1;
   background: rgba(0, 0, 0, 0.22);
-  opacity: 1;
 }
 
 /* The peek's buttons (Peek.swift:363-388): 28 px circles in the ground colour with a hairline,
@@ -551,7 +951,8 @@ zen-workspace {
   :root {
     --tr-quick: 0s;
   }
-  #urlbar[open][zen-floating-urlbar="true"] {
+  #urlbar[open][zen-floating-urlbar="true"],
+  #urlbar[open][zen-floating-urlbar="true"] .urlbarView {
     animation: none;
   }
   :root {

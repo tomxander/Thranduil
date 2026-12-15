@@ -332,7 +332,7 @@ def apply(zen: Path = ZEN) -> None:
         install_updater_cert(zen)
     apply_source_edits(zen)
     add_stylesheet(zen, "tranduil-look.css", LOOK.read_text(encoding="utf-8"))
-    for script in ("tranduil-glide.js", "tranduil-pins.js"):
+    for script in ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js"):
         add_window_script(zen, script, (ROOT / "zen" / script).read_text(encoding="utf-8"))
 
 
