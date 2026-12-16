@@ -380,3 +380,163 @@ def test_folder_sync_is_off_until_turned_on_and_adds_no_network():
 def test_settings_offer_sync_through_a_folder():
     settings = (zapply.ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
     assert "Sync through a folder" in settings
+
+
+SECURITY_LISTS = ("security-state/onecrl", "security-state/intermediates", "security-state/cert-revocations",
+                  "blocklists/addons", "blocklists/addons-bloomfilters")
+
+
+def _rs_edits(name):
+    return [e for e in zapply.ENGINE_EDITS if e[0].endswith(name)]
+
+
+def test_remote_settings_syncs_only_the_security_lists():
+    # Design section 4: Remote Settings keeps only CRLite, OneCRL, intermediate certificates and the
+    # add-on blocklist. Every other list keeps the copy built into Firefox.
+    edits = _rs_edits("services/settings/RemoteSettingsClient.sys.mjs")
+    text = " ".join(new for _, old, new, *_ in edits)
+    for name in SECURITY_LISTS:
+        assert f'"{name}"' in text
+    # Both ways a client fetches: a forced sync, and a sync after the poll.
+    assert text.count("tranduilSecurityList(") >= 3
+    assert "async sync(options) {" in text and "async maybeSync(expectedTimestamp, options = {}) {" in text
+
+
+def test_remote_settings_startup_bundle_is_not_downloaded():
+    edits = _rs_edits("services/settings/remote-settings.sys.mjs")
+    text = " ".join(new for _, old, new, *_ in edits)
+    assert "remoteSettings.pullStartupBundle = async () => {" in text
+    assert "return [];" in text
+
+
+def test_folder_sync_carries_the_default_search_engine():
+    # Search syncs "search.engine" with its settings (Sync.swift SyncSettings). Firefox keeps the
+    # default engine in the search service, not a pref.
+    sync = (zapply.ROOT / "zen" / "sync" / "tranduil-sync.sys.mjs").read_text(encoding="utf-8")
+    assert '"search:default"' in sync
+    assert "SearchService.setDefault(" in sync
+    assert '"browser-search-engine-modified"' in sync
+
+
+def test_an_edit_that_keeps_firefoxs_text_is_applied_once(tmp_path):
+    # An edit whose new text starts with Firefox's (an insertion after an anchor) must not be applied
+    # again on the next run: a second copy of a const broke Remote Settings (17 Dec 2026).
+    z = tmp_path / "zen"
+    f = z / "engine" / "x" / "a.sys.mjs"
+    f.parent.mkdir(parents=True)
+    f.write_text("const lazy = {};\nrest\n", encoding="utf-8")
+    edit = (("x/a.sys.mjs", "const lazy = {};\n", "const lazy = {};\nconst ADDED = 1;\n"),)
+    zapply.apply_engine_edits(z, edit)
+    zapply.apply_engine_edits(z, edit)
+    assert f.read_text(encoding="utf-8").count("const ADDED = 1;") == 1
+
+
+def test_a_source_edit_that_keeps_zens_text_is_applied_once(tmp_path):
+    z = tmp_path / "zen"
+    f = z / "src" / "a.mjs"
+    f.parent.mkdir(parents=True)
+    f.write_text("anchor\n", encoding="utf-8")
+    edit = (("src/a.mjs", "anchor\n", "anchor\nadded\n"),)
+    zapply.apply_source_edits(z, edit)
+    zapply.apply_source_edits(z, edit)
+    assert f.read_text(encoding="utf-8").count("added") == 1
+
+
+def _edits_text(name):
+    return " ".join(new for rel, old, new, *_ in zapply.SOURCE_EDITS if rel.endswith(name))
+
+
+def test_the_column_turns_into_the_strip_under_96():
+    # Search: pulled under 96 (Metrics.narrowLine = sideMin - 24), the titled column becomes the
+    # strip, and remembers it (sidebar.narrowed; Side.swift:224-233, Prefs.swift:527-532).
+    text = _edits_text("ZenCustomizableUI.sys.mjs")
+    assert "const kCollapseSidebarWidth = 96;" in text
+    assert 'setBoolPref("tranduil.sidebar.narrowed", true)' in text
+
+
+def test_the_strip_can_be_pulled_back_out_and_double_clicked():
+    # Its edge stays; the drag starts as if at 96 - 24 = 72, so 24 of pull gives titles again
+    # (Side.swift:222, 643-646); a double-click on the edge gives titles at 232 (674-679).
+    text = _edits_text("ZenCustomizableUI.sys.mjs")
+    assert "fromStrip" in text and "startWidth: fromStrip ? 72" in text
+    assert '"dblclick"' in text and "setWidth(232)" in text
+    assert 'setBoolPref("tranduil.sidebar.narrowed", false)' in text
+
+
+def test_the_strip_keeps_its_edge_and_has_no_helm():
+    css = LOOK_TEXT()
+    assert ':root[tranduil-narrowed]:not([zen-sidebar-expanded="true"]) #zen-sidebar-splitter' in css
+    assert ':root[tranduil-narrowed]:not([zen-sidebar-expanded="true"]) :is(#back-button, #forward-button, #reload-button, #stop-button)' in css
+    options = (zapply.ROOT / "zen" / "tranduil-options.js").read_text(encoding="utf-8")
+    assert '["tranduil.sidebar.narrowed", "tranduil-narrowed", true, false]' in options
+
+
+def test_choosing_icons_only_in_settings_is_not_the_strip():
+    settings = (zapply.ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'setPref("tranduil.sidebar.narrowed", false)' in settings
+
+
+def LOOK_TEXT():
+    return (zapply.ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
+
+
+def test_the_column_menu_is_searchs():
+    # ColumnMenu.swift:18-67: New Tab, Reopen Closed Tab, New Folder, New Live Folder…, Paste and Go
+    # (with an address on the clipboard), then Hide or Show Sidebar, then Sidebar Settings…
+    js = (zapply.ROOT / "zen" / "tranduil-column.js").read_text(encoding="utf-8")
+    for label in ('"Reopen Closed Tab"', '"Paste and Go"', '"Hide Sidebar"', '"Show Sidebar"', '"Sidebar Settings…"'):
+        assert label in js
+    for keep in ("toolbar-context-openANewTab", "zen-context-menu-new-folder-toolbar", "zen-panel-ui-live-folder-create"):
+        assert keep in js
+    css = LOOK_TEXT()
+    assert "#toolbar-context-menu[tranduil-column] > :not([tranduil-keep])" in css
+    assert "tranduil-column.js" in " ".join(zapply.WINDOW_SCRIPTS)
+    # New Tab anywhere on the column, not only on the tab strip as Firefox has it.
+    assert "newTab.hidden = false" in js
+
+
+def test_folded_tiles_start_where_searchs_do():
+    # Icons only: 80 + 86 + 8 = 174 above the first tile; the strip: the lights' 80 only
+    # (Side.swift:156-160). Tiles at 174 + 34n: the ground at the row's top, the 2 gap under it.
+    css = LOOK_TEXT()
+    assert ':root[zen-single-toolbar="true"][tranduil-narrowed]:not([zen-sidebar-expanded="true"]) #nav-bar#nav-bar' in css
+    assert "height: 80px !important;" in css
+    assert ':root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs zen-workspace' in css
+    assert "margin-block: 0 2px !important;" in css
+
+
+def test_a_folded_tile_shows_the_ring_in_place_of_its_mark():
+    # Icons only: loading, the ring replaces the mark, centred (SideIcons.swift:245-268, 254-255);
+    # in a titled row the icon stays and the ring sits at the end (Side.swift:3186-3201).
+    css = LOOK_TEXT()
+    assert ':root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs .tabbrowser-tab:not([zen-essential])[busy] .tab-icon-stack {\n  display: none !important;' in css
+    assert ':root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs .tabbrowser-tab:not([zen-essential])[busy] .tab-content::after' in css
+
+
+def test_a_folded_letter_tile_is_searchs_16():
+    # Icons.swift:829-839 at 16: radius 16 x 0.22 = 3.52, the letter 16 x 0.56 = 8.96 medium.
+    css = LOOK_TEXT()
+    assert "font-size: 8.96px !important;" in css
+    assert "border-radius: 3.52px !important;" in css
+
+
+def test_no_loading_messages_at_the_bottom():
+    # Search shows a link's address under the pointer (AtRest.swift), never "Transferring data from…".
+    assert '#statuspanel[type="status"]' in LOOK_TEXT()
+
+
+def test_folded_new_tab_row_and_foot_are_searchs():
+    # The plus is a 32 x 32 tile (Side.swift:2328-2350); the foot's doors are 26, stacked 2 apart,
+    # centred, 8 from the bottom (Side.swift:2404-2417).
+    css = LOOK_TEXT()
+    assert ':root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs #tabs-newtab-button {\n  height: 32px !important;' in css
+    assert ':root:not([zen-sidebar-expanded="true"]) #zen-sidebar-foot-buttons#zen-sidebar-foot-buttons' in css
+
+
+def test_folded_close_cross_is_searchs():
+    # SideIcons.swift:223-241, 384-396: only on the live, unpinned tile, after 500 ms of rest; a 13 px
+    # ground disc with a 0.5 hairline at the tile's top corner (-3, -3).
+    css = LOOK_TEXT()
+    assert ":not([pinned])[visuallyselected]:hover .tab-close-button" in css
+    assert "transition: opacity var(--tr-quick) 0.5s, visibility 0s linear 0.5s !important;" in css
+    assert "width: 13px !important;" in css

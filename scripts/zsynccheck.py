@@ -21,7 +21,9 @@ const menu = await PlacesUtils.promiseBookmarksTree("menu________");
 const bms = (menu.children||[]).map(c => (c.title||"") + "|" + (c.uri||""));
 const pins = gZenWorkspaces.allStoredTabs.filter(t => t.pinned).map(t => (t.linkedBrowser.currentURI?.spec || "") + "|" + (t.getAttribute("zen-workspace-id")||""));
 const spaces = gZenWorkspaces.getWorkspaces().map(w => w.name);
-return JSON.stringify({ bms, pins, spaces, cards: Services.prefs.getBoolPref("tranduil.layout.cards", true),
+const { SearchService } = ChromeUtils.importESModule("moz-src:///toolkit/components/search/SearchService.sys.mjs");
+const engine = (await SearchService.getDefault())?.id;
+return JSON.stringify({ bms, pins, spaces, engine, cards: Services.prefs.getBoolPref("tranduil.layout.cards", true),
   status: Services.prefs.getStringPref("tranduil.sync.status", ""),
   folder: Services.prefs.getStringPref("tranduil.sync.folder", "") });
 '''
@@ -77,6 +79,10 @@ try:
       gBrowser.pinTab(tab);
       await PlacesUtils.bookmarks.insert({ parentGuid: "menu________", url: "https://example.com/sync-a", title: "From A" });
       Services.prefs.setBoolPref("tranduil.layout.cards", false);
+      { const { SearchService } = ChromeUtils.importESModule("moz-src:///toolkit/components/search/SearchService.sys.mjs");
+        const engines = await SearchService.getVisibleEngines(); const cur = await SearchService.getDefault();
+        const other = engines.find(x => x.id != cur.id);
+        await SearchService.setDefault(other, SearchService.CHANGE_REASON.USER); }
       ''' + COLLECT + '''
       await TranduilSync.turnOn(''' + json.dumps(FOLDER) + ''');
       await wait(1500); await TranduilSync.pass(); return "ok";''')
@@ -84,7 +90,8 @@ try:
     show('folder', sorted(os.path.relpath(os.path.join(d, f), FOLDER) for d, _, fs in os.walk(FOLDER) for f in fs))
 
     b = Box('b')
-    show('B before', b.run(STATE))
+    b_before = b.run(STATE)
+    show('B before', b_before)
     b.run('''
       ''' + COLLECT + '''
       await TranduilSync.turnOn(''' + json.dumps(FOLDER) + ''');
@@ -133,6 +140,7 @@ try:
         'the deleted folder\'s old bookmark is gone': 'https://example.com/day-1' not in fa['urls'] + fb['urls'],
         'B has A\'s bookmark': any(x == 'From A|https://example.com/sync-a' for x in sb['bms']),
         'B has A\'s setting': sb['cards'] is False,
+        'B has A\'s search engine': sb['engine'] == sa['engine'] and sb['engine'] != b_before['engine'],
         'B has A\'s space': 'Sync space' in sb['spaces'],
         'B has A\'s pin': any(x.startswith('https://example.org/pin-a') for x in sb['pins']),
         'no duplicate bookmarks on B': len(sb['bms']) == len(set(sb['bms'])),

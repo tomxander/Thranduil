@@ -168,13 +168,14 @@ const SECTIONS = [
           {
             type: "pics",
             label: "Tabs",
-            prefs: ["zen.tabs.vertical", "zen.tabs.vertical.right-side", "zen.view.sidebar-expanded"],
+            prefs: ["zen.tabs.vertical", "zen.tabs.vertical.right-side", "zen.view.sidebar-expanded", "tranduil.sidebar.narrowed"],
             options: [["Left", "left", "light"], ["Right", "right", "light right"], ["Top", "top", "light top"], ["Icons only", "icons", "light icons"]],
             get: () => {
               if (!getPref("zen.tabs.vertical", true)) {
                 return "top";
               }
-              if (!getPref("zen.view.sidebar-expanded", true)) {
+              // The strip (dragged narrow) is the titled column made narrow, not Icons only.
+              if (!getPref("zen.view.sidebar-expanded", true) && !getPref("tranduil.sidebar.narrowed", false)) {
                 return "icons";
               }
               return getPref("zen.tabs.vertical.right-side", false) ? "right" : "left";
@@ -182,6 +183,7 @@ const SECTIONS = [
             set: v => {
               setPref("zen.tabs.vertical", v != "top");
               setPref("zen.tabs.vertical.right-side", v == "right");
+              setPref("tranduil.sidebar.narrowed", false);
               setPref("zen.view.sidebar-expanded", v != "icons");
             },
           },

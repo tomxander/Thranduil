@@ -34,3 +34,12 @@ def test_hosts_are_checked_against_the_allowlist():
     allowed = {"firefox.settings.services.mozilla.com", "*.cdn.mozilla.net"}
     found = {"firefox.settings.services.mozilla.com", "content-signature-2.cdn.mozilla.net", "zen-browser.app"}
     assert znetaudit.not_allowed(found, allowed) == {"zen-browser.app"}
+
+
+def test_widevine_from_googles_second_download_host_is_allowed():
+    # 17 Dec 2026: Google's update server sent the Widevine download to
+    # www.google.com/dl/release2/chrome_component/... instead of dl.google.com.
+    assert "www.google.com" in znetaudit.ALLOWED
+    assert "Widevine" in znetaudit.ALLOWED["www.google.com"]
+    table = (ROOT / "docs" / "network.md").read_text(encoding="utf-8")
+    assert "`www.google.com`" in table

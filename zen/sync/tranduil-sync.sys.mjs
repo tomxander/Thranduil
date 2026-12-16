@@ -17,6 +17,7 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
+  SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   ZenSessionStore: "resource:///modules/zen/ZenSessionManager.sys.mjs",
   ZenSpacesSyncModel: "resource:///modules/zen/ZenSpacesSyncModel.sys.mjs",
   ZenSpacesSyncApplier: "resource:///modules/zen/ZenSpacesSyncApplier.sys.mjs",
@@ -152,6 +153,7 @@ class TranduilSyncImpl {
     this.#started = true;
     Services.obs.addObserver(this, SIDEBAR_COLLECTED_TOPIC);
     Services.obs.addObserver(this, "quit-application");
+    Services.obs.addObserver(this, "browser-search-engine-modified");
     for (const name of SETTINGS) {
       Services.prefs.addObserver(name, this);
     }
@@ -166,9 +168,12 @@ class TranduilSyncImpl {
 
   #placesListener = null;
 
-  observe(_subject, topic) {
+  observe(_subject, topic, data) {
     if (topic == "quit-application") {
       this.#stop();
+      return;
+    }
+    if (topic == "browser-search-engine-modified" && data != "engine-default") {
       return;
     }
     this.soon();
@@ -410,8 +415,18 @@ class TranduilSyncImpl {
 
   /* ---------- settings ---------- */
 
-  #settingsNow() {
+  async #settingsNow() {
     const out = {};
+    // The default search engine: Firefox's own engines have the same id on every computer; one
+    // added by hand doesn't, and another computer without it keeps its own.
+    try {
+      const engine = await lazy.SearchService.getDefault();
+      if (engine?.id) {
+        out["search:default"] = Merge.text(engine.id);
+      }
+    } catch (e) {
+      console.error("Tranduil sync: search engine", e);
+    }
     for (const name of SETTINGS) {
       const value = readPref(name);
       if (value !== undefined) {
@@ -421,7 +436,18 @@ class TranduilSyncImpl {
     return out;
   }
 
-  #applySettings(live) {
+  async #applySettings(live) {
+    const id = parse(live["search:default"] ?? "null");
+    if (typeof id == "string") {
+      try {
+        const engine = lazy.SearchService.getEngineById(id);
+        if (engine && (await lazy.SearchService.getDefault())?.id != id) {
+          await lazy.SearchService.setDefault(engine, lazy.SearchService.CHANGE_REASON.USER);
+        }
+      } catch (e) {
+        console.error("Tranduil sync: search engine", e);
+      }
+    }
     for (const name of SETTINGS) {
       const text = live["pref:" + name];
       if (text === undefined) {

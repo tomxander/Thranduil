@@ -32,6 +32,7 @@ ALLOWED = {
     "aus5.mozilla.org": "Video plugins: the list of Widevine and OpenH264 versions (DRM video allowed, 15 Dec 2026)",
     "dl.google.com": "Video plugins: Widevine, Google's DRM module for protected video",
     "update.googleapis.com": "Video plugins: Widevine's download location",
+    "www.google.com": "Video plugins: Widevine, when Google's update server sends the download to www.google.com/dl/ (seen 17 Dec 2026)",
     "ciscobinary.openh264.org": "Video plugins: OpenH264, Cisco's H.264 codec for video calls",
     "updates.tranduil.invalid": "Tranduil's update check, until its site is chosen: a name that never resolves",
 }

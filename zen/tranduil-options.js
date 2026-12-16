@@ -18,6 +18,8 @@
     ["tranduil.helm.back.hidden", "tranduil-hide-back", true, false],
     ["tranduil.helm.forward.hidden", "tranduil-hide-forward", true, false],
     ["tranduil.helm.reload.hidden", "tranduil-hide-reload", true, false],
+    // Search's strip (the column dragged narrow): icons, no back/forward/reload, its edge kept.
+    ["tranduil.sidebar.narrowed", "tranduil-narrowed", true, false],
   ];
   const MINUTE = 60 * 1000;
 
