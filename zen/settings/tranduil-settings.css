@@ -1,0 +1,319 @@
+/* Tranduil's Settings, drawn as Search's (Settings.swift; numbers in docs/search-map/settings.md).
+ * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
+
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#ffffff, #1c1c1c);
+  --ink: light-dark(#171717, #ededed);
+  --muted: light-dark(rgba(0, 0, 0, 0.4241), rgba(255, 255, 255, 0.5459));
+  --faint: light-dark(#d4d4d4, #525252);
+  --line: light-dark(#e8e8e8, #333333);
+  --wash: light-dark(#efefef, #2d2d2d);
+  --hover: light-dark(#f6f6f6, #262626);
+  --quick: 140ms ease-out;
+  font: 13px/1.35 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--ground);
+  height: 100%;
+  -moz-user-select: none;
+  user-select: none;
+}
+body {
+  margin: 0;
+  height: 100%;
+  display: flex;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+/* The sidebar (S:231): 196 wide, wash at 45%, padding 8. */
+#side {
+  width: 196px;
+  flex: none;
+  box-sizing: border-box;
+  padding: 8px;
+  background: color-mix(in srgb, var(--wash) 45%, var(--ground));
+  border-inline-end: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+}
+#side-title {
+  font-weight: 600;
+  font-size: 13px;
+  padding: 6px 10px 8px;
+}
+#find-box {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0 9px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  background: var(--ground);
+  border: 1px solid var(--line);
+}
+#find-box .icon { width: 11px; height: 11px; flex: none; }
+#find {
+  all: unset;
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  -moz-user-select: text;
+}
+#find::placeholder { color: var(--muted); }
+.side-rule {
+  height: 1px;
+  background: var(--line);
+  margin: 6px 10px;
+}
+.side-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  cursor: default;
+  color: var(--ink);
+}
+.side-row:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.side-row[selected] {
+  background: var(--ground);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 0 0 1px color-mix(in srgb, var(--ink) 5%, transparent);
+  font-weight: 500;
+}
+.side-row .icon-frame { width: 16px; display: flex; justify-content: center; }
+.side-row .icon { width: 12px; height: 12px; }
+
+/* Icons are Firefox's own, drawn in the ink as masks. */
+.icon {
+  display: inline-block;
+  background-color: currentColor;
+  mask: var(--src) center / contain no-repeat;
+}
+
+/* The content (S:441-465): padding 24, header 26 from the top, title 17 semibold, groups 22 apart. */
+#main {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 26px 24px 32px;
+  box-sizing: border-box;
+}
+#head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+#head .icon { width: 15px; height: 15px; }
+#head h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.group { margin-bottom: 22px; }
+.group-title {
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: color-mix(in srgb, var(--ink) 62%, transparent);
+  margin: 0 0 8px 2px;
+}
+.card {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--ground);
+  overflow: hidden;
+}
+
+/* A row (S:1875): icon tile 26, radius 7, wash; title 13; detail 11.5 muted; padding 14 x 10. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  min-height: 26px;
+}
+.row + .row { border-top: 1px solid var(--line); }
+.row[dim] { opacity: 0.45; }
+.tile {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 7px;
+  background: var(--wash);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tile .icon { width: 12px; height: 12px; }
+.text { flex: 1; min-width: 0; }
+.label { font-size: 13px; }
+.detail {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 1px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.control { flex: none; display: flex; align-items: center; gap: 6px; }
+.row.wide { flex-wrap: wrap; }
+.row.wide .control { flex-basis: 100%; padding-inline-start: 38px; }
+
+/* Switch (S:2203): 30 x 18 capsule, ink when on, faint when off. */
+.switch {
+  appearance: none;
+  width: 30px;
+  height: 18px;
+  margin: 0;
+  border-radius: 9px;
+  background: var(--faint);
+  position: relative;
+  transition: background-color var(--quick);
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  transition: transform var(--quick);
+}
+.switch:checked { background: var(--ink); }
+.switch:checked::after { transform: translateX(12px); background: var(--ground); }
+.switch:focus-visible, .pill:focus-visible, .pick:focus-visible { outline: 2px solid color-mix(in srgb, var(--ink) 35%, transparent); outline-offset: 2px; }
+
+/* Pill button (S:2281): 11.5, padding 10 x 5. */
+.pill {
+  font: inherit;
+  font-size: 11.5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--ground);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.pill:hover { background: var(--hover); }
+.pill:active { background: var(--wash); }
+
+/* Menu picker, as a pill with a chevron. */
+.pick {
+  font: inherit;
+  font-size: 11.5px;
+  padding: 4px 24px 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--ground) url("chrome://global/skin/icons/arrow-down-12.svg") right 8px center / 8px no-repeat;
+  -moz-context-properties: fill;
+  fill: var(--muted);
+  color: var(--ink);
+  appearance: none;
+  max-width: 220px;
+}
+
+/* Segmented control (S:2146): track radius 9, item radius 7, 11.5. */
+.seg {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 9px;
+  background: var(--wash);
+}
+.seg button {
+  font: inherit;
+  font-size: 11.5px;
+  border: 0;
+  padding: 3px 10px;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+}
+.seg button[selected] {
+  background: var(--ground);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+/* Picture choices (S:1958): 76 x 50, radius 7. */
+.pics { display: flex; gap: 12px; }
+.pic {
+  all: unset;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.pic .art {
+  width: 76px;
+  height: 50px;
+  border-radius: 7px;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  position: relative;
+  overflow: hidden;
+}
+.pic[selected] { color: var(--ink); }
+.pic[selected] .art { outline: 2px solid var(--ink); outline-offset: 1px; }
+.art.light { background: #f4f4f4; }
+.art.dark { background: #131313; }
+.art.auto { background: linear-gradient(90deg, #f4f4f4 50%, #131313 50%); }
+.art .col { position: absolute; inset: 6px auto 6px 6px; width: 16px; border-radius: 3px; background: rgba(127, 127, 127, 0.22); }
+.art .card-art { position: absolute; inset: 5px 5px 5px 26px; border-radius: 4px; background: rgba(255, 255, 255, 0.85); }
+.art.dark .card-art { background: #1c1c1c; }
+/* The card starts 26 in on a 76 picture, so the picture's middle (38) is 12 into it. */
+.art.auto .card-art { background: linear-gradient(90deg, #fff 12px, #1c1c1c 12px); }
+.art.edge .card-art { inset: 0 0 0 26px; border-radius: 0; }
+.art.top .col { inset: 5px 5px auto 5px; width: auto; height: 7px; }
+.art.top .card-art { inset: 16px 5px 5px 5px; }
+.art.right .col { inset: 6px 6px 6px auto; }
+.art.right .card-art { inset: 5px 26px 5px 5px; }
+.art.icons .col { width: 7px; }
+.art.icons .card-art { inset: 5px 5px 5px 17px; }
+
+/* Stepper. */
+.stepper { display: inline-flex; align-items: center; height: 24px; border: 1px solid var(--line); border-radius: 999px; }
+.stepper button { all: unset; width: 24px; text-align: center; color: var(--muted); }
+.stepper button:hover { color: var(--ink); }
+.stepper .value { min-width: 44px; text-align: center; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+
+/* The folded Advanced block (S:585, header 10.5 semibold). */
+.advanced-head {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: color-mix(in srgb, var(--ink) 62%, transparent);
+  margin: 4px 0 10px 2px;
+}
+.advanced-head .chev {
+  width: 8px;
+  height: 8px;
+  transition: transform var(--quick);
+}
+.advanced-head[open] .chev { transform: rotate(90deg); }
+
+.empty { color: var(--muted); font-size: 12.5px; padding: 18px 2px; }
+.about-head { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+.about-head img { width: 56px; height: 56px; }
+.about-name { font-size: 17px; font-weight: 600; }
+.about-version { font-size: 11.5px; color: var(--muted); }

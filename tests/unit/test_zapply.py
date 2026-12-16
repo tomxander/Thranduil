@@ -106,7 +106,7 @@ def test_crlf_files_keep_crlf_when_changed(tmp_path):
     assert f.read_bytes() == b"- name: zen.theme.border-radius\r\n  value: 16\r\n"
 
 
-WIDTH_EDIT = tuple(e for e in zapply.SOURCE_EDITS if e[0].endswith("ZenCustomizableUI.sys.mjs"))
+WIDTH_EDIT = tuple(e for e in zapply.SOURCE_EDITS if e[0].endswith("ZenCustomizableUI.sys.mjs") and "186px" in e[1])
 
 
 def test_every_source_edit_finds_zen_1_26b_once():
@@ -308,3 +308,39 @@ def test_find_matches_keep_searchs_colours_on_light_pages():
     # (nsTextPaintStyle::EnsureSufficientContrast), which turned Search's yellow into black.
     text = " ".join(new for rel, old, new, *_ in zapply.ENGINE_EDITS if rel.endswith("FinderHighlighter.sys.mjs"))
     assert 'setColors("black", "#ffff00", "black", "#ffff00")' in text
+
+
+def test_settings_open_tranduils_page_like_searchs_panel(tmp_path):
+    # Search's Settings panel is 720 x 540 (Settings.swift:130); Zen's own window is replaced.
+    edits = [e for e in zapply.SOURCE_EDITS if e[0].endswith("ZenSettings.sys.mjs")]
+    text = " ".join(new for _, old, new, *_ in edits)
+    assert "chrome://browser/content/zen-styles/tranduil-settings.xhtml" in text
+    assert "width=720,height=540" in text
+
+
+def test_content_file_is_shipped_in_the_jar(tmp_path):
+    z = zen_tree(tmp_path)
+    zapply.add_content_file(z, "tranduil-settings.xhtml", "<html/>")
+    jar = (z / "src" / "zen" / "common" / "jar.inc.mn").read_text(encoding="utf-8")
+    assert jar.count("content/browser/zen-styles/tranduil-settings.xhtml") == 1
+    zapply.add_content_file(z, "tranduil-settings.xhtml", "<html/>")
+    jar = (z / "src" / "zen" / "common" / "jar.inc.mn").read_text(encoding="utf-8")
+    assert jar.count("content/browser/zen-styles/tranduil-settings.xhtml") == 1
+    assert (z / "src" / "zen" / "tranduil" / "tranduil-settings.xhtml").read_text(encoding="utf-8") == "<html/>"
+
+
+def test_dragging_the_column_narrow_turns_it_into_icons():
+    # Search narrows the column to icons rather than hiding it (Side.swift:230-233).
+    text = " ".join(new for rel, old, new, *_ in zapply.SOURCE_EDITS if rel.endswith("ZenCustomizableUI.sys.mjs"))
+    assert 'setBoolPref("zen.view.sidebar-expanded", false)' in text
+
+
+def test_split_view_is_ctrl_alt_n_as_in_search():
+    text = " ".join(new for rel, old, new, *_ in zapply.SOURCE_EDITS if rel.endswith("zen-keysets.inc.xhtml"))
+    assert 'id="zen-new-empty-split-view" key="N" modifiers="accel,alt"' in text
+
+
+def test_the_zen_mods_store_is_not_offered():
+    # The design removes Zen's Mods store: it would bring in themes from Zen's servers.
+    text = " ".join(new for rel, old, new, *_ in zapply.SOURCE_EDITS if rel.endswith("preferences-xhtml.patch"))
+    assert 'id="category-zen-marketplace" hidden="true"' in text

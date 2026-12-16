@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tranduil's Settings, laid out as Search's (Settings.swift). Opened by Zen's ZenSettings.open() in
+     place of Zen's own settings window; Firefox's full settings stay under each section's Advanced.
+     Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). -->
+<html xmlns="http://www.w3.org/1999/xhtml" id="tranduil-settings" windowtype="Zen:Settings" lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <title>Settings</title>
+    <link rel="stylesheet" href="chrome://browser/content/zen-styles/tranduil-settings.css"/>
+    <script type="module" src="chrome://browser/content/zen-styles/tranduil-settings.mjs"></script>
+  </head>
+  <body>
+    <nav id="side" aria-label="Sections">
+      <div id="side-title">Settings</div>
+      <label id="find-box">
+        <span class="icon" style="--src: url('chrome://global/skin/icons/search-glass.svg')"></span>
+        <input id="find" type="search" placeholder="Find a setting" autocomplete="off"/>
+      </label>
+      <div id="sections"></div>
+    </nav>
+    <main id="main">
+      <header id="head"><span class="icon" id="head-icon"></span><h1 id="head-title"></h1></header>
+      <div id="groups"></div>
+    </main>
+  </body>
+</html>

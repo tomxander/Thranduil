@@ -119,6 +119,43 @@ PREFS: dict[str, object] = {
 # many times]). Each must find Zen 1.26b's text exactly that often (once unless given), or ours
 # applied already, or fail loudly.
 SOURCE_EDITS: tuple[tuple, ...] = (
+    # Zen's Mods store is not offered (design 7a): mods come from Zen's servers. Hidden in Firefox's
+    # settings page; Tranduil's own Settings never shows it. An attribute on an added line keeps
+    # the patch's line counts.
+    ("src/browser/components/preferences/preferences-xhtml.patch",
+     '+      <html:moz-page-nav-button id="category-zen-marketplace"\n',
+     '+      <html:moz-page-nav-button id="category-zen-marketplace" hidden="true"\n'),
+    # Dragged narrow, Search's column turns into its icon strip (Side.swift:230-233, "Narrow to
+    # icons", on by default); Zen hides it into compact mode. Settings › Appearance can turn it off.
+    ("src/zen/common/sys/ZenCustomizableUI.sys.mjs",
+     """        setWidth(drag.startWidth);
+        drag.reveal = true;
+        this.#collapseSidebarIntoCompactMode(window);
+        return;""",
+     """        setWidth(drag.startWidth);
+        if (Services.prefs.getBoolPref("tranduil.sidebar.narrowIcons", true)) {
+          // Tranduil: icons, as Search's column narrows (Side.swift:230-233).
+          Services.prefs.setBoolPref("zen.view.sidebar-expanded", false);
+          endDrag(false);
+          return;
+        }
+        drag.reveal = true;
+        this.#collapseSidebarIntoCompactMode(window);
+        return;"""),
+    # Search opens a page beside the current one with Ctrl+Alt+N (Browser.swift:5488; Cmd+Opt+N).
+    ("src/browser/base/content/zen-keysets.inc.xhtml",
+     'id="zen-new-empty-split-view" key="*" modifiers="accel,shift"',
+     'id="zen-new-empty-split-view" key="N" modifiers="accel,alt"'),
+    # Settings as Search's: Tranduil's own page (zen/settings), opened where Zen opens its settings
+    # window, in Search's 720 x 540 panel (Settings.swift:130).
+    ("src/zen/settings/ZenSettings.sys.mjs",
+     """const SETTINGS_WINDOW_URL =
+  "chrome://browser/content/zen-components/windows/zen-settings-window.xhtml";""",
+     """const SETTINGS_WINDOW_URL =
+  "chrome://browser/content/zen-styles/tranduil-settings.xhtml";"""),
+    ("src/zen/settings/ZenSettings.sys.mjs",
+     'const features = "chrome,centerscreen,dialog,resizable=no";',
+     'const features = "chrome,centerscreen,dialog,resizable=no,width=720,height=540";'),
     # Links from other apps open as a tab, as in Search; Zen sends them to its "Little Zen" window.
     ('src/zen/space-routing/ZenSpaceRoutingManager.sys.mjs',
      '?? LITTLE_WINDOW_ROUTE;',
@@ -457,6 +494,22 @@ def add_window_script(zen: Path, name: str, js: str) -> None:
         "zen-assets.inc.xhtml"), crlf)
 
 
+def add_content_file(zen: Path, name: str, text: str) -> None:
+    """Ships src/zen/tranduil/<name> as chrome://browser/content/zen-styles/<name>, without loading it."""
+    dest = zen / "src" / "zen" / "tranduil" / name
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(text, encoding="utf-8", newline="\n")
+    jar = zen / "src" / "zen" / "common" / "jar.inc.mn"
+    text_, crlf = _read(jar)
+    _write_if_changed(jar, _insert_after_once(
+        text_, "content/browser/zen-styles/zen-browser-ui.css",
+        f"        content/browser/zen-styles/{name}                           (../../zen/tranduil/{name})\n",
+        "jar.inc.mn"), crlf)
+
+
+SETTINGS_FILES = ("tranduil-settings.xhtml", "tranduil-settings.css", "tranduil-settings.mjs")
+
+
 def apply(zen: Path = ZEN) -> None:
     set_prefs(zen, PREFS)
     if (zen / "engine" / "toolkit").exists():
@@ -465,8 +518,11 @@ def apply(zen: Path = ZEN) -> None:
     if (zen / "engine" / "toolkit").exists():
         apply_engine_edits(zen)
     add_stylesheet(zen, "tranduil-look.css", LOOK.read_text(encoding="utf-8"))
-    for script in ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js", "tranduil-field.js"):
+    for script in ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js", "tranduil-field.js",
+                   "tranduil-options.js"):
         add_window_script(zen, script, (ROOT / "zen" / script).read_text(encoding="utf-8"))
+    for name in SETTINGS_FILES:
+        add_content_file(zen, name, (ROOT / "zen" / "settings" / name).read_text(encoding="utf-8"))
 
 
 def main() -> int:
