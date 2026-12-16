@@ -234,6 +234,21 @@
   padding: 15px 0 8px !important;
   margin: 0 !important;
 }
+/* The strip has no back, forward or reload: only the lights' 80 band above its tiles
+ * (Side.swift:156-160). */
+:root[zen-single-toolbar="true"][tranduil-narrowed]:not([zen-sidebar-expanded="true"]) #nav-bar#nav-bar {
+  height: 80px !important;
+  min-height: 80px !important;
+  padding-bottom: 0 !important;
+}
+/* Tiles at 174 + 34n (icons) or 80 + 34n (strip): the tile's ground at its row's top, the 2 gap
+ * under it, and no padding over the first (SideIcons.swift:23-31, Side.swift:114). */
+:root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs zen-workspace {
+  padding-top: 0 !important;
+}
+:root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs .tabbrowser-tab .tab-background {
+  margin-block: 0 2px !important;
+}
 :root:not([zen-sidebar-expanded="true"]) #zen-sidebar-top-buttons#zen-sidebar-top-buttons {
   flex-direction: column !important;
   align-items: center !important;
@@ -288,6 +303,24 @@
   margin-inline: 10px !important;
   padding: 0 !important;
   justify-content: center !important;
+}
+/* The plus is a tile like the others: 32 x 32, radius 9, 2 under the last tab (Side.swift:2328-2350). */
+:root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs #tabs-newtab-button {
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  border-radius: 9px !important;
+  /* The last tile's own 2 is the gap. */
+  margin-block: 0 !important;
+}
+/* The folded foot (Side.swift:2404-2417): the doors one above another, 2 apart, centred, 8 from the
+ * bottom (the titled column's own 10 less 2). */
+:root:not([zen-sidebar-expanded="true"]) #zen-sidebar-foot-buttons#zen-sidebar-foot-buttons {
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 2px !important;
+  margin-bottom: -2px !important;
 }
 :root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs #tabs-newtab-button > .toolbarbutton-text {
   display: none !important;
@@ -485,6 +518,29 @@
   /* Out of the row at rest, so the title runs to the 10 px edge. */
   position: absolute !important;
 }
+/* Icons only and the strip (SideIcons.swift:223-241, 384-396): the cross only on the live tile,
+ * never a pin, once the pointer has rested 500 ms: a 13 px disc of the ground with a 0.5 hairline
+ * at the tile's top corner (-3, -3), a 6.5 pt cross in the muted grey; it fades on quick. */
+:root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) .tab-close-button {
+  position: absolute !important;
+  top: -3px !important;
+  inset-inline-start: -3px !important;
+  width: 13px !important;
+  min-width: 13px !important;
+  height: 13px !important;
+  margin: 0 !important;
+  --zen-tab-button-line-length: 6.5px !important;
+  background: var(--tr-ground) !important;
+  box-shadow: 0 0 0 0.5px var(--tr-hairline) !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  transition: opacity var(--tr-quick), visibility 0s linear 0.14s !important;
+}
+:root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs .tabbrowser-tab:not([zen-essential]):not([pinned])[visuallyselected]:hover .tab-close-button {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transition: opacity var(--tr-quick) 0.5s, visibility 0s linear 0.5s !important;
+}
 /* The column's edge (Design.swift:357-378, Side.swift:608-636): no accent bar, a 4 px pill 28 long
  * in the faint grey, shown only while the pointer is on the edge; 40 long and muted while it is
  * held to resize. */
@@ -514,6 +570,15 @@
   opacity: 1;
   height: 40px;
   background: var(--tr-muted);
+}
+
+/* Search's strip (the column dragged under 96, Side.swift:135-141, 585-587): the icons, but its
+ * edge stays to pull back out, and no back, forward or reload; the tiles start under the lights. */
+:root[tranduil-narrowed]:not([zen-sidebar-expanded="true"]) #zen-sidebar-splitter {
+  display: flex !important;
+}
+:root[tranduil-narrowed]:not([zen-sidebar-expanded="true"]) :is(#back-button, #forward-button, #reload-button, #stop-button) {
+  display: none !important;
 }
 
 /* Ten under the pinned squares before the rows (Side.swift:855). */
@@ -645,6 +710,36 @@
 }
 @keyframes tr-turn {
   to { rotate: 1turn; }
+}
+/* Icons only and the strip (SideIcons.swift:245-268): loading, the ring takes the mark's place,
+ * centred in the tile, under the pointer too; there is no row end to put it at. */
+:root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs .tabbrowser-tab:not([zen-essential])[busy] .tab-icon-stack {
+  display: none !important;
+}
+:root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs .tabbrowser-tab:not([zen-essential])[busy] .tab-content::after {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  margin: 0 !important;
+  border-radius: 50%;
+  border: 1.4px solid color-mix(in srgb, var(--tr-muted) 70%, transparent);
+  border-inline-end-color: transparent;
+  animation: tr-turn 0.85s linear infinite;
+}
+/* A folded tile's mark is 16, not a row's 15 (SideIcons.swift:263, Icons.swift:797-845): the
+ * favicon's corner 16 x 0.22, the letter 16 x 0.56 on a 16 square. */
+:root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) .tab-icon-image {
+  border-radius: 3.52px !important;
+}
+:root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs .tabbrowser-tab:not([zen-essential])[tranduil-letter]:not([image], [busy], [tranduil-blank]) .tab-icon-stack {
+  width: 16px !important;
+  height: 16px !important;
+}
+:root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs .tabbrowser-tab:not([zen-essential])[tranduil-letter]:not([image], [busy], [tranduil-blank]) .tab-icon-stack::after {
+  font-size: 8.96px !important;
+  border-radius: 3.52px !important;
 }
 /* The speaker (Side.swift:3476-3486): an 8 pt muted glyph in a 15 px place, a disc of ink at 7%
  * under the pointer. */
@@ -1348,5 +1443,18 @@ zen-workspace {
 .viewCustomizeToolbar,
 #toolbar-context-customize-sidebar,
 #customizationMenuSeparator {
+  display: none !important;
+}
+
+/* Search's column menu (tranduil-column.js, ColumnMenu.swift:18-67): opened on the column, only its
+ * items show; elsewhere the toolbar menu is Firefox's. */
+#toolbar-context-menu[tranduil-column] > :not([tranduil-keep]),
+#toolbar-context-menu:not([tranduil-column]) > [tranduil-item] {
+  display: none !important;
+}
+
+/* Firefox's loading messages ("The TLS handshake finished…", "Transferring data from…") at the
+ * page's foot. Search shows only a link's address there, under the pointer (AtRest.swift:44-60). */
+#statuspanel[type="status"] {
   display: none !important;
 }

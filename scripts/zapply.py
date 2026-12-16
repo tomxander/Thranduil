@@ -137,7 +137,8 @@ SOURCE_EDITS: tuple[tuple, ...] = (
         return;""",
      """        setWidth(drag.startWidth);
         if (Services.prefs.getBoolPref("tranduil.sidebar.narrowIcons", true)) {
-          // Tranduil: icons, as Search's column narrows (Side.swift:230-233).
+          // Tranduil: Search's strip (Side.swift:224-233): icons, its edge kept to pull back out.
+          Services.prefs.setBoolPref("tranduil.sidebar.narrowed", true);
           Services.prefs.setBoolPref("zen.view.sidebar-expanded", false);
           endDrag(false);
           return;
@@ -145,6 +146,53 @@ SOURCE_EDITS: tuple[tuple, ...] = (
         drag.reveal = true;
         this.#collapseSidebarIntoCompactMode(window);
         return;"""),
+    # Search's strip: pulled under 96 (Metrics.narrowLine = sideMin - 24, Design.swift:348) the
+    # titled column becomes the strip; Zen collapsed at 60.
+    ("src/zen/common/sys/ZenCustomizableUI.sys.mjs",
+     "const kCollapseSidebarWidth = 60;",
+     "const kCollapseSidebarWidth = 96; // Tranduil: Search's narrow line (Design.swift:348)"),
+    # The strip's edge pulls back out: the drag starts as if at 96 - 24 = 72, so 24 of pull gives
+    # titles again (Side.swift:222, 643-646).
+    ("src/zen/common/sys/ZenCustomizableUI.sys.mjs",
+     """      drag = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startWidth: toolboxRect.width,""",
+     """      // Tranduil: from Search's strip the pull starts as if at 96 - 24 (Side.swift:643-646).
+      const fromStrip =
+        window.document.documentElement.getAttribute("zen-sidebar-expanded") != "true" &&
+        Services.prefs.getBoolPref("tranduil.sidebar.narrowed", false);
+      drag = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startWidth: fromStrip ? 72 : toolboxRect.width,
+        fromStrip,"""),
+    ("src/zen/common/sys/ZenCustomizableUI.sys.mjs",
+     """      const width = drag.startWidth + drag.direction * (pointerX - drag.startX);
+      if (drag.reveal) {""",
+     """      const width = drag.startWidth + drag.direction * (pointerX - drag.startX);
+      if (drag.fromStrip) {
+        // Tranduil: titles again once the pull passes the narrow line (Side.swift:224-233).
+        if (width < kCollapseSidebarWidth) {
+          return;
+        }
+        drag.fromStrip = false;
+        Services.prefs.setBoolPref("tranduil.sidebar.narrowed", false);
+        Services.prefs.setBoolPref("zen.view.sidebar-expanded", true);
+      }
+      if (drag.reveal) {"""),
+    # A double-click on the edge gives titles at 232, from the strip or any width (Side.swift:674-679).
+    ("src/zen/common/sys/ZenCustomizableUI.sys.mjs",
+     """    splitter.addEventListener("pointerup", () => endDrag(true));
+""",
+     """    splitter.addEventListener("pointerup", () => endDrag(true));
+    // Tranduil: a double-click on the edge gives titles at 232 (Side.swift:674-679).
+    splitter.addEventListener("dblclick", () => {
+      Services.prefs.setBoolPref("tranduil.sidebar.narrowed", false);
+      Services.prefs.setBoolPref("zen.view.sidebar-expanded", true);
+      setWidth(232);
+    });
+"""),
     # Search opens a page beside the current one with Ctrl+Alt+N (Browser.swift:5488; Cmd+Opt+N).
     ("src/browser/base/content/zen-keysets.inc.xhtml",
      'id="zen-new-empty-split-view" key="*" modifiers="accel,shift"',
@@ -328,6 +376,54 @@ ENGINE_EDITS: tuple[tuple, ...] = (
      """            [one] { $limit }+
            *[other] { $limit }+
 """),
+    # Design section 4: Remote Settings keeps only the security lists (CRLite, OneCRL, intermediate
+    # certificates, the add-on blocklist). Every other list (search engines, tracking-protection
+    # tweaks, suggestions and so on) keeps the copy built into Firefox and is never fetched.
+    ("services/settings/RemoteSettingsClient.sys.mjs",
+     """const lazy = {};
+""",
+     """const lazy = {};
+
+// Tranduil: the only lists fetched from Remote Settings (design section 4, docs/network.md).
+const TRANDUIL_SECURITY_LISTS = new Set([
+  "security-state/onecrl",
+  "security-state/intermediates",
+  "security-state/cert-revocations",
+  "blocklists/addons",
+  "blocklists/addons-bloomfilters",
+]);
+function tranduilSecurityList(client) {
+  return TRANDUIL_SECURITY_LISTS.has(`${client.bucketName}/${client.collectionName}`);
+}
+"""),
+    ("services/settings/RemoteSettingsClient.sys.mjs",
+     """  async sync(options) {
+    if (lazy.Utils.shouldSkipRemoteActivity) {""",
+     """  async sync(options) {
+    if (lazy.Utils.shouldSkipRemoteActivity || !tranduilSecurityList(this)) {"""),
+    ("services/settings/RemoteSettingsClient.sys.mjs",
+     """  async maybeSync(expectedTimestamp, options = {}) {
+""",
+     """  async maybeSync(expectedTimestamp, options = {}) {
+    // Tranduil: a list other than the security ones keeps the copy built into Firefox.
+    if (!tranduilSecurityList(this)) {
+      if ((await this.db.getLastModified()) === null && lazy.Utils.LOAD_DUMPS) {
+        await this._importJSONDump();
+      }
+      return;
+    }
+"""),
+    # The startup bundle holds the non-security lists a new profile would otherwise download.
+    ("services/settings/remote-settings.sys.mjs",
+     """  remoteSettings.pullStartupBundle = async () => {
+    if (lazy.Utils.shouldSkipRemoteActivity) {
+      return [];
+    }""",
+     """  remoteSettings.pullStartupBundle = async () => {
+    // Tranduil: never downloaded (design section 4); the security lists sync on their own.
+    if (lazy.Utils.shouldSkipRemoteActivity || true) {
+      return [];
+    }"""),
 )
 
 
@@ -337,7 +433,9 @@ def apply_engine_edits(zen: Path, edits=ENGINE_EDITS) -> None:
         times = count[0] if count else 1
         path = zen / "engine" / rel
         text, crlf = _read(path)
-        if old not in text and text.count(new) == times:
+        # Already applied. Checked first: an insertion's new text holds Firefox's own, so finding the
+        # old text again doesn't mean it's still to do.
+        if text.count(new) == times:
             continue
         if text.count(old) != times:
             raise FieldNotFound(f"{Path(rel).name}: expected Firefox's text {times}x, found {text.count(old)}")
@@ -356,7 +454,7 @@ def apply_source_edits(zen: Path, edits=SOURCE_EDITS) -> None:
             targets.append(mirror)
         for path in targets:
             text, crlf = _read(path)
-            if old not in text and text.count(new) == times:
+            if text.count(new) == times:
                 continue  # applied already
             if text.count(old) != times:
                 raise FieldNotFound(f"{Path(rel).name}: expected Zen's text {times}x, found {text.count(old)}")
@@ -510,6 +608,8 @@ def add_content_file(zen: Path, name: str, text: str) -> None:
         "jar.inc.mn"), crlf)
 
 
+WINDOW_SCRIPTS = ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js", "tranduil-field.js",
+                  "tranduil-options.js", "tranduil-column.js")
 SETTINGS_FILES = ("tranduil-settings.xhtml", "tranduil-settings.css", "tranduil-settings.mjs")
 SYNC_FILES = ("tranduil-sync-merge.sys.mjs", "tranduil-sync.sys.mjs")
 
@@ -522,8 +622,7 @@ def apply(zen: Path = ZEN) -> None:
     if (zen / "engine" / "toolkit").exists():
         apply_engine_edits(zen)
     add_stylesheet(zen, "tranduil-look.css", LOOK.read_text(encoding="utf-8"))
-    for script in ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js", "tranduil-field.js",
-                   "tranduil-options.js"):
+    for script in WINDOW_SCRIPTS:
         add_window_script(zen, script, (ROOT / "zen" / script).read_text(encoding="utf-8"))
     for name in SETTINGS_FILES:
         add_content_file(zen, name, (ROOT / "zen" / "settings" / name).read_text(encoding="utf-8"))

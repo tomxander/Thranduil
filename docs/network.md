@@ -18,13 +18,17 @@ listed below. Nothing else was contacted. The audit fails if a host outside this
 | The files those lists come in | `firefox-settings-attachments.cdn.mozilla.net` | Remote Settings attachments | The request for each file | Yes |
 | The certificate that proves the lists are Mozilla's | `content-signature-2.cdn.mozilla.net` | Remote Settings verifies every list's signature before using it | The request for the certificate | Yes |
 | Video plugin versions | `aus5.mozilla.org` | Firefox's list of Widevine and OpenH264 versions. DRM video is allowed (decision of 15 Dec 2026). | Browser version, platform | Yes |
-| Widevine (protected video, e.g. streaming services) | `dl.google.com`, `update.googleapis.com` | Google's DRM module, downloaded so protected video plays | The request for the module | Yes |
+| Widevine (protected video, e.g. streaming services) | `dl.google.com`, `update.googleapis.com`, and `www.google.com` when Google's update server sends the download there (`/dl/release2/chrome_component/…`, seen 17 Dec 2026) | Google's DRM module, downloaded so protected video plays | The request for the module | Yes |
 | OpenH264 (video calls) | `ciscobinary.openh264.org` | Cisco's H.264 codec for WebRTC | The request for the codec | Yes |
 | Tranduil's update check | `updates.tranduil.invalid` today; Tranduil's own site once chosen | Signed updates. `.invalid` never resolves: until the site is chosen, the check goes nowhere | The update URL: version, build target, channel | Yes (the lookup) |
 
-**Not yet matching the design:** Remote Settings fetches all of Firefox's lists from the same host,
-not only the security ones. The audit is per host, so it can't see that. Keeping only the
-security collections is still to do.
+**Only the security lists (since 17 Dec 2026).** Remote Settings fetches five lists and no others:
+OneCRL (`security-state/onecrl`), intermediate certificates (`security-state/intermediates`),
+CRLite (`security-state/cert-revocations`) and the add-on blocklist (`blocklists/addons`,
+`blocklists/addons-bloomfilters`). Every other list, such as search engines, suggestions or
+tracking-protection tweaks, keeps the copy built into Firefox and is never fetched, nor is the
+startup bundle. Each check still asks the server which lists changed (one request, the same
+host); that request carries no list contents. Edited in `scripts/zapply.py` (`ENGINE_EDITS`).
 
 ### Found and removed by the audit (15 Dec 2026)
 
