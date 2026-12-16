@@ -111,7 +111,7 @@ Search's makers.
 
 | Milestone | What it covers | State |
 |---|---|---|
-| Z1 | Zen built as Tranduil: build, branding, privacy prefs, signed installer, signed updates, a rehearsed update, the network audit | Done (Remote Settings still fetches all lists, not only the security ones) |
+| Z1 | Zen built as Tranduil: build, branding, privacy prefs, signed installer, signed updates, a rehearsed update, the network audit | Done; Remote Settings fetches only the security lists (17 Dec 2026) |
 | Z2 | Search's window: the column, the floating field, pins, spaces' tint, peek, motion, find on page, menus | Done, measured against Search's own sizes, spacing and colours; every icon centred to within half a pixel |
 | Z3 | Search's settings and interactions: the Settings panel, column dragging and narrowing, tab sleeping and closing, keys; Zen extras Search lacks hidden | Done; see [the plan](docs/plans/2026-12-16-finish-z2-to-z5.md) for the rest |
 | Z4 | Search's page features: blocking, reader view, capture, and per-site darkening, hiding and styling (Zen's Boosts) | Mostly from Firefox and Zen; a list-based ad blocker waits on the network rule |
