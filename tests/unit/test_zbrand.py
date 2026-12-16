@@ -179,3 +179,20 @@ def test_after_import_no_zen_address_is_left_in_the_branding(tmp_path):
     assert 'pref("startup.homepage_welcome_url.additional", "");' in prefs
     assert 'pref("startup.homepage_override_url", "");' in prefs
     assert "https://github.com/tomxander/Thranduil" in nsi
+
+
+def test_after_import_names_every_brand_term_firefox_uses(tmp_path):
+    # Surfer's brand.ftl lacks Firefox 162's -brand-shortcut-name, so the Start menu got a
+    # "{-brand-shortcut-name} Private Browsing" shortcut.
+    z = tmp_path / "zen"
+    brand = z / "engine" / "browser" / "branding" / "tranduil"
+    (brand / "pref").mkdir(parents=True)
+    (brand / "locales" / "en-US").mkdir(parents=True)
+    shutil.copy(FIXTURES / "generated-firefox-branding.js", brand / "pref" / "firefox-branding.js")
+    shutil.copy(FIXTURES / "generated-branding.nsi", brand / "branding.nsi")
+    shutil.copy(FIXTURES / "generated-brand.ftl", brand / "locales" / "en-US" / "brand.ftl")
+    zbrand.after_import(z)
+    zbrand.after_import(z)
+    ftl = (brand / "locales" / "en-US" / "brand.ftl").read_text(encoding="utf-8")
+    assert ftl.count("-brand-shortcut-name = Tranduil\n") == 1
+    assert "-brand-short-name = Tranduil" in ftl
