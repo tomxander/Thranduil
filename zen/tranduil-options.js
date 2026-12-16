@@ -78,6 +78,16 @@
     });
     const timer = setInterval(tidy, MINUTE);
     window.addEventListener("unload", () => clearInterval(timer));
+    // Folder sync (off unless turned on in Settings): one for the whole app, started by the first
+    // window, with a pass whenever a window comes forward.
+    try {
+      const { TranduilSync } = ChromeUtils.importESModule(
+        "chrome://browser/content/zen-styles/tranduil-sync.sys.mjs");
+      TranduilSync.start();
+      window.addEventListener("activate", () => TranduilSync.soon(0));
+    } catch (e) {
+      console.error("Tranduil sync:", e);
+    }
   }
 
   if (document.readyState === "complete") {

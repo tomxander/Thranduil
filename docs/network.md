@@ -37,6 +37,12 @@ The first run of the audit found these, now gone:
 | `push.services.mozilla.com` | Web push connecting at startup | `dom.push.connection.enabled` false (a switch) |
 | `updates.zen-browser.app` (seen in the update rehearsal) | Zen's update server, baked into `application.ini` | `zbrand.py`: Tranduil's own update host |
 
+### Folder sync makes no connections
+
+Folder sync (off unless turned on) only reads and writes files in the folder you choose. Whatever
+already syncs that folder, such as OneDrive or Dropbox, moves them. Tranduil has no sync server, and
+Firefox Sync stays removed.
+
 ### Only when you ask
 
 | What | Host | Notes |

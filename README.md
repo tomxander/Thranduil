@@ -49,6 +49,11 @@ away under About.
 their place and wake when you go back. You can also have Tranduil close tabs you haven't looked at in a day,
 a week or a month.
 
+**Your spaces, pins and bookmarks on every PC, without an account.** Turn on "Sync through a folder"
+(Settings, General, Advanced) and pick a folder your computers already share, in OneDrive or Dropbox for
+example. Tranduil keeps small files there and that service carries them. Settings follow you too. History,
+passwords and open tabs stay on each PC.
+
 **Light or dark, to match Windows.**
 
 <p align="center">
@@ -110,6 +115,7 @@ Search's makers.
 | Z2 | Search's window: the column, the floating field, pins, spaces' tint, peek, motion, find on page, menus | Done, measured against Search's own sizes, spacing and colours; every icon centred to within half a pixel |
 | Z3 | Search's settings and interactions: the Settings panel, column dragging and narrowing, tab sleeping and closing, keys; Zen extras Search lacks hidden | Done; see [the plan](docs/plans/2026-12-16-finish-z2-to-z5.md) for the rest |
 | Z4 | Search's page features: blocking, reader view, capture, and per-site darkening, hiding and styling (Zen's Boosts) | Mostly from Firefox and Zen; a list-based ad blocker waits on the network rule |
+| Sync | Search's "Sync through a folder": spaces, pins, pin folders, bookmarks and settings, through a folder you choose | Done; tested with two profiles sharing one folder |
 | Z5 | Release: importing, a real signing certificate, downloads from Tom's site, a [name check](docs/trademark-check.md) | Importing is in Settings; the rest needs Tom |
 
 Builds so far are signed with a test certificate only. The design is in

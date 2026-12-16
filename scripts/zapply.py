@@ -511,6 +511,7 @@ def add_content_file(zen: Path, name: str, text: str) -> None:
 
 
 SETTINGS_FILES = ("tranduil-settings.xhtml", "tranduil-settings.css", "tranduil-settings.mjs")
+SYNC_FILES = ("tranduil-sync-merge.sys.mjs", "tranduil-sync.sys.mjs")
 
 
 def apply(zen: Path = ZEN) -> None:
@@ -526,6 +527,8 @@ def apply(zen: Path = ZEN) -> None:
         add_window_script(zen, script, (ROOT / "zen" / script).read_text(encoding="utf-8"))
     for name in SETTINGS_FILES:
         add_content_file(zen, name, (ROOT / "zen" / "settings" / name).read_text(encoding="utf-8"))
+    for name in SYNC_FILES:
+        add_content_file(zen, name, (ROOT / "zen" / "sync" / name).read_text(encoding="utf-8"))
 
 
 def main() -> int:
