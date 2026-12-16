@@ -9,6 +9,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
 import signer  # noqa: E402
 
+pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="signing uses Windows' signtool")
+
 
 @pytest.fixture(scope="module")
 def keys(tmp_path_factory):

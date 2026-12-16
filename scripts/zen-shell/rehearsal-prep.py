@@ -5,12 +5,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-REPO = Path(r"E:\Claude\Thranduil")
+REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts"))
 import zbuild  # noqa: E402
 import zrelease  # noqa: E402
 
-OUT = Path(r"E:\tw\release")
+import workdir  # noqa: E402
+OUT = workdir.WORK / "release"
 py = [sys.executable]
 
 

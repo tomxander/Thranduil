@@ -15,6 +15,8 @@ import json
 import os
 import subprocess
 from pathlib import Path
+
+import workdir
 from typing import Literal
 
 from cryptography import x509
@@ -23,7 +25,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.serialization import pkcs12
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
-KEYS_DIR = Path(os.environ.get("USERPROFILE", "~")).expanduser() / ".tranduil-keys"
+KEYS_DIR = workdir.KEYS
 TEST_PFX = "test-codesign.pfx"
 TEST_THUMB = "test-codesign.thumbprint"
 TEST_PASSWORD = "tranduil-test"  # guards nothing: the certificate is trusted nowhere

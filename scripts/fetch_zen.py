@@ -7,10 +7,12 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import workdir
+
 import fetch_upstream
 
 ROOT = Path(__file__).resolve().parents[1]
-DEST = Path(r"E:\tw\zen")
+DEST = workdir.ZEN
 
 
 def main() -> int:

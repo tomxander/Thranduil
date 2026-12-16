@@ -175,20 +175,24 @@
 :root:-moz-window-inactive #zen-sidebar-top-buttons .titlebar-button:not(:hover) {
   background-color: light-dark(#cccccc, #4d4d4d) !important;
 }
-/* Their glyphs show while the pointer is on the group, as on a Mac. */
+/* Their glyphs show while the pointer is on the group, as on a Mac: drawn on the same 14 px grid
+ * as the light, so they sit dead centre (a font's x, minus and plus ride on its baseline and
+ * side bearings, and land a pixel or two off). Colours: macOS's own glyph inks. */
 #zen-sidebar-top-buttons .titlebar-button::before {
+  content: "";
   display: block;
   width: 14px;
-  font: 600 11px/14px system-ui, sans-serif;
-  text-align: center;
-  color: rgba(0, 0, 0, 0.55);
+  height: 14px;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: 14px 14px;
   opacity: 0;
   transition: opacity var(--tr-quick);
 }
 #zen-sidebar-top-buttons .titlebar-buttonbox:hover .titlebar-button::before { opacity: 1; }
-#zen-sidebar-top-buttons .titlebar-close::before { content: "\00d7"; }
-#zen-sidebar-top-buttons .titlebar-min::before { content: "\2212"; }
-#zen-sidebar-top-buttons :is(.titlebar-max, .titlebar-restore)::before { content: "+"; }
+#zen-sidebar-top-buttons .titlebar-close::before { background-color: #4d0000; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M4.6 4.6l4.8 4.8M9.4 4.6l-4.8 4.8' stroke='black' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E"); }
+#zen-sidebar-top-buttons .titlebar-min::before { background-color: #995700; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.8 7h6.4' stroke='black' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E"); }
+#zen-sidebar-top-buttons :is(.titlebar-max, .titlebar-restore)::before { background-color: #006500; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M4.2 4.2h3.6L4.2 7.8zM9.8 9.8H6.2l3.6-3.6z' fill='black'/%3E%3C/svg%3E"); }
 
 /* The column's least width. Zen measures the caption buttons for it once at startup, before this
  * sheet shrinks them, and writes the stale 254 px inline. 216 fits the row: 10 + 80 to the helm,
@@ -372,8 +376,15 @@
   position: absolute;
   inset: 6px;
   background-color: currentColor;
-  mask: url("chrome://browser/skin/library.svg") center / 14px 14px no-repeat;
+  /* Firefox's drawing leans half a pixel right of its own box (its strokes run 2 to 15.1 of 16). */
+  mask: url("chrome://browser/skin/library.svg") calc(50% - 0.5px) center / 14px 14px no-repeat;
   pointer-events: none;
+}
+/* The menu door's icon sits in a badge holder: at Zen's 16 px it overflows the 26 px door by two
+ * and lands a pixel right and low. 14, as every other door. */
+#PanelUI-menu-button .toolbarbutton-badge-stack > .toolbarbutton-icon {
+  width: 14px !important;
+  height: 14px !important;
 }
 #zen-sidebar-foot-buttons #zen-create-new-button {
   display: none !important;
@@ -601,6 +612,8 @@
   background: color-mix(in srgb, var(--tr-ink) 6%, transparent);
   font: 500 8.4px/1 system-ui, sans-serif;
   color: var(--tr-muted);
+  /* A line box centres the em, not the capital, which then sits half a pixel low. */
+  padding-bottom: 1px;
 }
 #tabbrowser-tabs .tabbrowser-tab:not([zen-essential])[tranduil-blank]:not([image]) .tab-icon-stack {
   display: none !important;
@@ -846,6 +859,8 @@
 #urlbar #urlbar-results {
   padding: 0 !important;
   margin: 0 !important;
+  /* Firefox rules a hairline over the first row; Search's list has none. */
+  border-top: 0 !important;
 }
 #urlbar .urlbarView-row {
   min-height: 0 !important;
@@ -994,9 +1009,10 @@ findbar .findbar-container {
   height: 24px !important;
   min-height: 0 !important;
   display: flex !important;
-  flex: none !important;
+  /* In a narrow window the field gives way first, so the count and buttons stay inside the pill. */
+  flex: 0 1 auto !important;
   width: auto !important;
-  min-width: max-content !important;
+  min-width: 0 !important;
   align-items: center !important;
   gap: 6px !important;
   padding: 0 !important;
@@ -1009,6 +1025,7 @@ findbar hbox[anonid="findbar-textbox-wrapper"] {
 }
 findbar .findbar-textbox {
   order: 1;
+  flex: 0 1 150px !important;
   width: 150px !important;
   min-width: 40px !important;
   height: 24px !important;
@@ -1035,6 +1052,7 @@ findbar .findbar-find-status {
   font-variant-numeric: tabular-nums !important;
   color: var(--tr-muted) !important;
   white-space: nowrap !important;
+  flex: none !important;
 }
 findbar .findbar-find-status[status="notfound"] {
   color: rgba(255, 0, 0, 0.8) !important;
@@ -1042,6 +1060,7 @@ findbar .findbar-find-status[status="notfound"] {
 findbar .findbar-find-previous { order: 3; }
 findbar .findbar-find-next { order: 4; }
 findbar :is(.findbar-find-previous, .findbar-find-next, .findbar-closebutton) {
+  flex: none !important;
   width: 24px !important;
   height: 24px !important;
   min-width: 24px !important;

@@ -1,3 +1,3 @@
 @echo off
-call E:\tw\zen-env.cmd
-call E:\mozilla-build\start-shell.bat /e/tw/zen-prep.sh
+call "%~dp0zen-env.cmd"
+call "%MOZILLABUILD%\start-shell.bat" %TRANDUIL_WORK:\=/%/zen-prep.sh

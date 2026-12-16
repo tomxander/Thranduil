@@ -2,7 +2,8 @@
 
 From Zen's building guide (docs.zen-browser.app/contribute/desktop/building): MozillaBuild, 7-Zip,
 Visual Studio's C++ workload, Git, Python 3, Node 21+, sccache, Rust and Cargo, 30 GB free. Plus
-Tranduil's own rule: every toolchain cache and temp folder on E:, never C: (C: is nearly full).
+Tranduil's own rule: every toolchain, cache and temp folder on the work folder's drive (TRANDUIL_WORK,
+E:\tw on Tom's PC, where C: is nearly full).
 
 Run: python scripts/check_zen_env.py   (exit 0 when every check passes)
 """
@@ -16,11 +17,13 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+import workdir
+
 MIN_FREE_GB = 60  # Zen asks for 30; a Firefox objdir plus toolchains needs room to spare
 MIN_NODE = 21
-MOZILLABUILD = r"E:\mozilla-build\start-shell.bat"
+MOZILLABUILD = os.environ.get("MOZILLABUILD_START", rf"{workdir.DRIVE}:\mozilla-build\start-shell.bat")
 TOOLS = ("python", "git", "cargo", "rustc", "7z", "sccache")
-ON_E = ("MOZBUILD_STATE_PATH", "TEMP", "RUSTUP_HOME", "CARGO_HOME")
+ON_E = ("MOZBUILD_STATE_PATH", "TEMP", "RUSTUP_HOME", "CARGO_HOME")  # on the work drive
 
 
 @dataclass(frozen=True)
@@ -30,10 +33,10 @@ class CheckResult:
     detail: str
 
 
-def run_checks(probe) -> list[CheckResult]:
+def run_checks(probe, drive: str = workdir.DRIVE) -> list[CheckResult]:
     out = []
-    free = probe.free_gb("E")
-    out.append(CheckResult("disk_e", free >= MIN_FREE_GB, f"E: has {free} GB free, needs {MIN_FREE_GB}"))
+    free = probe.free_gb(drive)
+    out.append(CheckResult("disk_e", free >= MIN_FREE_GB, f"{drive}: has {free} GB free, needs {MIN_FREE_GB}"))
     node = probe.version("node")
     major = int(re.search(r"(\d+)", node).group(1)) if node else 0
     out.append(CheckResult("node", major >= MIN_NODE, f"node {node or 'missing'}, needs {MIN_NODE}+"))
@@ -44,7 +47,8 @@ def run_checks(probe) -> list[CheckResult]:
     out.append(CheckResult("vs_cpp", probe.has_vs_cpp(), "Visual Studio C++ tools"))
     for name in ON_E:
         value = probe.getenv(name) or ""
-        out.append(CheckResult(name, value.upper().startswith("E:"), f"{name}={value or 'unset'} (must be on E:)"))
+        out.append(CheckResult(name, value.upper().startswith(f"{drive}:"),
+                               f"{name}={value or 'unset'} (must be on {drive}:)"))
     return out
 
 

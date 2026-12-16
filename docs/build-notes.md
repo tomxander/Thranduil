@@ -10,7 +10,8 @@ What building Tranduil actually takes on Tom's PC. Measured numbers go here as e
 ## Zen (from 15 Dec 2026)
 
 Tranduil now builds on Zen Browser 1.26b (Firefox 162), pinned in `upstream/zen.pin`. Everything
-lives on E:; C: is nearly full.
+lives on E:; C: is nearly full. The paths below are this PC's: on another PC the work folder is
+whatever `TRANDUIL_WORK` says (see [other-machines.md](other-machines.md)).
 
 | What | Where |
 |---|---|

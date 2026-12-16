@@ -17,9 +17,11 @@ import sys
 import time
 from pathlib import Path
 
+import workdir
+
 import zshot
 
-OUT = Path(r"E:\tw\netaudit")
+OUT = workdir.WORK / "netaudit"
 
 # What a fresh Tranduil may contact on its own (the network rule: a closed allowlist). Each host
 # with why; docs/network.md publishes the same table.

@@ -20,14 +20,16 @@ import sys
 import time
 from pathlib import Path
 
-BIN = Path(r"E:\tw\zen\engine\obj-x86_64-pc-windows-msvc\dist\bin")
+import workdir
+
+BIN = workdir.BIN
 # tranduil.exe once the rename (zbrand.py) is built in; zen.exe before that.
 EXE = next((BIN / n for n in ("tranduil.exe", "zen.exe") if (BIN / n).exists()), BIN / "tranduil.exe")
-PROFILES = Path(r"E:\tw\profiles")
-SHOTS = Path(r"E:\tw\shots")
+PROFILES = workdir.WORK / "profiles"
+SHOTS = workdir.WORK / "shots"
 PAGES = "https://example.com|https://www.wikipedia.org"
 # Even with -profile, the browser makes %APPDATA%\Tranduil (crash-report ids, empty folders).
-APPDATA_DIR = Path(os.environ.get("APPDATA", r"C:\Users\USER\AppData\Roaming")) / "Tranduil"
+APPDATA_DIR = Path(os.environ.get("APPDATA", str(Path.home() / "AppData" / "Roaming"))) / "Tranduil"
 
 
 def user_js(port: int, scheme: str | None) -> str:

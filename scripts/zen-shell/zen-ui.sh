@@ -1,8 +1,11 @@
 set -e
-export TMP=/e/tw/tmp TEMP=/e/tw/tmp MACH_HIDE_DEV_DRIVE_SUGGESTION=1
-cd /e/tw/zen
+W=$(cygpath -u "${TRANDUIL_WORK:-E:\\tw}")
+R=$(cygpath -u "${TRANDUIL_REPO:-E:\\Claude\\Thranduil}")
+PY=${TRANDUIL_PYTHON:-/c/Python315/python.exe}
+export TMP=$W/tmp TEMP=$W/tmp MACH_HIDE_DEV_DRIVE_SUGGESTION=1
+cd $W/zen
 node node_modules/@zen-browser/surfer/dist/index.js import 2>&1 | grep -E "ERROR|FINISH\] Apply [0-9]" | head
-/c/Python315/python.exe /e/Claude/Thranduil/scripts/zbrand.py --after-import
+"$PY" $R/scripts/zbrand.py --after-import
 grep -c "tranduil-room" engine/browser/base/content/zen-assets.inc.xhtml
 cd engine
 set +e

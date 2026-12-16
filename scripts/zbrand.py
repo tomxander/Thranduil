@@ -18,13 +18,15 @@ import shutil
 import sys
 from pathlib import Path
 
+import workdir
+
 import math
 
 from PIL import Image, ImageChops, ImageDraw
 
 from zedits import FieldNotFound
 
-ZEN = Path(r"E:\tw\zen")
+ZEN = workdir.ZEN
 NAME = "Tranduil"
 DISPLAY_VERSION = "1.26b-t1"  # Zen's version, then our own build number
 REPO = "tomxander/Thranduil"
@@ -306,6 +308,17 @@ def after_import(zen: Path = ZEN) -> None:
         text = _replace_once(text, r'(?m)^!define ' + re.escape(name) + r'(\s+)".*"$',
                              f'!define {name} "{value}"', f"{name} in branding.nsi")
     nsi.write_text(text, encoding="utf-8", newline="\n")
+    # Surfer's brand.ftl predates Firefox 162's -brand-shortcut-name (the Start menu's name for
+    # the app); without it Windows got a "{-brand-shortcut-name} Private Browsing" shortcut.
+    ftl = brand / "locales" / "en-US" / "brand.ftl"
+    if ftl.exists():
+        text = ftl.read_text(encoding="utf-8")
+        if not re.search(r"(?m)^-brand-shortcut-name = ", text):
+            line = re.search(r"(?m)^-brand-short-name = .*\n", text)
+            if not line:
+                raise FieldNotFound("-brand-short-name not found in brand.ftl")
+            text = text[:line.end()] + f"-brand-shortcut-name = {NAME}\n" + text[line.end():]
+            ftl.write_text(text, encoding="utf-8", newline="\n")
 
 
 def apply(zen: Path = ZEN, version: str = DISPLAY_VERSION) -> None:

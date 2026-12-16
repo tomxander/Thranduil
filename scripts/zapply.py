@@ -14,10 +14,12 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+import workdir
+
 from zedits import FieldNotFound
 
 ROOT = Path(__file__).resolve().parents[1]
-ZEN = Path(r"E:\tw\zen")
+ZEN = workdir.ZEN
 LOOK = ROOT / "zen" / "tranduil-look.css"
 
 
@@ -106,6 +108,41 @@ PREFS: dict[str, object] = {
 # many times]). Each must find Zen 1.26b's text exactly that often (once unless given), or ours
 # applied already, or fail loudly.
 SOURCE_EDITS: tuple[tuple, ...] = (
+    # Links from other apps open as a tab, as in Search; Zen sends them to its "Little Zen" window.
+    ('src/zen/space-routing/ZenSpaceRoutingManager.sys.mjs',
+     '?? LITTLE_WINDOW_ROUTE;',
+     '?? "most-recent-space";'),
+    # Interface strings that call the browser Zen. Zen's donate link and mod store keep its name.
+    ('locales/en-US/browser/browser/zen-general.ftl',
+     'Zen now syncs windows',
+     'Tranduil now syncs windows'),
+    ('locales/en-US/browser/browser/zen-general.ftl',
+     'zen-little-window-title = Little Zen',
+     'zen-little-window-title = Little window'),
+    ('locales/en-US/browser/browser/zen-general.ftl',
+     'Opened in <i data-l10n-name="name">Little Zen</i>',
+     'Opened in a <i data-l10n-name="name">little window</i>'),
+    ('locales/en-US/browser/browser/zen-library.ftl',
+     '-library-space-routing-little-window-name = Little Zen',
+     '-library-space-routing-little-window-name = Little window'),
+    ('locales/en-US/browser/browser/zen-library.ftl',
+     'by showing them in the Zen Library.',
+     'by showing them in the Library.'),
+    ('locales/en-US/browser/browser/zen-library.ftl',
+     '    .label = Hide from Zen',
+     '    .label = Hide from Tranduil'),
+    ('locales/en-US/browser/browser/zen-boosts.ftl',
+     'Add this Boost to Zen?',
+     'Add this Boost to Tranduil?'),
+    ('locales/en-US/browser/browser/zen-share.ftl',
+     'Add Space to Zen',
+     'Add Space to Tranduil'),
+    ('locales/en-US/browser/browser/zen-share.ftl',
+     'Add Folder to Zen',
+     'Add Folder to Tranduil'),
+    ('locales/en-US/browser/browser/zen-share.ftl',
+     'Zen uploads a copy of these tabs',
+     'Tranduil uploads a copy of these tabs'),
     # The column's default width: Search's side = 232 (Design.swift:336). Zen: 186 off macOS.
     ("src/zen/common/sys/ZenCustomizableUI.sys.mjs",
      'AppConstants.platform === "macosx" ? "230px" : "186px";',
@@ -199,7 +236,7 @@ def apply_source_edits(zen: Path, edits=SOURCE_EDITS) -> None:
         times = count[0] if count else 1
         src = zen / rel
         targets = [src]
-        mirror = zen / "engine" / Path(rel).relative_to("src")
+        mirror = _build_copy(zen, rel)
         if mirror.exists():
             targets.append(mirror)
         for path in targets:
@@ -209,6 +246,14 @@ def apply_source_edits(zen: Path, edits=SOURCE_EDITS) -> None:
             if text.count(old) != times:
                 raise FieldNotFound(f"{Path(rel).name}: expected Zen's text {times}x, found {text.count(old)}")
             _write_if_changed(path, text.replace(old, new), crlf)
+
+
+def _build_copy(zen: Path, rel: str) -> Path:
+    """Where surfer import puts a file of src/ or of Zen's English strings under engine/."""
+    parts = Path(rel).parts
+    if parts[:4] == ("locales", "en-US", "browser", "browser"):
+        return zen.joinpath("engine", "browser", "locales", "en-US", "browser", *parts[4:])
+    return zen / "engine" / Path(rel).relative_to("src")
 
 
 def _read(path: Path) -> tuple[str, bool]:

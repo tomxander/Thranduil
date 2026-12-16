@@ -6,6 +6,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import workdir
 import zapply  # noqa: E402
 from zedits import FieldNotFound  # noqa: E402
 
@@ -109,7 +110,7 @@ WIDTH_EDIT = tuple(e for e in zapply.SOURCE_EDITS if e[0].endswith("ZenCustomiza
 
 
 def test_every_source_edit_finds_zen_1_26b_once():
-    zen = Path(r"E:\tw\zen")
+    zen = workdir.ZEN
     if not (zen / "src").exists():
         pytest.skip("no Zen checkout on this PC")
     import subprocess
@@ -190,7 +191,7 @@ def test_the_committed_mar_certificate_is_public_only():
 
 
 def test_every_source_edit_applies_twice_to_zen_1_26b(tmp_path):
-    zen = Path(r"E:\tw\zen")
+    zen = workdir.ZEN
     if not (zen / "src").exists():
         pytest.skip("no Zen checkout on this PC")
     import subprocess
@@ -221,3 +222,40 @@ def test_nothing_is_fetched_on_first_run_or_in_the_background():
 def test_set_prefs_refuses_strings_ffprefs_would_leave_unquoted(tmp_path):
     with pytest.raises(ValueError):
         zapply.set_prefs(tmp_path, {"ui.textHighlightForeground": "#000000"})
+
+
+def test_string_edit_changes_zens_english_and_the_build_copy(tmp_path):
+    z = zen_tree(tmp_path)
+    rel = "locales/en-US/browser/browser/zen-general.ftl"
+    build = z / "engine" / "browser" / "locales" / "en-US" / "browser" / "zen-general.ftl"
+    for f in (z / rel, build):
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("zen-little-window-title = Little Zen\n", encoding="utf-8")
+    edit = ((rel, "zen-little-window-title = Little Zen\n", "zen-little-window-title = Little window\n"),)
+    zapply.apply_source_edits(z, edit)
+    zapply.apply_source_edits(z, edit)
+    for f in (z / rel, build):
+        assert f.read_text(encoding="utf-8") == "zen-little-window-title = Little window\n"
+
+
+def test_no_interface_string_calls_the_browser_zen():
+    zen = workdir.ZEN
+    if not (zen / "src").exists():
+        pytest.skip("no Zen checkout on this PC")
+    import re
+    kept = ("Donate to Zen", "Zen Mods")  # Zen's own project and its mod store, named as such
+    left = []
+    for f in (zen / "locales" / "en-US").rglob("*.ftl"):
+        text = f.read_text(encoding="utf-8")
+        for rel, old, new, *_ in zapply.SOURCE_EDITS:
+            if Path(rel).name == f.name:
+                text = text.replace(old, new)
+        for line in text.splitlines():
+            if not line.startswith("#") and re.search(r"\bZen\b", line) and not any(k in line for k in kept):
+                left.append(f"{f.name}: {line.strip()}")
+    assert left == []
+
+
+def test_links_from_other_apps_open_as_tabs_not_little_windows():
+    edits = [e for e in zapply.SOURCE_EDITS if e[0].endswith("ZenSpaceRoutingManager.sys.mjs")]
+    assert any("?? LITTLE_WINDOW_ROUTE;" in old and '"most-recent-space"' in new for _, old, new, *_ in edits)
