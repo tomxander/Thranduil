@@ -1344,3 +1344,9 @@ zen-workspace {
 :root[tranduil-hide-reload] #reload-button {
   display: none !important;
 }
+/* Search's window has no toolbar to customise (design 7a): Firefox's "Customize Toolbar…" goes. */
+.viewCustomizeToolbar,
+#toolbar-context-customize-sidebar,
+#customizationMenuSeparator {
+  display: none !important;
+}

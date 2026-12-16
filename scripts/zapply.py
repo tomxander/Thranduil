@@ -110,6 +110,9 @@ PREFS: dict[str, object] = {
     "zen.view.compact.sidebar-keep-hover.duration": 65,
     "zen.view.compact.outside-window-edge-offset.horizontal": 48,
     "zen.workspaces.wrap-around-navigation": False,
+    # Zen's first-run wizard (themes, import, a tour) isn't Search's: Tranduil opens straight to
+    # its window. Zen only skips it when run headless, so a fresh profile on screen got it.
+    "zen.welcome-screen.seen": True,
     # Search's glide (response 0.34 s) for switching spaces.
     "zen.workspaces.switch-animation-duration": 283,
 }

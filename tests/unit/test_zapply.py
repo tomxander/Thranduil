@@ -344,3 +344,8 @@ def test_the_zen_mods_store_is_not_offered():
     # The design removes Zen's Mods store: it would bring in themes from Zen's servers.
     text = " ".join(new for rel, old, new, *_ in zapply.SOURCE_EDITS if rel.endswith("preferences-xhtml.patch"))
     assert 'id="category-zen-marketplace" hidden="true"' in text
+
+
+def test_zens_welcome_wizard_never_shows():
+    # Search opens straight to its window; Zen's wizard (themes, import, a tour) isn't Tranduil's.
+    assert zapply.PREFS["zen.welcome-screen.seen"] is True

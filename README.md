@@ -41,6 +41,14 @@ page you're reading. Close it and you're exactly where you were.
 
 **Links from other apps open as a tab** in the window you're using, not in a window of their own.
 
+**Settings you can read.** A small panel with a handful of sections and plain switches: how the window looks,
+how tabs behave, privacy, passwords and keys. Type to find a setting. Firefox's full settings are one click
+away under About.
+
+**Tabs you leave alone go to sleep** after half an hour, so a pile of tabs doesn't slow your PC. They keep
+their place and wake when you go back. You can also have Tranduil close tabs you haven't looked at in a day,
+a week or a month.
+
 **Light or dark, to match Windows.**
 
 <p align="center">
@@ -71,6 +79,10 @@ protected video and video calls work, and Tranduil's own update check. Nothing e
 | Close tab | Ctrl+W |
 | Reopen a closed tab | Ctrl+Shift+T |
 | Peek at a link | Shift-click it |
+| Hide or show the column | Ctrl+S |
+| Open a page beside this one | Ctrl+Alt+N |
+| Reader view | F9 |
+| Settings | Ctrl+, |
 | Back, forward | Alt+Left, Alt+Right |
 | Reload | F5 or Ctrl+R |
 
@@ -96,9 +108,9 @@ Search's makers.
 |---|---|---|
 | Z1 | Zen built as Tranduil: build, branding, privacy prefs, signed installer, signed updates, a rehearsed update, the network audit | Done (Remote Settings still fetches all lists, not only the security ones) |
 | Z2 | Search's window: the column, the floating field, pins, spaces' tint, peek, motion, find on page, menus | Done, measured against Search's own sizes, spacing and colours; every icon centred to within half a pixel |
-| Z3 | Search's settings, with an Advanced page; the Zen and Firefox interface Search lacks, hidden or removed | Not started |
-| Z4 | Search's built-in features: blocking, hiding page elements, reading mode and more | Not started |
-| Z5 | Importing from other browsers, and syncing through a folder | Not started |
+| Z3 | Search's settings and interactions: the Settings panel, column dragging and narrowing, tab sleeping and closing, keys; Zen extras Search lacks hidden | Done; see [the plan](docs/plans/2026-12-16-finish-z2-to-z5.md) for the rest |
+| Z4 | Search's page features: blocking, reader view, capture, and per-site darkening, hiding and styling (Zen's Boosts) | Mostly from Firefox and Zen; a list-based ad blocker waits on the network rule |
+| Z5 | Release: importing, a real signing certificate, downloads from Tom's site, a [name check](docs/trademark-check.md) | Importing is in Settings; the rest needs Tom |
 
 Builds so far are signed with a test certificate only. The design is in
 [docs/specs/2026-12-15-tranduil-on-zen-design.md](docs/specs/2026-12-15-tranduil-on-zen-design.md).

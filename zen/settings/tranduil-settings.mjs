@@ -14,6 +14,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   ShellService: "moz-src:///browser/components/shell/ShellService.sys.mjs",
   UpdateUtils: "resource://gre/modules/UpdateUtils.sys.mjs",
   gZenSpaceRoutingManager: "resource:///modules/zen/spacerouting/ZenSpaceRoutingManager.sys.mjs",
+  gZenBoostsManager: "resource:///modules/zen/boosts/ZenBoostsManager.sys.mjs",
 });
 
 const ISSUES = "https://github.com/tomxander/Thranduil/issues";
@@ -281,6 +282,10 @@ const SECTIONS = [
           },
           pick("Auto-play", "media.autoplay.default",
             [["Allow All Auto-Play", 0], ["Stop Media with Sound", 1], ["Never Auto-Play", 5]], { def: 1 }),
+          button("Change how a site looks", "Open…", boostCurrentSite, {
+            icon: G + "highlights.svg",
+            detail: "For the site you're on: darken it, hide parts of it, or give it your own style.",
+          }),
           sw("Offer to translate pages", "browser.translations.enable",
             { def: true, detail: "Translation runs on your PC; a language is downloaded the first time you use it." }),
           {
@@ -480,6 +485,24 @@ function chooseDownloadsFolder() {
       render();
     }
   });
+}
+
+/** Zen's Boosts for the page in the browser window: Search's darken, hide elements and site CSS. */
+function boostCurrentSite() {
+  const win = browserWindow();
+  const uri = win?.gBrowser.currentURI;
+  let domain = "";
+  try {
+    domain = uri.host;
+  } catch (e) {}
+  if (!domain) {
+    Services.prompt.alert(window, "Change how a site looks", "Open the site in a tab first, then come back here.");
+    return;
+  }
+  const boost = lazy.gZenBoostsManager.createNewBoost(domain);
+  if (boost) {
+    lazy.gZenBoostsManager.openBoostWindow(win, boost, uri);
+  }
 }
 
 function confirm(title, text) {
