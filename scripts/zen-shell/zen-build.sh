@@ -11,5 +11,7 @@ cd engine
 echo "== mach build $(date +%T)"
 MAR_CHANNEL_ID=unofficial ACCEPTED_MAR_CHANNEL_IDS=unofficial python3 ./mach build
 rc=$?
+# A sandboxed media process can't follow a link out of dist/bin (zdevlinks.py).
+"$PY" $R/scripts/zdevlinks.py
 echo "BUILD-EXIT=$rc $(date +%T)"
 exit $rc
