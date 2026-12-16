@@ -295,6 +295,9 @@ BRANDING_NSI = {
 
 def after_import(zen: Path = ZEN) -> None:
     """Puts Tranduil's addresses in the branding surfer has just generated. Run after every import."""
+    if (zen / "engine" / "toolkit").exists():
+        import zapply  # its edits to Firefox's own files, which the import has just written fresh
+        zapply.apply_engine_edits(zen)
     brand = zen / "engine" / "browser" / "branding" / "tranduil"
     prefs = brand / "pref" / "firefox-branding.js"
     text = prefs.read_text(encoding="utf-8")

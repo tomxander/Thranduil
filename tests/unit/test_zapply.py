@@ -259,3 +259,52 @@ def test_no_interface_string_calls_the_browser_zen():
 def test_links_from_other_apps_open_as_tabs_not_little_windows():
     edits = [e for e in zapply.SOURCE_EDITS if e[0].endswith("ZenSpaceRoutingManager.sys.mjs")]
     assert any("?? LITTLE_WINDOW_ROUTE;" in old and '"most-recent-space"' in new for _, old, new, *_ in edits)
+
+
+def test_engine_edit_changes_firefoxs_file_once(tmp_path):
+    z = zen_tree(tmp_path)
+    f = z / "engine" / "toolkit" / "x.ftl"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text("a = { $current } of { $total } matches\n", encoding="utf-8")
+    edit = (("toolkit/x.ftl", "{ $total } matches\n", "{ $total }\n"),)
+    zapply.apply_engine_edits(z, edit)
+    zapply.apply_engine_edits(z, edit)
+    assert f.read_text(encoding="utf-8") == "a = { $current } of { $total }\n"
+
+
+def test_engine_edit_with_a_moved_anchor_fails_loudly(tmp_path):
+    z = zen_tree(tmp_path)
+    f = z / "engine" / "toolkit" / "x.ftl"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text("something else\n", encoding="utf-8")
+    with pytest.raises(FieldNotFound):
+        zapply.apply_engine_edits(z, (("toolkit/x.ftl", "matches", "counted"),))
+
+
+def test_every_engine_edit_finds_firefox_162_once():
+    zen = workdir.ZEN
+    if not (zen / "engine" / "toolkit").exists():
+        pytest.skip("no Firefox source on this PC")
+    for rel, old, new, *count in zapply.ENGINE_EDITS:
+        text = (zen / "engine" / rel).read_text(encoding="utf-8").replace("\r\n", "\n")
+        assert text.count(old) == (count[0] if count else 1) or text.count(new) == (count[0] if count else 1), rel
+
+
+def test_find_matches_are_searchs_yellow_and_orange():
+    assert zapply.PREFS["ui.textHighlightBackground"] == "#ffff00"
+    assert zapply.PREFS["ui.textHighlightForeground"] == "black"
+    assert zapply.PREFS["ui.textSelectAttentionBackground"] == "#ff9632"
+
+
+def test_peek_fades_in_where_it_ends_up_like_searchs():
+    # Peek.swift:308 (opacity and scale from 0.98 on the settle spring) and :194 (0.14 s exit).
+    text = " ".join(new for rel, old, new, *_ in zapply.SOURCE_EDITS if rel.endswith("ZenGlanceManager.mjs"))
+    assert "* 0.98" in text and "sequence.opacity" in text and "duration: 140" in text
+    assert zapply.PREFS["zen.glance.animation-duration"] == 300
+
+
+def test_find_matches_keep_searchs_colours_on_light_pages():
+    # Firefox swaps a highlight's colours when they're close to the page's background
+    # (nsTextPaintStyle::EnsureSufficientContrast), which turned Search's yellow into black.
+    text = " ".join(new for rel, old, new, *_ in zapply.ENGINE_EDITS if rel.endswith("FinderHighlighter.sys.mjs"))
+    assert 'setColors("black", "#ffff00", "black", "#ffff00")' in text
