@@ -1,6 +1,6 @@
 # Tranduil on Zen: design
 
-Date: 15 Dec 2026. Replaces the Chromium base in `2026-12-11-windows-browser-design.md` (that document stays as the record of M1–M3b-1).
+Date: 15 Dec 2026. Replaces the earlier ungoogled-chromium base, which has been dropped.
 
 ## 1. Intent
 

@@ -93,14 +93,12 @@ Search's makers.
 | Milestone | What it covers | State |
 |---|---|---|
 | Z1 | Zen built as Tranduil: build, branding, privacy prefs, signed installer, signed updates, a rehearsed update, the network audit | Done (Remote Settings still fetches all lists, not only the security ones) |
-| Z2 | Search's window: the column, the floating field, pins, spaces' tint, peek, motion | First pass done |
+| Z2 | Search's window: the column, the floating field, pins, spaces' tint, peek, motion, find on page, menus | Done, measured against Search's own sizes, spacing and colours |
 | Z3 | Search's settings, with an Advanced page; the Zen and Firefox interface Search lacks, hidden or removed | Not started |
-| Z4 | The built-in features from the earlier Chromium build: blocking, hiding page elements, reading mode and more | Not started |
+| Z4 | Search's built-in features: blocking, hiding page elements, reading mode and more | Not started |
 | Z5 | Importing from other browsers, and syncing through a folder | Not started |
 
-Builds so far are signed with a test certificate only. Tranduil was first built on
-ungoogled-chromium; that work is kept at the tag
-[`chromium-final`](https://github.com/tomxander/Thranduil/tree/chromium-final). The design is in
+Builds so far are signed with a test certificate only. The design is in
 [docs/specs/2026-12-15-tranduil-on-zen-design.md](docs/specs/2026-12-15-tranduil-on-zen-design.md).
 
 ### How Tranduil is made
@@ -157,7 +155,6 @@ Releasing, signing keys and the 7-day rule for following Firefox security releas
 | Suite | Command |
 |---|---|
 | Python unit tests | `python -m pytest tests/unit` |
-| Built-in extension unit tests | `node --test "extension/test/*.test.js"` |
 
 With a Zen checkout and a build present, some tests also check every edit against Zen's real
 files and sign and verify a real update package. Without them, those tests are skipped.

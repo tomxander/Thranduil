@@ -1,5 +1,2 @@
 pytest>=8
 cryptography>=42
-# Required by ungoogled-chromium-windows build.py
-httplib2==0.22.0
-clang==21.1.7
