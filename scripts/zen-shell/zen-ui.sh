@@ -10,4 +10,7 @@ grep -c "tranduil-room" engine/browser/base/content/zen-assets.inc.xhtml
 cd engine
 set +e
 MAR_CHANNEL_ID=tranduil ACCEPTED_MAR_CHANNEL_IDS=tranduil python3 ./mach build faster
-echo "BUILD-EXIT=$? $(date +%T)"
+rc=$?
+# A sandboxed media process can't follow a link out of dist/bin (zdevlinks.py).
+"$PY" $R/scripts/zdevlinks.py
+echo "BUILD-EXIT=$rc $(date +%T)"
