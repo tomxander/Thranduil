@@ -1,3 +1,4 @@
+import re
 import sys
 from pathlib import Path
 
@@ -349,3 +350,33 @@ def test_the_zen_mods_store_is_not_offered():
 def test_zens_welcome_wizard_never_shows():
     # Search opens straight to its window; Zen's wizard (themes, import, a tour) isn't Tranduil's.
     assert zapply.PREFS["zen.welcome-screen.seen"] is True
+
+
+def test_folder_sync_modules_are_shipped(tmp_path):
+    # Folder sync (docs/plans/2026-12-16-folder-sync.md): both modules ship as chrome content,
+    # where tranduil-sync.sys.mjs imports the merge from.
+    assert zapply.SYNC_FILES == ("tranduil-sync-merge.sys.mjs", "tranduil-sync.sys.mjs")
+    for name in zapply.SYNC_FILES:
+        assert (zapply.ROOT / "zen" / "sync" / name).exists()
+    sync = (zapply.ROOT / "zen" / "sync" / "tranduil-sync.sys.mjs").read_text(encoding="utf-8")
+    assert "chrome://browser/content/zen-styles/tranduil-sync-merge.sys.mjs" in sync
+
+
+def test_folder_sync_starts_from_the_browser_window():
+    options = (zapply.ROOT / "zen" / "tranduil-options.js").read_text(encoding="utf-8")
+    assert "chrome://browser/content/zen-styles/tranduil-sync.sys.mjs" in options
+    assert "TranduilSync.start()" in options
+
+
+def test_folder_sync_is_off_until_turned_on_and_adds_no_network():
+    # Off unless turned on (Search: Sync.swift:22). It reads and writes files only.
+    assert "tranduil.sync.folder" not in zapply.PREFS
+    sync = (zapply.ROOT / "zen" / "sync" / "tranduil-sync.sys.mjs").read_text(encoding="utf-8")
+    assert not re.search(r"(?<![.\w])fetch\(", sync)
+    for word in ("XMLHttpRequest", "WebSocket", "http://", "https://", "newChannel"):
+        assert word not in sync
+
+
+def test_settings_offer_sync_through_a_folder():
+    settings = (zapply.ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert "Sync through a folder" in settings

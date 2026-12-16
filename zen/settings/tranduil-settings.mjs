@@ -138,6 +138,15 @@ const SECTIONS = [
       sw("Confirm before quitting", "browser.warnOnQuitShortcut", { def: true }),
       sw("Always show the downloads button", "browser.download.autohideButton", { on: false, off: true, def: true }),
       sw("Close the window with its last tab", "browser.tabs.closeWindowWithLastTab", { def: true }),
+      {
+        type: "switch",
+        label: "Sync through a folder",
+        icon: G + "folder.svg",
+        prefs: ["tranduil.sync.folder", "tranduil.sync.status"],
+        detail: () => syncDetail(),
+        get: () => !!getPref("tranduil.sync.folder", ""),
+        set: v => (v ? chooseSyncFolder() : sync().turnOff()),
+      },
     ],
   },
   {
@@ -484,6 +493,40 @@ function chooseDownloadsFolder() {
       setPref("browser.download.folderList", 2);
       render();
     }
+  });
+}
+
+/* Folder sync (zen/sync): spaces, pins, bookmarks and settings through a folder the user's
+   computers already share. Search: Sync.swift. */
+function sync() {
+  return ChromeUtils.importESModule("chrome://browser/content/zen-styles/tranduil-sync.sys.mjs").TranduilSync;
+}
+
+function syncDetail() {
+  const folder = getPref("tranduil.sync.folder", "");
+  if (!folder) {
+    return "Spaces, pins, bookmarks and settings, through a folder your computers share, in OneDrive or Dropbox for example. Turn it on with the same folder in Tranduil on each computer.";
+  }
+  const status = getPref("tranduil.sync.status", "");
+  if (status.startsWith("problem:")) {
+    return `${folder}. ${status.slice(8)}.`;
+  }
+  if (status.startsWith("ok:")) {
+    const when = new Date(Number(status.slice(3)));
+    const time = when.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+    return `${folder}. Last synced at ${time}.`;
+  }
+  return `${folder}.`;
+}
+
+function chooseSyncFolder() {
+  const fp = Cc["@mozilla.org/filepicker;1"].createInstance(Ci.nsIFilePicker);
+  fp.init(window.browsingContext, "Choose a folder your computers share", Ci.nsIFilePicker.modeGetFolder);
+  fp.open(result => {
+    if (result == Ci.nsIFilePicker.returnOK && fp.file) {
+      sync().turnOn(fp.file.path);
+    }
+    render();
   });
 }
 
