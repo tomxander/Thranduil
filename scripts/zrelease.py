@@ -1,6 +1,6 @@
 """Tranduil's update releases on Zen: signed MARs, update.xml and SHA256SUMS for Tom's site.
 
-The MAR key is made once, into C:\\Users\\USER\\.tranduil-keys\\mar (never committed): a 4096-bit RSA
+The MAR key is made once, into %TRANDUIL_KEYS%\\mar (default ~\\.tranduil-keys\\mar) (never committed): a 4096-bit RSA
 key and its certificate, held in an NSS key store that Mozilla's signmar signs with, as Zen's own
 scripts/mar_sign.sh does. Only public_key.der leaves that folder: it goes into the repo
 (branding/mar/tranduil-mar.der) and, through zapply, into the updater, which then refuses any MAR
@@ -20,6 +20,8 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import workdir
+
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
@@ -27,8 +29,8 @@ from cryptography.hazmat.primitives.serialization import pkcs12
 from cryptography.x509.oid import NameOID
 
 ROOT = Path(__file__).resolve().parents[1]
-KEYS = Path(r"C:\Users\USER\.tranduil-keys\mar")
-OBJ = Path(r"E:\tw\zen\engine\obj-x86_64-pc-windows-msvc")
+KEYS = workdir.KEYS / "mar"
+OBJ = workdir.OBJ
 BIN = OBJ / "dist" / "bin"  # signmar, certutil, pk12util and the NSS DLLs they need
 MAR = OBJ / "dist" / "host" / "bin" / "mar.exe"
 CHANNEL = "tranduil"
@@ -138,13 +140,13 @@ def build_id(staging: Path = STAGING) -> str:
 def make(version: str, base_url: str, dest: Path, keys: Path = KEYS, cert: Path = REPO_CERT) -> Path:
     """The release folder for VERSION: the signed full MAR, its feed at FEED_PATH, SHA256SUMS."""
     dest.mkdir(parents=True, exist_ok=True)
-    unsigned = Path(r"E:\tw\tmp") / f"tranduil-{version}.unsigned.mar"
-    Path(r"E:\tw\zen-mar.env").write_text(
+    unsigned = workdir.WORK / "tmp" / f"tranduil-{version}.unsigned.mar"
+    (workdir.WORK / "zen-mar.env").write_text(
         f'OUT_MAR="{unsigned.as_posix().replace("E:/", "/e/")}"\nVERSION="{version}"\n', encoding="ascii", newline="\n")
-    with open(r"E:\tw\zen-mar.log", "w", encoding="utf-8") as log:
-        rc = subprocess.run(["cmd", "/c", r"E:\tw\zen-mar.cmd"], stdout=log, stderr=subprocess.STDOUT).returncode
+    with open(workdir.WORK / "zen-mar.log", "w", encoding="utf-8") as log:
+        rc = subprocess.run(["cmd", "/c", str(workdir.WORK / "zen-mar.cmd")], stdout=log, stderr=subprocess.STDOUT).returncode
     if rc != 0 or not unsigned.exists():
-        raise RuntimeError(r"make_full_update.sh failed: see E:\tw\zen-mar.log")
+        raise RuntimeError(f"make_full_update.sh failed: see {workdir.WORK / 'zen-mar.log'}")
     mar = dest / f"tranduil-{version}.complete.mar"
     sign_mar(unsigned, mar, keys)
     unsigned.unlink()

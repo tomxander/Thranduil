@@ -39,6 +39,8 @@ the frame around the page takes on a faint tint of it, so you always know where 
 **Peek at links without leaving the page.** Shift-click a link and it opens in a panel over the
 page you're reading. Close it and you're exactly where you were.
 
+**Links from other apps open as a tab** in the window you're using, not in a window of their own.
+
 **Light or dark, to match Windows.**
 
 <p align="center">
@@ -93,7 +95,7 @@ Search's makers.
 | Milestone | What it covers | State |
 |---|---|---|
 | Z1 | Zen built as Tranduil: build, branding, privacy prefs, signed installer, signed updates, a rehearsed update, the network audit | Done (Remote Settings still fetches all lists, not only the security ones) |
-| Z2 | Search's window: the column, the floating field, pins, spaces' tint, peek, motion, find on page, menus | Done, measured against Search's own sizes, spacing and colours |
+| Z2 | Search's window: the column, the floating field, pins, spaces' tint, peek, motion, find on page, menus | Done, measured against Search's own sizes, spacing and colours; every icon centred to within half a pixel |
 | Z3 | Search's settings, with an Advanced page; the Zen and Firefox interface Search lacks, hidden or removed | Not started |
 | Z4 | Search's built-in features: blocking, hiding page elements, reading mode and more | Not started |
 | Z5 | Importing from other browsers, and syncing through a folder | Not started |
@@ -109,7 +111,7 @@ release in [upstream/zen.pin](upstream/zen.pin) (currently `1.26b`, on Firefox 1
 | Where | What |
 |---|---|
 | [scripts/zapply.py](scripts/zapply.py) | Privacy and look prefs, a few small edits to Zen's source, and loading Tranduil's stylesheet and window scripts |
-| [zen/](zen/) | `tranduil-look.css` (the look), `tranduil-glide.js` (the gliding highlight), `tranduil-pins.js` (letters on pins) |
+| [zen/](zen/) | `tranduil-look.css` (the look), `tranduil-glide.js` (the gliding highlight), `tranduil-pins.js` (letters on pins), `tranduil-room.js` (centres the field over the page) |
 | [scripts/zbrand.py](scripts/zbrand.py) | The name, ids, profile folder and icons |
 | [scripts/zmotion.py](scripts/zmotion.py) | Search's animation springs, turned into curves Firefox can run |
 | [branding/](branding/) | The logo, and the public certificate updates are checked against |
@@ -118,8 +120,10 @@ Every edit must find Zen's exact text, or it stops and names itself, so a new Ze
 leave Tranduil half-applied. Following a Zen release means: move the pin, fetch, apply, build.
 
 The look's numbers come from Search's own source and are checked in the built browser with
-headless screenshots and measurements ([scripts/zshot.py](scripts/zshot.py)), so no window ever
-opens on screen during checks.
+headless screenshots and measurements, so no window ever opens on screen during checks:
+[scripts/zshot.py](scripts/zshot.py) takes pictures, [scripts/zalign.py](scripts/zalign.py)
+measures how far every icon, glyph and label sits from the centre of its box, and
+[scripts/zreadme.py](scripts/zreadme.py) remakes the screenshots on this page.
 
 Versions are Zen's, then Tranduil's build number: `1.26b-t1`.
 
@@ -127,17 +131,19 @@ Versions are Zen's, then Tranduil's build number: `1.26b-t1`.
 
 You need Windows, about 60 GB free, and:
 
-- [MozillaBuild](https://wiki.mozilla.org/MozillaBuild) 4.2 or later, at `E:\mozilla-build`;
+- [MozillaBuild](https://wiki.mozilla.org/MozillaBuild) 4.2 or later;
 - Visual Studio 2026 Build Tools with the C++ workload (MSVC 14.51, as Zen's own builds use);
 - Python 3, Node 21 or later, Git and 7-Zip. Rust comes with Mozilla's bootstrap.
 
-The scripts keep every toolchain, cache and temporary file on E:, under `E:\tw`. Copy
-[scripts/zen-shell/](scripts/zen-shell/) there first. A full build takes about 47 minutes on a
-Ryzen 7 5800X.
+The scripts keep every toolchain, cache and temporary file in one work folder, `E:\tw` unless
+you set `TRANDUIL_WORK` (and `MOZILLABUILD`, if it isn't at `E:\mozilla-build`). Copy
+[scripts/zen-shell/](scripts/zen-shell/) into the work folder first. A full build takes about 47
+minutes on a Ryzen 7 5800X. Setting up another PC, and what you can do from a Mac, are in
+[docs/other-machines.md](docs/other-machines.md).
 
 ```
 python scripts/check_zen_env.py       # check the machine
-python scripts/fetch_zen.py           # Zen at the pinned release, into E:\tw\zen
+python scripts/fetch_zen.py           # Zen at the pinned release, into the work folder
 python scripts/zapply.py              # Tranduil's layer
 python scripts/zbrand.py              # name, ids, icons
 python scripts/zbuild.py build        # build
@@ -155,6 +161,7 @@ Releasing, signing keys and the 7-day rule for following Firefox security releas
 | Suite | Command |
 |---|---|
 | Python unit tests | `python -m pytest tests/unit` |
+| Icon and label centring, headless | `python scripts/zalign.py light`, `dark --fold`, `--state field`, `--state find` |
 
 With a Zen checkout and a build present, some tests also check every edit against Zen's real
 files and sign and verify a real update package. Without them, those tests are skipped.

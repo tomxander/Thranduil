@@ -15,15 +15,17 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+
+import workdir
 from typing import Callable
 
 import signer
 
-OBJ = Path(r"E:\tw\zen\engine\obj-x86_64-pc-windows-msvc")
+OBJ = workdir.OBJ
 DIST = OBJ / "dist"
 STAGING = DIST / "tranduil"
 BIN = DIST / "bin"
-SHELL_SCRIPTS = Path(r"E:\tw")
+SHELL_SCRIPTS = workdir.WORK
 
 
 @dataclass(frozen=True)
