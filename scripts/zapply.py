@@ -66,6 +66,10 @@ PREFS: dict[str, object] = {
     # letters in it unquoted, which breaks the line.) The other matches' colours don't follow
     # ui.textHighlight* in this build, so those are left alone.
     "findbar.highlightAll": True,
+    # Find on page as Search paints it (PageFind.swift:709-710): every match yellow, the current one
+    # orange, both with black text. Zen's own is magenta (#ef0fff).
+    "ui.textHighlightBackground": "#ffff00",
+    "ui.textHighlightForeground": "black",
     "ui.textSelectAttentionBackground": "#ff9632",
     "ui.textSelectAttentionForeground": "black",
     "dom.push.connection.enabled": False,
@@ -99,6 +103,16 @@ PREFS: dict[str, object] = {
     "zen.mediacontrols.enabled": False,
     "zen.view.show-clear-tabs-button": False,
     "zen.view.show-scroll-to-selected-tab": False,
+    # Search's timings (docs/search-map/interactions.md): the peek on the settle spring (0.30 s); the
+    # column out over the page hides 65 ms after the pointer leaves, and up to 48 px past the
+    # window's side still counts as on it (Fold.swift:603, :611); spaces don't wrap at the ends.
+    "zen.glance.animation-duration": 300,
+    "zen.view.compact.sidebar-keep-hover.duration": 65,
+    "zen.view.compact.outside-window-edge-offset.horizontal": 48,
+    "zen.workspaces.wrap-around-navigation": False,
+    # Zen's first-run wizard (themes, import, a tour) isn't Search's: Tranduil opens straight to
+    # its window. Zen only skips it when run headless, so a fresh profile on screen got it.
+    "zen.welcome-screen.seen": True,
     # Search's glide (response 0.34 s) for switching spaces.
     "zen.workspaces.switch-animation-duration": 283,
 }
@@ -108,6 +122,43 @@ PREFS: dict[str, object] = {
 # many times]). Each must find Zen 1.26b's text exactly that often (once unless given), or ours
 # applied already, or fail loudly.
 SOURCE_EDITS: tuple[tuple, ...] = (
+    # Zen's Mods store is not offered (design 7a): mods come from Zen's servers. Hidden in Firefox's
+    # settings page; Tranduil's own Settings never shows it. An attribute on an added line keeps
+    # the patch's line counts.
+    ("src/browser/components/preferences/preferences-xhtml.patch",
+     '+      <html:moz-page-nav-button id="category-zen-marketplace"\n',
+     '+      <html:moz-page-nav-button id="category-zen-marketplace" hidden="true"\n'),
+    # Dragged narrow, Search's column turns into its icon strip (Side.swift:230-233, "Narrow to
+    # icons", on by default); Zen hides it into compact mode. Settings › Appearance can turn it off.
+    ("src/zen/common/sys/ZenCustomizableUI.sys.mjs",
+     """        setWidth(drag.startWidth);
+        drag.reveal = true;
+        this.#collapseSidebarIntoCompactMode(window);
+        return;""",
+     """        setWidth(drag.startWidth);
+        if (Services.prefs.getBoolPref("tranduil.sidebar.narrowIcons", true)) {
+          // Tranduil: icons, as Search's column narrows (Side.swift:230-233).
+          Services.prefs.setBoolPref("zen.view.sidebar-expanded", false);
+          endDrag(false);
+          return;
+        }
+        drag.reveal = true;
+        this.#collapseSidebarIntoCompactMode(window);
+        return;"""),
+    # Search opens a page beside the current one with Ctrl+Alt+N (Browser.swift:5488; Cmd+Opt+N).
+    ("src/browser/base/content/zen-keysets.inc.xhtml",
+     'id="zen-new-empty-split-view" key="*" modifiers="accel,shift"',
+     'id="zen-new-empty-split-view" key="N" modifiers="accel,alt"'),
+    # Settings as Search's: Tranduil's own page (zen/settings), opened where Zen opens its settings
+    # window, in Search's 720 x 540 panel (Settings.swift:130).
+    ("src/zen/settings/ZenSettings.sys.mjs",
+     """const SETTINGS_WINDOW_URL =
+  "chrome://browser/content/zen-components/windows/zen-settings-window.xhtml";""",
+     """const SETTINGS_WINDOW_URL =
+  "chrome://browser/content/zen-styles/tranduil-settings.xhtml";"""),
+    ("src/zen/settings/ZenSettings.sys.mjs",
+     'const features = "chrome,centerscreen,dialog,resizable=no";',
+     'const features = "chrome,centerscreen,dialog,resizable=no,width=720,height=540";'),
     # Links from other apps open as a tab, as in Search; Zen sends them to its "Little Zen" window.
     ('src/zen/space-routing/ZenSpaceRoutingManager.sys.mjs',
      '?? LITTLE_WINDOW_ROUTE;',
@@ -199,6 +250,23 @@ SOURCE_EDITS: tuple[tuple, ...] = (
     ("src/zen/glance/ZenGlanceManager.mjs", "parentSidebarContainer.style.opacity = 0.3;", "parentSidebarContainer.style.opacity = 1;"),
     ("src/zen/glance/ZenGlanceManager.mjs", "opacity: [1, 0.3],", "opacity: [1, 1], // Tranduil: the page stays as it is (open)"),
     ("src/zen/glance/ZenGlanceManager.mjs", "opacity: [0.3, 1],", "opacity: [1, 1], // Tranduil: the page stays as it is (close)"),
+    # Search's peek opens where it ends up, fading in from 98% on the settle spring, and leaves
+    # the same way in 0.14 s (Peek.swift:308, :194). Zen's grows out of the link along an arc.
+    ('src/zen/glance/ZenGlanceManager.mjs',
+     'const imageDataElement = this.#handleElementPreview(data);',
+     '// Tranduil: no snapshot of the link; the peek fades in where it ends up (Peek.swift:308).\n    data = { ...data, elementData: null };\n    const imageDataElement = this.#handleElementPreview(data);'),
+    ('src/zen/glance/ZenGlanceManager.mjs',
+     '      startPosition = {\n        x: clientX + width / 2,\n        y: clientY + height / 2,\n        width,\n        height,\n      };',
+     "      // Tranduil: from the panel's own place at 98% (Peek.swift:308), not out of the link.\n      startPosition = {\n        x: tabPanelsRect.width / 2,\n        y: tabPanelsRect.height / 2,\n        width: tabPanelsRect.width * widthPercent * 0.98,\n        height: tabPanelsRect.height * 0.86 * 0.98,\n      };"),
+    ('src/zen/glance/ZenGlanceManager.mjs',
+     '      endPosition = {\n        x: Math.floor(clientX + width / 2),\n        y: Math.floor(clientY + height / 2),\n        width,\n        height,\n      };',
+     '      // Tranduil: back to 98% where it is, fading (Peek.swift:194), not into the link.\n      endPosition = {\n        x: tabPanelsRect.width / 2,\n        y: tabPanelsRect.height / 2,\n        width: tabPanelsRect.width * widthPercent * 0.98,\n        height: tabPanelsRect.height * 0.86 * 0.98,\n      };'),
+    ('src/zen/glance/ZenGlanceManager.mjs',
+     '      sequence.scaleY.push(scaleY);\n    }\n\n    return sequence;',
+     '      sequence.scaleY.push(scaleY);\n    }\n\n    // Tranduil: Search\'s peek fades as it scales (Peek.swift:308, :194).\n    sequence.opacity = sequence.x.map((_, i) =>\n      direction === "opening" ? Math.min(1, (i / steps) * 2.5) : 1 - i / steps\n    );\n\n    return sequence;'),
+    ('src/zen/glance/ZenGlanceManager.mjs',
+     '          duration: this.#GLANCE_ANIMATION_DURATION,\n          easing: "ease-out",',
+     '          duration: 140, // Tranduil: Search\'s quick (Peek.swift:194)\n          easing: "ease-out",'),
     # Search's folded column (SideIcons.swift) keeps the window buttons and the doors at its top
     # and still has no toolbar; Zen left its single-toolbar layout when the column folded, and
     # brought back a toolbar across the window with a docked address bar.
@@ -227,6 +295,53 @@ SOURCE_EDITS: tuple[tuple, ...] = (
                 ease: (p) => p >= 1 ? 1 : (1 - (1 + 17 * p * 0.25) * Math.exp(-34 * p * 0.25)) / 0.998932,
 """, 2),
 )
+
+
+# Edits to Firefox's own files, which Zen doesn't carry in src/: surfer's import writes them fresh, so
+# they are made after every import (zbrand.py --after-import) and by apply().
+ENGINE_EDITS: tuple[tuple, ...] = (
+    # Search's find colours on every page (PageFind.swift:709): Firefox swaps a highlight whose colour
+    # is close to the page's background (yellow on white turned black), unless the selection carries
+    # its own colours and the same ones for the swap.
+    ("toolkit/modules/FinderHighlighter.sys.mjs",
+     """      findSelection.addRange(range);
+      // Check if the range is inside an (i)frame.""",
+     """      findSelection.addRange(range);
+      // Tranduil: Search's yellow with black text, which Firefox's contrast swap can't turn round.
+      try {
+        findSelection.setColors("black", "#ffff00", "black", "#ffff00");
+      } catch (e) {}
+      // Check if the range is inside an (i)frame."""),
+    # Search's find count is "1 of 3" (Browser.swift findStatus), not "1 of 3 matches".
+    ("toolkit/locales/en-US/toolkit/main-window/findbar.ftl",
+     """            [one] { $current } of { $total } match
+           *[other] { $current } of { $total } matches
+""",
+     """            [one] { $current } of { $total }
+           *[other] { $current } of { $total }
+"""),
+    # ... and "1000+" past the counting limit ("\(count)+").
+    ("toolkit/locales/en-US/toolkit/main-window/findbar.ftl",
+     """            [one] More than { $limit } match
+           *[other] More than { $limit } matches
+""",
+     """            [one] { $limit }+
+           *[other] { $limit }+
+"""),
+)
+
+
+def apply_engine_edits(zen: Path, edits=ENGINE_EDITS) -> None:
+    """Edits Firefox's files under engine/; each must find Firefox's text once, or ours already."""
+    for rel, old, new, *count in edits:
+        times = count[0] if count else 1
+        path = zen / "engine" / rel
+        text, crlf = _read(path)
+        if old not in text and text.count(new) == times:
+            continue
+        if text.count(old) != times:
+            raise FieldNotFound(f"{Path(rel).name}: expected Firefox's text {times}x, found {text.count(old)}")
+        _write_if_changed(path, text.replace(old, new), crlf)
 
 
 def apply_source_edits(zen: Path, edits=SOURCE_EDITS) -> None:
@@ -382,14 +497,35 @@ def add_window_script(zen: Path, name: str, js: str) -> None:
         "zen-assets.inc.xhtml"), crlf)
 
 
+def add_content_file(zen: Path, name: str, text: str) -> None:
+    """Ships src/zen/tranduil/<name> as chrome://browser/content/zen-styles/<name>, without loading it."""
+    dest = zen / "src" / "zen" / "tranduil" / name
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(text, encoding="utf-8", newline="\n")
+    jar = zen / "src" / "zen" / "common" / "jar.inc.mn"
+    text_, crlf = _read(jar)
+    _write_if_changed(jar, _insert_after_once(
+        text_, "content/browser/zen-styles/zen-browser-ui.css",
+        f"        content/browser/zen-styles/{name}                           (../../zen/tranduil/{name})\n",
+        "jar.inc.mn"), crlf)
+
+
+SETTINGS_FILES = ("tranduil-settings.xhtml", "tranduil-settings.css", "tranduil-settings.mjs")
+
+
 def apply(zen: Path = ZEN) -> None:
     set_prefs(zen, PREFS)
     if (zen / "engine" / "toolkit").exists():
         install_updater_cert(zen)
     apply_source_edits(zen)
+    if (zen / "engine" / "toolkit").exists():
+        apply_engine_edits(zen)
     add_stylesheet(zen, "tranduil-look.css", LOOK.read_text(encoding="utf-8"))
-    for script in ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js"):
+    for script in ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js", "tranduil-field.js",
+                   "tranduil-options.js"):
         add_window_script(zen, script, (ROOT / "zen" / script).read_text(encoding="utf-8"))
+    for name in SETTINGS_FILES:
+        add_content_file(zen, name, (ROOT / "zen" / "settings" / name).read_text(encoding="utf-8"))
 
 
 def main() -> int:

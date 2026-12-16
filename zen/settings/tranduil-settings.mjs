@@ -1,0 +1,747 @@
+/* Tranduil's Settings: Search's sections and rows (SettingsIndex.swift, mapped in
+ * docs/search-map/settings.md), each over the Firefox or Zen setting that does the same thing. Rows
+ * Search has with no equivalent here (iCloud, Handoff, Apple Passwords and so on) are left out.
+ * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
+
+const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
+  BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
+  Downloads: "resource://gre/modules/Downloads.sys.mjs",
+  MigrationUtils: "moz-src:///browser/components/migration/MigrationUtils.sys.mjs",
+  Sanitizer: "resource:///modules/Sanitizer.sys.mjs",
+  SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
+  ShellService: "moz-src:///browser/components/shell/ShellService.sys.mjs",
+  UpdateUtils: "resource://gre/modules/UpdateUtils.sys.mjs",
+  gZenSpaceRoutingManager: "resource:///modules/zen/spacerouting/ZenSpaceRoutingManager.sys.mjs",
+  gZenBoostsManager: "resource:///modules/zen/boosts/ZenBoostsManager.sys.mjs",
+});
+
+const ISSUES = "https://github.com/tomxander/Thranduil/issues";
+const G = "chrome://global/skin/icons/";
+const B = "chrome://browser/skin/";
+
+/* ---------- prefs ---------- */
+
+function getPref(name, fallback) {
+  const p = Services.prefs;
+  switch (p.getPrefType(name)) {
+    case p.PREF_BOOL:
+      return p.getBoolPref(name);
+    case p.PREF_INT:
+      return p.getIntPref(name);
+    case p.PREF_STRING:
+      return p.getStringPref(name);
+  }
+  return fallback;
+}
+
+function setPref(name, value) {
+  const p = Services.prefs;
+  if (value === null) {
+    p.clearUserPref(name);
+  } else if (typeof value == "boolean") {
+    p.setBoolPref(name, value);
+  } else if (typeof value == "number") {
+    p.setIntPref(name, value);
+  } else {
+    p.setStringPref(name, value);
+  }
+}
+
+/** The browser window Settings was opened from, or the last one used. */
+function browserWindow() {
+  return lazy.BrowserWindowTracker.getTopWindow();
+}
+
+function openInBrowser(url) {
+  const win = browserWindow();
+  if (!win) {
+    return;
+  }
+  win.switchToTabHavingURI(url, true, { ignoreFragment: "whenComparingAndReplace" });
+  win.focus();
+}
+
+/* Row helpers. A row: { label, detail?, icon?, type, ...}. Types: switch, pick, seg, pics, button,
+   stepper. Each reads with get() and writes with set(v); pref rows build those from a pref name. */
+
+function sw(label, pref, opts = {}) {
+  const on = opts.on ?? true;
+  const off = opts.off ?? false;
+  return {
+    type: "switch",
+    label,
+    ...opts,
+    prefs: [pref, ...(opts.prefs ?? [])],
+    get: opts.get ?? (() => getPref(pref, opts.def ?? off) === on),
+    set: opts.set ?? (v => setPref(pref, v ? on : off)),
+  };
+}
+
+function pick(label, pref, options, opts = {}) {
+  return {
+    type: opts.seg ? "seg" : "pick",
+    label,
+    options,
+    ...opts,
+    prefs: [pref, ...(opts.prefs ?? [])],
+    get: opts.get ?? (() => getPref(pref, opts.def)),
+    set: opts.set ?? (v => setPref(pref, v)),
+  };
+}
+
+function button(label, text, action, opts = {}) {
+  return { type: "button", label, text, action, ...opts };
+}
+
+/* ---------- the sections ---------- */
+
+const SECTIONS = [
+  {
+    id: "general",
+    title: "General",
+    icon: G + "settings.svg",
+    groups: [
+      {
+        rows: [
+          button("Open links from other apps", "Make default", () => {
+            lazy.ShellService.setDefaultBrowser(false);
+          }, {
+            icon: G + "link.svg",
+            detail: () => isDefault() ? "Tranduil opens your links." : "Another browser opens links from other apps.",
+          }),
+          button("Bring things over", "Bring Things Over…", () => {
+            lazy.MigrationUtils.showMigrationWizard(window, {
+              entrypoint: lazy.MigrationUtils.MIGRATION_ENTRYPOINTS.PREFERENCES,
+            });
+          }, { icon: B + "import.svg", detail: "Bookmarks, history and passwords from another browser." }),
+        ],
+      },
+      {
+        title: "Downloads",
+        rows: [
+          {
+            type: "button",
+            label: "Save to",
+            icon: G + "folder.svg",
+            text: "Change…",
+            prefs: ["browser.download.dir", "browser.download.folderList"],
+            detail: () => downloadsFolder(),
+            action: chooseDownloadsFolder,
+          },
+          sw("Ask where to save each file", "browser.download.useDownloadDir", { on: false, off: true, def: true }),
+        ],
+      },
+    ],
+    advanced: [
+      sw("Confirm before quitting", "browser.warnOnQuitShortcut", { def: true }),
+      sw("Always show the downloads button", "browser.download.autohideButton", { on: false, off: true, def: true }),
+      sw("Close the window with its last tab", "browser.tabs.closeWindowWithLastTab", { def: true }),
+    ],
+  },
+  {
+    id: "appearance",
+    title: "Appearance",
+    icon: G + "sun.svg",
+    groups: [
+      {
+        rows: [
+          {
+            type: "pics",
+            label: "Appearance",
+            // Zen's own light/dark switch, which also sets the pages' (0 dark, 1 light, 2 auto).
+            prefs: ["zen.view.window.scheme"],
+            options: [["Light", 1, "light"], ["Dark", 0, "dark"], ["Auto", 2, "auto"]],
+            get: () => getPref("zen.view.window.scheme", 2),
+            set: v => setPref("zen.view.window.scheme", v),
+          },
+          {
+            type: "pics",
+            label: "Tabs",
+            prefs: ["zen.tabs.vertical", "zen.tabs.vertical.right-side", "zen.view.sidebar-expanded"],
+            options: [["Left", "left", "light"], ["Right", "right", "light right"], ["Top", "top", "light top"], ["Icons only", "icons", "light icons"]],
+            get: () => {
+              if (!getPref("zen.tabs.vertical", true)) {
+                return "top";
+              }
+              if (!getPref("zen.view.sidebar-expanded", true)) {
+                return "icons";
+              }
+              return getPref("zen.tabs.vertical.right-side", false) ? "right" : "left";
+            },
+            set: v => {
+              setPref("zen.tabs.vertical", v != "top");
+              setPref("zen.tabs.vertical.right-side", v == "right");
+              setPref("zen.view.sidebar-expanded", v != "icons");
+            },
+          },
+          sw("Hide the column until the pointer reaches the edge", "zen.view.compact.enable-at-startup", {
+            set: v => {
+              const ui = browserWindow()?.gZenCompactModeManager;
+              if (ui && ui.preference != v && typeof ui.toggle == "function") {
+                ui.toggle();
+              } else {
+                setPref("zen.view.compact.enable-at-startup", v);
+              }
+            },
+          }),
+          {
+            type: "pics",
+            label: "The page as a card",
+            prefs: ["tranduil.layout.cards"],
+            options: [["As a card", true, "light"], ["Edge to edge", false, "light edge"]],
+            get: () => getPref("tranduil.layout.cards", true),
+            set: v => setPref("tranduil.layout.cards", v),
+          },
+          sw("Glass", "widget.windows.mica", { detail: "The frame lets the desktop show through. Takes effect after a restart." }),
+          sw("High contrast text", "tranduil.tabs.highContrast", { detail: "Tab titles in full ink." }),
+          pick("Show the bookmarks bar", "browser.toolbars.bookmarks.visibility",
+            [["Never", "never"], ["On new tabs", "newtab"], ["Always", "always"]], { def: "never" }),
+        ],
+      },
+    ],
+    advanced: [
+      sw("Narrow to icons", "tranduil.sidebar.narrowIcons", { def: true, detail: "Dragging the column narrower than 96 turns it into icons." }),
+      sw("Back button", "tranduil.helm.back.hidden", { on: false, off: true, def: false }),
+      sw("Forward button", "tranduil.helm.forward.hidden", { on: false, off: true, def: false }),
+      sw("Reload button", "tranduil.helm.reload.hidden", { on: false, off: true, def: false }),
+      {
+        type: "switch",
+        label: "Reduce animations",
+        prefs: ["ui.prefersReducedMotion"],
+        get: () => getPref("ui.prefersReducedMotion", 0) == 1,
+        set: v => setPref("ui.prefersReducedMotion", v ? 1 : null),
+      },
+    ],
+  },
+  {
+    id: "tabs",
+    title: "Tabs",
+    icon: B + "tab.svg",
+    groups: [
+      {
+        rows: [
+          pick("New tab position", "browser.tabs.insertAfterCurrent", [["After current", true], ["Bottom", false]], { def: false }),
+          sw("Closing a tab goes back to the one before", "browser.tabs.selectOwnerOnClose", { def: true }),
+          pick("Sleep tabs you aren't using", "tranduil.tabs.sleep.minutes",
+            [["Never", 0], ["Later", 120], ["Normal", 30], ["Sooner", 10]], { seg: true, def: 30,
+              detail: "A sleeping tab keeps its place and wakes when you go back to it." }),
+          pick("Close tabs you leave alone", "tranduil.tabs.closeAfter.hours",
+            [["Never", 0], ["After 12 hours", 12], ["After a day", 24], ["After a week", 168], ["After a month", 720]],
+            { def: 0, detail: "Not pinned tabs, tabs in a folder, or tabs playing sound." }),
+        ],
+      },
+    ],
+    advanced: [
+      sw("Ctrl+Tab goes through recent tabs", "browser.ctrlTab.sortByRecentlyUsed"),
+      sw("Warn before closing several tabs", "browser.tabs.warnOnClose"),
+    ],
+  },
+  {
+    id: "browsing",
+    title: "Browsing",
+    icon: G + "search-glass.svg",
+    groups: [
+      {
+        rows: [
+          {
+            type: "pick",
+            label: "Search with",
+            icon: G + "search-glass.svg",
+            options: [],
+            prefs: [],
+            async load() {
+              const engines = await lazy.SearchService.getVisibleEngines();
+              this.options = engines.map(e => [e.name, e.id]);
+              this.value = (await lazy.SearchService.getDefault())?.id;
+            },
+            get() {
+              return this.value;
+            },
+            async set(v) {
+              const engine = lazy.SearchService.getEngineById(v);
+              if (engine) {
+                await lazy.SearchService.setDefault(engine, lazy.SearchService.CHANGE_REASON.USER);
+                this.value = v;
+              }
+            },
+          },
+          sw("Suggestions from your search engine", "browser.search.suggest.enabled",
+            { detail: "What you type in the address field goes to your search engine as you type." }),
+          {
+            type: "pick",
+            label: "Open links from other apps in",
+            prefs: [],
+            options: [["Browser tab", "most-recent-space"], ["Small window", "little-window"]],
+            get: () => lazy.gZenSpaceRoutingManager.getDefaultExternalRoute(),
+            set: v => {
+              lazy.gZenSpaceRoutingManager.setDefaultExternalRoute(v);
+              lazy.gZenSpaceRoutingManager.saveRoutes();
+            },
+          },
+          pick("Auto-play", "media.autoplay.default",
+            [["Allow All Auto-Play", 0], ["Stop Media with Sound", 1], ["Never Auto-Play", 5]], { def: 1 }),
+          button("Change how a site looks", "Open…", boostCurrentSite, {
+            icon: G + "highlights.svg",
+            detail: "For the site you're on: darken it, hide parts of it, or give it your own style.",
+          }),
+          sw("Offer to translate pages", "browser.translations.enable",
+            { def: true, detail: "Translation runs on your PC; a language is downloaded the first time you use it." }),
+          {
+            type: "stepper",
+            label: "Page zoom",
+            prefs: [],
+            min: 50,
+            max: 300,
+            step: 10,
+            async load() {
+              this.value = Math.round((await getGlobalZoom()) * 100);
+            },
+            get() {
+              return this.value;
+            },
+            async set(v) {
+              this.value = v;
+              await setGlobalZoom(v / 100);
+            },
+          },
+        ],
+      },
+    ],
+    advanced: [
+      sw("Fill in the rest of an address as you type", "browser.urlbar.autoFill", { def: true }),
+    ],
+  },
+  {
+    id: "spaces",
+    title: "Spaces & Pins",
+    icon: B + "tabs.svg",
+    groups: [
+      {
+        title: "Opening and starting",
+        rows: [
+          pick("When Tranduil opens", "browser.startup.page",
+            [["Continue where you left off", 3], ["Open a New Tab page", 1]], { def: 3 }),
+        ],
+      },
+    ],
+    advanced: [
+      sw("Go back to the pinned page when a pin is opened again", "zen.pinned-tab-manager.restore-pinned-tabs-to-pinned-url"),
+    ],
+  },
+  { separator: true },
+  {
+    id: "passwords",
+    title: "Passwords",
+    icon: B + "login.svg",
+    groups: [
+      {
+        rows: [
+          button("Your passwords", "Open…", () => openInBrowser("about:logins"), { icon: B + "login.svg" }),
+          sw("Offer to save passwords", "signon.rememberSignons", { def: true }),
+          sw("Fill in sign-ins", "signon.autofillForms", { def: true }),
+          sw("Fill in your contact details", "extensions.formautofill.addresses.enabled"),
+          sw("Cards saved in Tranduil", "extensions.formautofill.creditCards.enabled"),
+        ],
+      },
+    ],
+  },
+  {
+    id: "privacy",
+    title: "Privacy",
+    icon: G + "security.svg",
+    groups: [
+      {
+        title: "Blocking",
+        rows: [
+          pick("Block trackers", "browser.contentblocking.category",
+            [["Standard", "standard"], ["Strict", "strict"]], { seg: true, def: "standard",
+              detail: "Strict also blocks trackers inside pages and fingerprinting. A few sites may break." }),
+          sw("Remove click trackers from links", "privacy.query_stripping.enabled", { def: false }),
+          sw("Tell sites not to sell or share your data", "privacy.globalprivacycontrol.enabled"),
+          sw("HTTPS first", "dom.security.https_first", { def: false,
+            detail: "Asks every site for its secure version first." }),
+          sw("Wi-Fi sign-in", "network.captive-portal-service.enabled",
+            { detail: "Notices a hotel or café sign-in page. Checks a Mozilla address now and then." }),
+        ],
+      },
+      {
+        title: "Site permissions",
+        rows: [
+          sw("Let sites ask to send notifications", "permissions.default.desktop-notification", { on: 0, off: 2, def: 0 }),
+          button("Camera, microphone, location and notifications", "Manage…",
+            () => openInBrowser("about:preferences#privacy-permissions")),
+        ],
+      },
+      {
+        title: "Clear",
+        rows: [
+          button("History", "Clear…", () => lazy.Sanitizer.showUI(browserWindow()), { icon: B + "history.svg" }),
+          button("Cookies and sign-ins", "Sign out of everything", clearCookies, { icon: B + "forget.svg" }),
+          button("Cache", "Clear", clearCache, { icon: G + "delete.svg" }),
+        ],
+      },
+      {
+        title: "Proxy",
+        rows: [
+          pick("Send everything through a proxy", "network.proxy.type",
+            [["Off", 0], ["Windows' own", 5], ["Manual", 1], ["Automatic", 4]], { def: 5 }),
+          button("Proxy details", "Settings…", () => openInBrowser("about:preferences#general"),
+            { detail: "Host, port and the rest, in Firefox's connection settings." }),
+        ],
+      },
+    ],
+  },
+  {
+    id: "keyboard",
+    title: "Keyboard & Mouse",
+    icon: G + "highlights.svg",
+    groups: [
+      {
+        rows: [
+          pick("Peek at a link", "zen.glance.activation-modifiers",
+            [["Off", "none"], ["Shift-click", "shift"], ["Alt-Shift-click", "alt+shift"], ["Ctrl-Alt-click", "ctrl+alt"]],
+            { def: "shift" }),
+        ],
+      },
+    ],
+    advanced: [
+      sw("Alt-click a link opens it in Split View", "zen.splitView.link-activation-method",
+        { on: "alt", off: "none", def: "alt" }),
+      sw("Drop a tab onto another to split them", "zen.splitView.enable-tab-drop", { def: true }),
+      sw("Backspace goes back", "browser.backspace_action", { on: 0, off: 2, def: 2 }),
+      sw("Scroll with the middle button", "general.autoScroll", { def: true }),
+      sw("Smooth scrolling", "general.smoothScroll", { def: true }),
+    ],
+  },
+  { separator: true },
+  {
+    id: "about",
+    title: "About",
+    icon: G + "info.svg",
+    about: true,
+    groups: [
+      {
+        rows: [
+          button("Updates", "Check Now", () => browserWindow()?.openAboutDialog(),
+            { icon: G + "update-icon.svg", detail: "Updates come from Tranduil's own site and are signed." }),
+          {
+            type: "switch",
+            label: "Install updates on its own",
+            prefs: [],
+            async load() {
+              this.value = await lazy.UpdateUtils.getAppUpdateAutoEnabled();
+            },
+            get() {
+              return this.value;
+            },
+            async set(v) {
+              this.value = v;
+              await lazy.UpdateUtils.setAppUpdateAutoEnabled(v);
+            },
+          },
+          button("Found something wrong?", "Report…", () => openInBrowser(ISSUES), { icon: G + "warning.svg" }),
+        ],
+      },
+    ],
+    advanced: [
+      button("Every setting Firefox has", "Open…", () => openInBrowser("about:preferences"),
+        { detail: "Settings Tranduil doesn't show itself." }),
+      button("Developer Tools", "Open…", () => browserWindow()?.gDevToolsBrowser?.toggleToolboxCommand?.(browserWindow().gBrowser)),
+    ],
+  },
+];
+
+/* Zen's own pane names, for openers that ask for one. */
+const ZEN_PANES = { links: "browsing", search: "browsing", appearance: "appearance", tabs: "tabs", shortcuts: "keyboard", advanced: "about" };
+
+/* ---------- actions ---------- */
+
+function isDefault() {
+  try {
+    return lazy.ShellService.isDefaultBrowser(false, false);
+  } catch (e) {
+    return false;
+  }
+}
+
+function downloadsFolder() {
+  try {
+    if (getPref("browser.download.folderList", 1) == 2) {
+      return Services.prefs.getComplexValue("browser.download.dir", Ci.nsIFile).path;
+    }
+  } catch (e) {}
+  return "Downloads";
+}
+
+function chooseDownloadsFolder() {
+  const fp = Cc["@mozilla.org/filepicker;1"].createInstance(Ci.nsIFilePicker);
+  fp.init(window.browsingContext, "Save downloads to", Ci.nsIFilePicker.modeGetFolder);
+  fp.open(result => {
+    if (result == Ci.nsIFilePicker.returnOK && fp.file) {
+      Services.prefs.setComplexValue("browser.download.dir", Ci.nsIFile, fp.file);
+      setPref("browser.download.folderList", 2);
+      render();
+    }
+  });
+}
+
+/** Zen's Boosts for the page in the browser window: Search's darken, hide elements and site CSS. */
+function boostCurrentSite() {
+  const win = browserWindow();
+  const uri = win?.gBrowser.currentURI;
+  let domain = "";
+  try {
+    domain = uri.host;
+  } catch (e) {}
+  if (!domain) {
+    Services.prompt.alert(window, "Change how a site looks", "Open the site in a tab first, then come back here.");
+    return;
+  }
+  const boost = lazy.gZenBoostsManager.createNewBoost(domain);
+  if (boost) {
+    lazy.gZenBoostsManager.openBoostWindow(win, boost, uri);
+  }
+}
+
+function confirm(title, text) {
+  return Services.prompt.confirm(window, title, text);
+}
+
+function clearCookies() {
+  if (!confirm("Sign out of everything?", "Cookies and site data are deleted, so you are signed out of every site.")) {
+    return;
+  }
+  Services.clearData.deleteData(
+    Ci.nsIClearDataService.CLEAR_COOKIES_AND_SITE_DATA,
+    () => {}
+  );
+}
+
+function clearCache() {
+  Services.clearData.deleteData(Ci.nsIClearDataService.CLEAR_ALL_CACHES, () => {});
+}
+
+function contentPrefs() {
+  return Cc["@mozilla.org/content-pref/service;1"].getService(Ci.nsIContentPrefService2);
+}
+
+function getGlobalZoom() {
+  return new Promise(resolve => {
+    contentPrefs().getGlobal("browser.content.full-zoom", null, {
+      handleResult(pref) {
+        this.value = pref.value;
+      },
+      handleCompletion() {
+        resolve(this.value || 1);
+      },
+      handleError() {
+        resolve(1);
+      },
+    });
+  });
+}
+
+function setGlobalZoom(value) {
+  return new Promise(resolve => {
+    contentPrefs().setGlobal("browser.content.full-zoom", value, null, { handleCompletion: resolve });
+  });
+}
+
+/* ---------- drawing ---------- */
+
+const $ = id => document.getElementById(id);
+const h = (tag, props = {}, ...kids) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k == "class") {
+      el.className = v;
+    } else if (k == "style") {
+      el.setAttribute("style", v);
+    } else if (k.startsWith("on")) {
+      el.addEventListener(k.slice(2), v);
+    } else if (v === true) {
+      el.setAttribute(k, "");
+    } else if (v !== false && v != null) {
+      el.setAttribute(k, v);
+    }
+  }
+  el.append(...kids.flat().filter(k => k != null));
+  return el;
+};
+const icon = src => h("span", { class: "icon", style: `--src: url("${src}")` });
+
+let current = "general";
+const openAdvanced = new Set();
+
+function control(row) {
+  const v = row.get?.();
+  const change = async value => {
+    await row.set(value);
+    render();
+  };
+  switch (row.type) {
+    case "switch": {
+      const input = h("input", { type: "checkbox", class: "switch", "aria-label": row.label });
+      input.checked = !!v;
+      input.addEventListener("change", () => change(input.checked));
+      return input;
+    }
+    case "pick": {
+      const select = h("select", { class: "pick", "aria-label": row.label },
+        row.options.map(([label, value]) => {
+          const o = h("option", {}, label);
+          o.value = JSON.stringify(value);
+          o.selected = value === v;
+          return o;
+        }));
+      select.addEventListener("change", () => change(JSON.parse(select.value)));
+      return select;
+    }
+    case "seg":
+      return h("div", { class: "seg", role: "radiogroup", "aria-label": row.label },
+        row.options.map(([label, value]) =>
+          h("button", { selected: value === v, role: "radio", "aria-checked": String(value === v), onclick: () => change(value) }, label)));
+    case "pics":
+      return h("div", { class: "pics", role: "radiogroup", "aria-label": row.label },
+        row.options.map(([label, value, art]) =>
+          h("button", { class: "pic", selected: value === v, role: "radio", "aria-checked": String(value === v), onclick: () => change(value) },
+            h("span", { class: `art ${art}` }, h("span", { class: "col" }), h("span", { class: "card-art" })),
+            label)));
+    case "button":
+      return h("button", { class: "pill", onclick: () => row.action() }, row.text);
+    case "stepper":
+      return h("div", { class: "stepper" },
+        h("button", { "aria-label": "Smaller", onclick: () => change(Math.max(row.min, v - row.step)) }, "−"),
+        h("span", { class: "value", title: "Back to 100%", onclick: () => change(100) }, `${v}%`),
+        h("button", { "aria-label": "Bigger", onclick: () => change(Math.min(row.max, v + row.step)) }, "+"));
+  }
+  return null;
+}
+
+function rowElement(row) {
+  const detail = typeof row.detail == "function" ? row.detail() : row.detail;
+  const wide = row.type == "pics";
+  return h("div", { class: wide ? "row wide" : "row" },
+    h("div", { class: "tile" }, icon(row.icon ?? sectionOf(row)?.icon ?? G + "settings.svg")),
+    h("div", { class: "text" }, h("div", { class: "label" }, row.label), detail ? h("div", { class: "detail" }, detail) : null),
+    h("div", { class: "control" }, control(row)));
+}
+
+function sectionOf(row) {
+  return SECTIONS.find(s => s.groups?.some(g => g.rows.includes(row)) || s.advanced?.includes(row));
+}
+
+function card(rows) {
+  return h("div", { class: "card" }, rows.map(rowElement));
+}
+
+async function loadRows(rows) {
+  await Promise.all(rows.filter(r => r.load).map(r => r.load().catch(e => console.error("Settings:", r.label, e))));
+}
+
+async function render() {
+  const query = $("find").value.trim().toLowerCase();
+  const groups = $("groups");
+  const sections = SECTIONS.filter(s => !s.separator);
+  for (const el of document.querySelectorAll(".side-row")) {
+    el.toggleAttribute("selected", !query && el.dataset.id == current);
+  }
+  if (query) {
+    $("head-icon").setAttribute("style", `--src: url("${G}search-glass.svg")`);
+    $("head-title").textContent = "Results";
+    const found = [];
+    for (const s of sections) {
+      const rows = [...(s.groups ?? []).flatMap(g => g.rows), ...(s.advanced ?? [])]
+        .filter(r => r.label.toLowerCase().includes(query) || String(typeof r.detail == "string" ? r.detail : "").toLowerCase().includes(query));
+      if (rows.length) {
+        await loadRows(rows);
+        found.push(h("div", { class: "group" }, h("div", { class: "group-title" }, s.title), card(rows)));
+      }
+    }
+    groups.replaceChildren(...(found.length ? found : [h("div", { class: "empty" }, "No setting has that name.")]));
+    return;
+  }
+  const s = sections.find(x => x.id == current) ?? sections[0];
+  $("head-icon").setAttribute("style", `--src: url("${s.icon}")`);
+  $("head-title").textContent = s.title;
+  await loadRows([...(s.groups ?? []).flatMap(g => g.rows), ...(s.advanced ?? [])]);
+  const kids = [];
+  if (s.about) {
+    kids.push(h("div", { class: "about-head" },
+      h("img", { src: "chrome://branding/content/about-logo.png", alt: "" }),
+      h("div", {}, h("div", { class: "about-name" }, "Tranduil"),
+        h("div", { class: "about-version" }, `Version ${lazy.AppConstants.MOZ_APP_VERSION_DISPLAY}`))));
+  }
+  for (const g of s.groups ?? []) {
+    kids.push(h("div", { class: "group" }, g.title ? h("div", { class: "group-title" }, g.title) : null, card(g.rows)));
+  }
+  if (s.advanced?.length) {
+    const open = openAdvanced.has(s.id);
+    kids.push(h("button", {
+      class: "advanced-head", open, "aria-expanded": String(open),
+      onclick: () => {
+        open ? openAdvanced.delete(s.id) : openAdvanced.add(s.id);
+        render();
+      },
+    }, icon(`${G}arrow-right-12.svg`), `ADVANCED (${s.advanced.length})`));
+    kids.at(-1).firstChild.classList.add("chev");
+    if (open) {
+      kids.push(h("div", { class: "group" }, card(s.advanced)));
+    }
+  }
+  groups.replaceChildren(...kids);
+}
+
+function show(id) {
+  current = ZEN_PANES[id] ?? id;
+  $("find").value = "";
+  Services.prefs.setStringPref("tranduil.settings.page", current);
+  render();
+  $("main").scrollTop = 0;
+}
+
+function start() {
+  const side = $("sections");
+  for (const s of SECTIONS) {
+    if (s.separator) {
+      side.append(h("div", { class: "side-rule" }));
+      continue;
+    }
+    side.append(h("div", { class: "side-row", "data-id": s.id, role: "tab", onclick: () => show(s.id) },
+      h("span", { class: "icon-frame" }, icon(s.icon)), s.title));
+  }
+  $("find").addEventListener("input", () => render());
+  document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key == "f") {
+      $("find").focus();
+      e.preventDefault();
+    } else if (e.key == "Escape") {
+      if ($("find").value) {
+        $("find").value = "";
+        render();
+      } else {
+        window.close();
+      }
+    }
+  });
+  // Settings changed elsewhere (another window, Firefox's own page) show here at once.
+  const watched = new Set(SECTIONS.flatMap(s => [...(s.groups ?? []).flatMap(g => g.rows), ...(s.advanced ?? [])]).flatMap(r => r.prefs ?? []));
+  const observer = { observe: (_s, _t, name) => watched.has(name) && render() };
+  for (const name of watched) {
+    Services.prefs.addObserver(name, observer);
+  }
+  window.addEventListener("unload", () => {
+    for (const name of watched) {
+      Services.prefs.removeObserver(name, observer);
+    }
+  });
+  // Zen's opener may name a pane, and an open window may be asked for another.
+  window.gZenSettingsWindow = { showPane: show };
+  const asked = window.arguments?.[0]?.QueryInterface?.(Ci.nsISupportsString)?.data;
+  current = ZEN_PANES[asked] ?? asked ?? getPref("tranduil.settings.page", "general");
+  render();
+}
+
+start();

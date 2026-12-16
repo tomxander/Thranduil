@@ -106,7 +106,7 @@ def test_crlf_files_keep_crlf_when_changed(tmp_path):
     assert f.read_bytes() == b"- name: zen.theme.border-radius\r\n  value: 16\r\n"
 
 
-WIDTH_EDIT = tuple(e for e in zapply.SOURCE_EDITS if e[0].endswith("ZenCustomizableUI.sys.mjs"))
+WIDTH_EDIT = tuple(e for e in zapply.SOURCE_EDITS if e[0].endswith("ZenCustomizableUI.sys.mjs") and "186px" in e[1])
 
 
 def test_every_source_edit_finds_zen_1_26b_once():
@@ -259,3 +259,93 @@ def test_no_interface_string_calls_the_browser_zen():
 def test_links_from_other_apps_open_as_tabs_not_little_windows():
     edits = [e for e in zapply.SOURCE_EDITS if e[0].endswith("ZenSpaceRoutingManager.sys.mjs")]
     assert any("?? LITTLE_WINDOW_ROUTE;" in old and '"most-recent-space"' in new for _, old, new, *_ in edits)
+
+
+def test_engine_edit_changes_firefoxs_file_once(tmp_path):
+    z = zen_tree(tmp_path)
+    f = z / "engine" / "toolkit" / "x.ftl"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text("a = { $current } of { $total } matches\n", encoding="utf-8")
+    edit = (("toolkit/x.ftl", "{ $total } matches\n", "{ $total }\n"),)
+    zapply.apply_engine_edits(z, edit)
+    zapply.apply_engine_edits(z, edit)
+    assert f.read_text(encoding="utf-8") == "a = { $current } of { $total }\n"
+
+
+def test_engine_edit_with_a_moved_anchor_fails_loudly(tmp_path):
+    z = zen_tree(tmp_path)
+    f = z / "engine" / "toolkit" / "x.ftl"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text("something else\n", encoding="utf-8")
+    with pytest.raises(FieldNotFound):
+        zapply.apply_engine_edits(z, (("toolkit/x.ftl", "matches", "counted"),))
+
+
+def test_every_engine_edit_finds_firefox_162_once():
+    zen = workdir.ZEN
+    if not (zen / "engine" / "toolkit").exists():
+        pytest.skip("no Firefox source on this PC")
+    for rel, old, new, *count in zapply.ENGINE_EDITS:
+        text = (zen / "engine" / rel).read_text(encoding="utf-8").replace("\r\n", "\n")
+        assert text.count(old) == (count[0] if count else 1) or text.count(new) == (count[0] if count else 1), rel
+
+
+def test_find_matches_are_searchs_yellow_and_orange():
+    assert zapply.PREFS["ui.textHighlightBackground"] == "#ffff00"
+    assert zapply.PREFS["ui.textHighlightForeground"] == "black"
+    assert zapply.PREFS["ui.textSelectAttentionBackground"] == "#ff9632"
+
+
+def test_peek_fades_in_where_it_ends_up_like_searchs():
+    # Peek.swift:308 (opacity and scale from 0.98 on the settle spring) and :194 (0.14 s exit).
+    text = " ".join(new for rel, old, new, *_ in zapply.SOURCE_EDITS if rel.endswith("ZenGlanceManager.mjs"))
+    assert "* 0.98" in text and "sequence.opacity" in text and "duration: 140" in text
+    assert zapply.PREFS["zen.glance.animation-duration"] == 300
+
+
+def test_find_matches_keep_searchs_colours_on_light_pages():
+    # Firefox swaps a highlight's colours when they're close to the page's background
+    # (nsTextPaintStyle::EnsureSufficientContrast), which turned Search's yellow into black.
+    text = " ".join(new for rel, old, new, *_ in zapply.ENGINE_EDITS if rel.endswith("FinderHighlighter.sys.mjs"))
+    assert 'setColors("black", "#ffff00", "black", "#ffff00")' in text
+
+
+def test_settings_open_tranduils_page_like_searchs_panel(tmp_path):
+    # Search's Settings panel is 720 x 540 (Settings.swift:130); Zen's own window is replaced.
+    edits = [e for e in zapply.SOURCE_EDITS if e[0].endswith("ZenSettings.sys.mjs")]
+    text = " ".join(new for _, old, new, *_ in edits)
+    assert "chrome://browser/content/zen-styles/tranduil-settings.xhtml" in text
+    assert "width=720,height=540" in text
+
+
+def test_content_file_is_shipped_in_the_jar(tmp_path):
+    z = zen_tree(tmp_path)
+    zapply.add_content_file(z, "tranduil-settings.xhtml", "<html/>")
+    jar = (z / "src" / "zen" / "common" / "jar.inc.mn").read_text(encoding="utf-8")
+    assert jar.count("content/browser/zen-styles/tranduil-settings.xhtml") == 1
+    zapply.add_content_file(z, "tranduil-settings.xhtml", "<html/>")
+    jar = (z / "src" / "zen" / "common" / "jar.inc.mn").read_text(encoding="utf-8")
+    assert jar.count("content/browser/zen-styles/tranduil-settings.xhtml") == 1
+    assert (z / "src" / "zen" / "tranduil" / "tranduil-settings.xhtml").read_text(encoding="utf-8") == "<html/>"
+
+
+def test_dragging_the_column_narrow_turns_it_into_icons():
+    # Search narrows the column to icons rather than hiding it (Side.swift:230-233).
+    text = " ".join(new for rel, old, new, *_ in zapply.SOURCE_EDITS if rel.endswith("ZenCustomizableUI.sys.mjs"))
+    assert 'setBoolPref("zen.view.sidebar-expanded", false)' in text
+
+
+def test_split_view_is_ctrl_alt_n_as_in_search():
+    text = " ".join(new for rel, old, new, *_ in zapply.SOURCE_EDITS if rel.endswith("zen-keysets.inc.xhtml"))
+    assert 'id="zen-new-empty-split-view" key="N" modifiers="accel,alt"' in text
+
+
+def test_the_zen_mods_store_is_not_offered():
+    # The design removes Zen's Mods store: it would bring in themes from Zen's servers.
+    text = " ".join(new for rel, old, new, *_ in zapply.SOURCE_EDITS if rel.endswith("preferences-xhtml.patch"))
+    assert 'id="category-zen-marketplace" hidden="true"' in text
+
+
+def test_zens_welcome_wizard_never_shows():
+    # Search opens straight to its window; Zen's wizard (themes, import, a tour) isn't Tranduil's.
+    assert zapply.PREFS["zen.welcome-screen.seen"] is True

@@ -1324,3 +1324,29 @@ zen-workspace {
     --tr-glide-duration: 0ms;
   }
 }
+
+/* Settings (zen/settings, tranduil-options.js): options Search has that change the window. */
+/* The page edge to edge instead of as a card (Appearance › The page as a card). */
+:root[tranduil-edge] {
+  --zen-element-separation: 0px !important;
+  --tr-card-radius: 0px;
+}
+:root[tranduil-edge] #tabbrowser-tabbox #tabbrowser-tabpanels .browserSidebarContainer {
+  outline: none !important;
+}
+/* High contrast text: every tab title in full ink. */
+:root[tranduil-high-contrast] #tabbrowser-tabs .tabbrowser-tab .tab-label {
+  color: var(--tr-ink) !important;
+}
+/* Back, forward and reload, each hidden on its own (Appearance › Advanced). */
+:root[tranduil-hide-back] #back-button,
+:root[tranduil-hide-forward] #forward-button,
+:root[tranduil-hide-reload] #reload-button {
+  display: none !important;
+}
+/* Search's window has no toolbar to customise (design 7a): Firefox's "Customize Toolbar…" goes. */
+.viewCustomizeToolbar,
+#toolbar-context-customize-sidebar,
+#customizationMenuSeparator {
+  display: none !important;
+}

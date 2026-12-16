@@ -1,0 +1,88 @@
+/* Tranduil: the window side of Settings (zen/settings).
+ *
+ * - Switches that change the look are prefs; each is mirrored onto the root as an attribute that
+ *   tranduil-look.css draws from.
+ * - Search's tab sleeping and closing (Sleep.swift:48-75, Closing.swift), which Firefox doesn't have:
+ *   a tab left alone for tranduil.tabs.sleep.minutes is put to sleep (it keeps its place and reloads
+ *   when you go back), and one left alone for tranduil.tabs.closeAfter.hours is closed. Neither
+ *   touches the tab you're on, one playing sound or loading, or a tab in a split; closing also leaves
+ *   pinned tabs and tabs in a folder or group alone.
+ * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
+"use strict";
+
+(() => {
+  const ATTRS = [
+    // [pref, attribute, set when the pref is this value, the pref's default]
+    ["tranduil.layout.cards", "tranduil-edge", false, true],
+    ["tranduil.tabs.highContrast", "tranduil-high-contrast", true, false],
+    ["tranduil.helm.back.hidden", "tranduil-hide-back", true, false],
+    ["tranduil.helm.forward.hidden", "tranduil-hide-forward", true, false],
+    ["tranduil.helm.reload.hidden", "tranduil-hide-reload", true, false],
+  ];
+  const MINUTE = 60 * 1000;
+
+  function mirror() {
+    const root = document.documentElement;
+    for (const [pref, attr, when, def] of ATTRS) {
+      root.toggleAttribute(attr, Services.prefs.getBoolPref(pref, def) === when);
+    }
+  }
+
+  /** How long the tab has been left alone, or 0 when it isn't one to put away. */
+  function idleFor(tab, now) {
+    if (tab.selected || tab.soundPlaying || tab.hasAttribute("busy") || tab.splitView || !(tab.lastAccessed > 0)) {
+      return 0;
+    }
+    return now - tab.lastAccessed;
+  }
+
+  /** Search never closes a pinned or grouped tab on its own (Closing.swift). */
+  function mayClose(tab) {
+    return !tab.pinned && !tab.hasAttribute("zen-essential") && !tab.group && !tab.closest?.("zen-folder, tab-group");
+  }
+
+  function tidy() {
+    const sleepAfter = Services.prefs.getIntPref("tranduil.tabs.sleep.minutes", 30) * MINUTE;
+    const closeAfter = Services.prefs.getIntPref("tranduil.tabs.closeAfter.hours", 0) * 60 * MINUTE;
+    const now = Date.now();
+    for (const tab of [...gBrowser.tabs]) {
+      const idle = idleFor(tab, now);
+      if (!idle) {
+        continue;
+      }
+      try {
+        if (closeAfter && idle > closeAfter && mayClose(tab)) {
+          gBrowser.removeTab(tab, { animate: false });
+        } else if (sleepAfter && idle > sleepAfter && tab.linkedPanel) {
+          // A paused tab's sound keeps it awake for two hours (Sleep.swift).
+          if (!tab.hasAttribute("activemedia-blocked") || idle > 120 * MINUTE) {
+            gBrowser.discardBrowser(tab);
+          }
+        }
+      } catch (e) {
+        console.error("Tranduil tabs:", e);
+      }
+    }
+  }
+
+  function start() {
+    mirror();
+    const observer = { observe: mirror };
+    for (const [pref] of ATTRS) {
+      Services.prefs.addObserver(pref, observer);
+    }
+    window.addEventListener("unload", () => {
+      for (const [pref] of ATTRS) {
+        Services.prefs.removeObserver(pref, observer);
+      }
+    });
+    const timer = setInterval(tidy, MINUTE);
+    window.addEventListener("unload", () => clearInterval(timer));
+  }
+
+  if (document.readyState === "complete") {
+    start();
+  } else {
+    window.addEventListener("load", start, { once: true });
+  }
+})();

@@ -85,3 +85,14 @@ What it took to get there:
   asked **`updates.zen-browser.app`** for an update, because Zen bakes that host into
   `application.ini`. zbrand now replaces it with `updates.tranduil.invalid` until Tom's site is
   set. The N and N+1 rehearsal builds predate that fix.
+
+## Editing one of Zen's patches (16 Dec 2026)
+
+`zapply.py` can edit a Zen `.patch` file in `src/` (the Zen Mods store's entry, for one). Surfer applies
+patches on top of the Firefox file as it stands and doesn't reset it first, so the next import fails with
+"patch does not apply" on the file the old patch already changed. Reset that one file and import again:
+
+```
+git -C E:\tw\zen\engine checkout -- browser/components/preferences/preferences.xhtml
+```
+
