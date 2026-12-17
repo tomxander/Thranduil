@@ -947,3 +947,24 @@ def test_the_ad_blocker_is_searchs_with_its_own_list():
     settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
     assert 'sw("Block ads and trackers", "tranduil.shield.on"' in settings
     assert "Sites it's off for" in settings
+
+
+def test_the_welcome_and_set_up_like_arc_are_searchs():
+    """Search's WelcomePanel (Welcome.swift) over the window on first start, and Set Up Like Arc
+    (SettingsIndex.swift) in the welcome and in Settings › Spaces & Pins, with one Undo."""
+    assert "tranduil-welcome.js" in zapply.WINDOW_SCRIPTS
+    assert zapply.ARC_FILES == ("tranduil-arc.sys.mjs", "tranduil-arc-prefs.sys.mjs")
+    assert zapply.WELCOME_FILES == ("tranduil-welcome.xhtml", "tranduil-welcome.css", "tranduil-welcome.mjs")
+    page = (ROOT / "zen" / "welcome" / "tranduil-welcome.xhtml").read_text(encoding="utf-8")
+    for words in ("Bring things over.", "Two ways to hold it.", "Coming from Arc?", "Links from other apps."):
+        assert words in page
+    script = (ROOT / "zen" / "tranduil-welcome.js").read_text(encoding="utf-8")
+    assert '"tranduil.welcomed"' in script
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'label: "Set Up Like Arc"' in settings
+    assert 'migratorKey: "arc"' in settings
+
+
+def test_headless_profiles_skip_the_welcome():
+    import zshot
+    assert 'user_pref("tranduil.welcomed", true);' in zshot.user_js(1, None)
