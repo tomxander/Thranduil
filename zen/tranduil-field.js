@@ -102,4 +102,28 @@
     }
     return result;
   };
+
+  // Ctrl+Return opens what is typed in a new tab behind, Ctrl+Shift+Return in a new tab in front, as
+  // Search's Cmd+Return (App.swift:2550-2556). Firefox has those the other way round once its .com
+  // completion is off (browser.urlbar.ctrlCanonizesURLs), so Shift is turned over.
+  const turned = new WeakSet();
+  const turnShift = event => {
+    if (event.key != "Enter" || !event.ctrlKey || event.altKey || turned.has(event)) {
+      return;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const swapped = new KeyboardEvent("keydown", {
+      key: "Enter", code: "Enter", keyCode: 13, ctrlKey: true, shiftKey: !event.shiftKey, bubbles: true, cancelable: true,
+    });
+    turned.add(swapped);
+    gURLBar.handleCommand(swapped);
+  };
+  // gURLBar is made the first time it is asked for: never before the window has loaded, or it stays
+  // empty and the window never finishes starting.
+  if (document.readyState === "complete") {
+    gURLBar.inputField.addEventListener("keydown", turnShift, true);
+  } else {
+    window.addEventListener("load", () => gURLBar.inputField.addEventListener("keydown", turnShift, true), { once: true });
+  }
 })();

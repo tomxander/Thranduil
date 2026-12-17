@@ -103,7 +103,15 @@ body {
   flex: 1;
   min-width: 0;
   overflow-y: auto;
-  padding: 26px 24px 32px;
+  padding: 26px 0 32px;
+  box-sizing: border-box;
+}
+/* In a tab (Settings.swift:187-205, 433-465): the content in a column at most 600 wide, 24 in from
+ * its sides, centred in the room beside the rail. */
+#head, #groups {
+  max-width: 600px;
+  margin-inline: auto;
+  padding-inline: 24px;
   box-sizing: border-box;
 }
 #head {

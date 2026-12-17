@@ -704,3 +704,44 @@ def test_searchs_keys_win_where_they_clash():
                 "key_redo", "key_screenshot", "zen-toggle-pin-tab", "showAllHistoryKb", "key_responsiveDesignMode",
                 "key_togglePictureInPicture", "zen-copy-url-markdown", "key_browserConsole"):
         assert f'"{off}"' in keys, off
+
+
+def test_ctrl_return_opens_in_a_new_tab_as_searchs():
+    # Search: Cmd+Return opens what is typed in a new tab behind, Shift+Cmd+Return in front
+    # (App.swift:2550-2556). Firefox used Ctrl+Return to add .com instead.
+    assert zapply.PREFS["browser.urlbar.ctrlCanonizesURLs"] is False
+
+
+def test_settings_is_a_tab_of_its_own_and_the_only_one():
+    # Search's Settings is "in its own tab" (Browser.swift:242-256). Every way in opens it, a pane
+    # asked for included: Zen sent those to Firefox's own settings page, so two showed (Tom,
+    # 17 Dec 2026). Firefox's page opens only from About › Every setting Firefox has.
+    text = _edits_text("ZenSettings.sys.mjs")
+    assert "switchToTabHavingURI(" in text
+    assert "this.open(paneID || undefined);\n    return true;" in text
+    mjs = (zapply.ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert "function paneFor(" in mjs and '"hashchange"' in mjs
+    for firefox, ours in (("privacy", "privacy"), ("search", "browsing"), ("home", "spaces"), ("paneAbout", "about")):
+        assert f'["{firefox}", "{ours}"]' in mjs, firefox
+    css = (zapply.ROOT / "zen" / "settings" / "tranduil-settings.css").read_text(encoding="utf-8")
+    assert "max-width: 600px;" in css  # SettingsPanel.column
+    xhtml = (zapply.ROOT / "zen" / "settings" / "tranduil-settings.xhtml").read_text(encoding="utf-8")
+    assert 'rel="icon"' in xhtml
+
+
+def test_ctrl_return_stays_on_the_tab_and_ctrl_shift_return_goes():
+    # Measured: Firefox opened Ctrl+Return in front and Ctrl+Shift+Return behind; Search does the
+    # opposite (App.swift:2550-2556).
+    field = (zapply.ROOT / "zen" / "tranduil-field.js").read_text(encoding="utf-8")
+    assert "shiftKey: !event.shiftKey" in field and "gURLBar.handleCommand(" in field
+
+
+def test_window_scripts_never_touch_gurlbar_while_the_window_is_built():
+    # gURLBar is made the first time it is asked for: asked during the window's build, before the
+    # field exists, it stays empty and the window never finishes starting (17 Dec 2026). Window
+    # scripts ask for it only after load.
+    for name in zapply.WINDOW_SCRIPTS:
+        js = (zapply.ROOT / "zen" / name).read_text(encoding="utf-8")
+        assert "window.gURLBar?" not in js, name
+    field = (zapply.ROOT / "zen" / "tranduil-field.js").read_text(encoding="utf-8")
+    assert 'window.addEventListener("load", () => gURLBar.inputField.addEventListener("keydown", turnShift, true), { once: true })' in field

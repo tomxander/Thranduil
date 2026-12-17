@@ -466,6 +466,28 @@ const SECTIONS = [
 
 /* Zen's own pane names, for openers that ask for one. */
 const ZEN_PANES = { links: "browsing", search: "browsing", appearance: "appearance", tabs: "tabs", shortcuts: "keyboard", advanced: "about" };
+/* Firefox's and Zen's pane names, by their start, to Search's sections: openPreferences("privacy-…")
+   and the like come here now, not to Firefox's page. */
+const PANE_STARTS = [
+  ["general", "general"], ["paneGeneral", "general"], ["sync", "general"], ["paneSync", "general"],
+  ["privacy", "privacy"], ["panePrivacy", "privacy"], ["search", "browsing"], ["paneSearch", "browsing"],
+  ["home", "spaces"], ["paneHome", "spaces"], ["paneAbout", "about"], ["about", "about"],
+  ["zenLooks", "appearance"], ["zenTabs", "tabs"], ["zenCKS", "keyboard"], ["zenWorkspaces", "spaces"],
+];
+
+/** The section a pane name asks for. */
+function paneFor(asked) {
+  if (!asked) {
+    return null;
+  }
+  if (SECTIONS.some(s => s.id == asked)) {
+    return asked;
+  }
+  if (ZEN_PANES[asked]) {
+    return ZEN_PANES[asked];
+  }
+  return PANE_STARTS.find(([start]) => asked.startsWith(start))?.[1] ?? "general";
+}
 
 /* ---------- actions ---------- */
 
@@ -740,7 +762,7 @@ async function render() {
 }
 
 function show(id) {
-  current = ZEN_PANES[id] ?? id;
+  current = paneFor(id) ?? "general";
   $("find").value = "";
   Services.prefs.setStringPref("tranduil.settings.page", current);
   render();
@@ -767,7 +789,10 @@ function start() {
         $("find").value = "";
         render();
       } else {
-        window.close();
+        // Opened as a window (no browser around it), Esc closes it; in a tab it stays.
+        if (!window.browsingContext.embedderElement) {
+          window.close();
+        }
       }
     }
   });
@@ -784,8 +809,10 @@ function start() {
   });
   // Zen's opener may name a pane, and an open window may be asked for another.
   window.gZenSettingsWindow = { showPane: show };
-  const asked = window.arguments?.[0]?.QueryInterface?.(Ci.nsISupportsString)?.data;
-  current = ZEN_PANES[asked] ?? asked ?? getPref("tranduil.settings.page", "general");
+  // A pane asked for: the tab's #fragment, or a window's argument.
+  const asked = location.hash.slice(1) || window.arguments?.[0]?.QueryInterface?.(Ci.nsISupportsString)?.data;
+  current = paneFor(asked) ?? getPref("tranduil.settings.page", "general");
+  window.addEventListener("hashchange", () => location.hash && show(location.hash.slice(1)));
   render();
 }
 
