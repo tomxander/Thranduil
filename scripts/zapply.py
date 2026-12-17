@@ -45,6 +45,8 @@ PREFS: dict[str, object] = {
     # is Search's "floating new tab", off by default. The blank tab is blank, not Firefox's page.
     "zen.urlbar.replace-newtab": False,
     "browser.newtabpage.enabled": False,
+    # Ctrl+Tab is Search's recent-tabs switcher with pictures of the pages (Shortcuts.swift:318).
+    "browser.ctrlTab.sortByRecentlyUsed": True,
     # Firefox Accounts and Sync are removed in favour of folder sync (later).
     "identity.fxaccounts.enabled": Locked(False),
     # No background connectivity or captive-portal checks; DoH off unless the user turns it on.
@@ -181,6 +183,14 @@ SOURCE_EDITS: tuple[tuple, ...] = (
         default-overflowpanel="widget-overflow"
         addon-webext-overflowbutton=""",
      """        addon-webext-overflowbutton="""),
+    # Ctrl+O is Search's Open File and Ctrl+Shift+N its private window (Shortcuts.swift:244, 247);
+    # Zen had them for opening a peek fully and an unsynced window, which keep their menu items.
+    ("src/browser/base/content/zen-keysets.inc.xhtml",
+     '<key id="zen-glance-expand" key="O" modifiers="accel" command="cmd_zenExpand"/>',
+     '<key id="zen-glance-expand" command="cmd_zenExpand"/>'),
+    ("src/browser/base/content/zen-keysets.inc.xhtml",
+     '<key id="zen-new-unsynced-window" key="N" modifiers="accel,shift" command="cmd_zenNewNavigatorUnsynced"/>',
+     '<key id="zen-new-unsynced-window" command="cmd_zenNewNavigatorUnsynced"/>'),
     # Search's strip: pulled under 96 (Metrics.narrowLine = sideMin - 24, Design.swift:348) the
     # titled column becomes the strip; Zen collapsed at 60.
     ("src/zen/common/sys/ZenCustomizableUI.sys.mjs",
@@ -459,6 +469,22 @@ function tranduilSecurityList(client) {
     if (lazy.Utils.shouldSkipRemoteActivity || true) {
       return [];
     }"""),
+    # Search's keys with Cmd as Ctrl (Shortcuts.swift; docs/search-map/actions.md): Ctrl+K searches
+    # the open tabs (327) rather than focusing a web search (Ctrl+E still does), and Ctrl+O opens a
+    # file (247).
+    ("browser/base/content/browser-sets.inc.xhtml",
+     '<key id="key_search" data-l10n-id="search-focus-shortcut" command="Tools:Search" modifiers="accel"/>',
+     '<key id="key_search" data-l10n-id="search-focus-shortcut" command="Browser:SearchTabs" modifiers="accel"/>'),
+    ("browser/base/content/browser-sets.inc.xhtml",
+     '<key id="openFileKb" command="Browser:OpenFile"/>',
+     '<key id="openFileKb" key="O" modifiers="accel" command="Browser:OpenFile"/>'),
+    # A build that isn't marked official binds Ctrl+Alt+R to restarting the whole browser. Search's
+    # Ctrl+Alt+R reloads without the cache (tranduil-keys.js).
+    ("browser/base/content/browser-development-helpers.js",
+     """    this.quickRestart = this.quickRestart.bind(this);
+    this.addRestartShortcut();""",
+     """    this.quickRestart = this.quickRestart.bind(this);
+    // Tranduil: no Ctrl+Alt+R restart; that key reloads without the cache, as Search's."""),
 )
 
 
@@ -650,7 +676,7 @@ def add_content_file(zen: Path, name: str, text: str) -> None:
 
 
 WINDOW_SCRIPTS = ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js", "tranduil-field.js",
-                  "tranduil-options.js", "tranduil-column.js")
+                  "tranduil-options.js", "tranduil-column.js", "tranduil-keys.js")
 SETTINGS_FILES = ("tranduil-settings.xhtml", "tranduil-settings.css", "tranduil-settings.mjs")
 SYNC_FILES = ("tranduil-sync-merge.sys.mjs", "tranduil-sync.sys.mjs")
 

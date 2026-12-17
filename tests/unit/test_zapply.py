@@ -638,3 +638,31 @@ def test_a_badged_door_paints_one_box():
     assert "#zen-sidebar-foot-buttons#zen-sidebar-foot-buttons .toolbarbutton-1 > .toolbarbutton-badge-stack {" in css
     assert "  background: none !important;\n  pointer-events: none !important;" in css
     assert "#zen-sidebar-foot-buttons .toolbarbutton-1 {\n  width: 26px !important;" in css
+
+
+def _engine_text(name):
+    return " ".join(new for rel, old, new, *_ in zapply.ENGINE_EDITS if rel.endswith(name))
+
+
+def test_searchs_keys_where_windows_has_no_other_meaning():
+    # Search's Shortcuts.swift with Cmd as Ctrl, Option as Alt (docs/search-map/actions.md):
+    # Ctrl+K searches tabs (327), Ctrl+O opens a file (247), Ctrl+Shift+N a private window (244),
+    # Ctrl+Alt+L Passwords (240); Ctrl+Tab is the recent-tabs switcher with pictures (318).
+    assert 'id="key_search" data-l10n-id="search-focus-shortcut" command="Browser:SearchTabs"' in _engine_text("browser-sets.inc.xhtml")
+    assert '<key id="openFileKb" key="O" modifiers="accel" command="Browser:OpenFile"/>' in _engine_text("browser-sets.inc.xhtml")
+    zk = _edits_text("zen-keysets.inc.xhtml")
+    assert '<key id="zen-glance-expand" command="cmd_zenExpand"/>' in zk
+    assert '<key id="zen-new-unsynced-window" command="cmd_zenNewNavigatorUnsynced"/>' in zk
+    keys = (zapply.ROOT / "zen" / "tranduil-keys.js").read_text(encoding="utf-8")
+    assert '["N", "accel,shift", "Tools:PrivateBrowsing"]' in keys
+    assert '"L", "accel,alt"' in keys and "openPasswordManager" in keys
+    assert "tranduil-keys.js" in zapply.WINDOW_SCRIPTS
+    assert zapply.PREFS["browser.ctrlTab.sortByRecentlyUsed"] is True
+
+
+def test_ctrl_alt_r_never_restarts_the_browser():
+    # A development build binds Ctrl+Alt+R to restarting the whole browser; Search's is reload
+    # without the cache (Shortcuts.swift:281).
+    assert "this.addRestartShortcut();" not in _engine_text("browser-development-helpers.js")
+    keys = (zapply.ROOT / "zen" / "tranduil-keys.js").read_text(encoding="utf-8")
+    assert '["R", "accel,alt", "Browser:ReloadSkipCache"]' in keys
