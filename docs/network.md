@@ -18,7 +18,7 @@ listed below. Nothing else was contacted. The audit fails if a host outside this
 | The files those lists come in | `firefox-settings-attachments.cdn.mozilla.net` | Remote Settings attachments | The request for each file | Yes |
 | The certificate that proves the lists are Mozilla's | `content-signature-2.cdn.mozilla.net` | Remote Settings verifies every list's signature before using it | The request for the certificate | Yes |
 | Video plugin versions | `aus5.mozilla.org` | Firefox's list of Widevine and OpenH264 versions. DRM video is allowed (decision of 15 Dec 2026). | Browser version, platform | Yes |
-| Widevine (protected video, e.g. streaming services) | `dl.google.com`, `update.googleapis.com`, and `www.google.com` when Google's update server sends the download there (`/dl/release2/chrome_component/…`, seen 17 Dec 2026) | Google's DRM module, downloaded so protected video plays | The request for the module | Yes |
+| Widevine (protected video, e.g. streaming services) | `dl.google.com`, `update.googleapis.com`, `www.google.com` when Google's update server sends the download there (`/dl/release2/chrome_component/…`, seen 17 Dec 2026), and `edgedl.me.gvt1.com`, Google's download server that request is redirected to (seen 17 Dec 2026) | Google's DRM module, downloaded so protected video plays | The request for the module | Yes |
 | OpenH264 (video calls) | `ciscobinary.openh264.org` | Cisco's H.264 codec for WebRTC | The request for the codec | Yes |
 | Tranduil's update check | `updates.tranduil.invalid` today; Tranduil's own site once chosen | Signed updates. `.invalid` never resolves: until the site is chosen, the check goes nowhere | The update URL: version, build target, channel | Yes (the lookup) |
 
