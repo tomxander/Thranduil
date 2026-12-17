@@ -47,6 +47,9 @@ PREFS: dict[str, object] = {
     "browser.newtabpage.enabled": False,
     # Ctrl+Tab is Search's recent-tabs switcher with pictures of the pages (Shortcuts.swift:318).
     "browser.ctrlTab.sortByRecentlyUsed": True,
+    # Ctrl+Return opens what is typed in a new tab behind, Ctrl+Shift+Return in front, as Search's
+    # Cmd+Return (App.swift:2550-2556); Firefox added .com with it.
+    "browser.urlbar.ctrlCanonizesURLs": False,
     # Firefox Accounts and Sync are removed in favour of folder sync (later).
     "identity.fxaccounts.enabled": Locked(False),
     # No background connectivity or captive-portal checks; DoH off unless the user turns it on.
@@ -191,6 +194,32 @@ SOURCE_EDITS: tuple[tuple, ...] = (
     ("src/browser/base/content/zen-keysets.inc.xhtml",
      '<key id="zen-new-unsynced-window" key="N" modifiers="accel,shift" command="cmd_zenNewNavigatorUnsynced"/>',
      '<key id="zen-new-unsynced-window" command="cmd_zenNewNavigatorUnsynced"/>'),
+    # Search's Settings is a tab of its own (Browser.swift:242-256), and every way in opens it, a pane
+    # asked for included. Zen sent those to Firefox's own settings page, so two showed at once.
+    ("src/zen/settings/ZenSettings.sys.mjs",
+     """    if (paneID || extraArgs?.urlParams) {
+      return false;
+    }
+    this.open();
+    return true;""",
+     """    // Tranduil: every way in opens Search's Settings; Firefox's own page only from its About.
+    this.open(paneID || undefined);
+    return true;"""),
+    ("src/zen/settings/ZenSettings.sys.mjs",
+     """  open(pane) {
+    const existing = this.window;""",
+     """  open(pane) {
+    // Tranduil: in a tab of its own, as Search's; one tab, brought forward when open.
+    const browserWindow = lazy.BrowserWindowTracker.getTopWindow();
+    if (browserWindow) {
+      browserWindow.switchToTabHavingURI(SETTINGS_WINDOW_URL + (pane ? `#${pane}` : ""), true, {
+        ignoreFragment: "whenComparingAndReplace",
+        triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+      });
+      browserWindow.focus();
+      return browserWindow;
+    }
+    const existing = this.window;"""),
     # Search's strip: pulled under 96 (Metrics.narrowLine = sideMin - 24, Design.swift:348) the
     # titled column becomes the strip; Zen collapsed at 60.
     ("src/zen/common/sys/ZenCustomizableUI.sys.mjs",
