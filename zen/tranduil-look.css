@@ -1902,3 +1902,56 @@ zen-workspace {
 @keyframes tranduil-welcome-in {
   from { opacity: 0; }
 }
+
+/* "Or bring in an open tab" on the empty page of a split (OpenTabs, SplitView.swift:439-523;
+ * tranduil-splitpick.js places it): over the dimmed room, under the field, as wide as the field;
+ * a muted 11.5 heading, then rows 28 high, radius 8, a 15 icon, 12.5 titles at 75% ink. */
+#tranduil-open-tabs {
+  position: fixed;
+  z-index: 4;
+  box-sizing: border-box;
+  padding: 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font: menu;
+  animation: tr-open-tabs-in var(--tr-quick);
+}
+#tranduil-open-tabs[hidden] {
+  display: none;
+}
+@keyframes tr-open-tabs-in {
+  from { opacity: 0; }
+}
+.tranduil-open-tabs-title {
+  padding: 0 10px 4px;
+  font-size: 11.5px;
+  color: var(--tr-muted);
+}
+.tranduil-open-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: var(--tr-title);
+  color: color-mix(in srgb, var(--tr-ink) 75%, transparent);
+  cursor: default;
+}
+.tranduil-open-tab:hover {
+  color: var(--tr-ink);
+  background: var(--tr-hover);
+}
+.tranduil-open-tab > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tranduil-open-tab-icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}

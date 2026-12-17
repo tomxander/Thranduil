@@ -968,3 +968,15 @@ def test_the_welcome_and_set_up_like_arc_are_searchs():
 def test_headless_profiles_skip_the_welcome():
     import zshot
     assert 'user_pref("tranduil.welcomed", true);' in zshot.user_js(1, None)
+
+
+def test_an_empty_split_page_offers_open_tabs_as_searchs():
+    """Search's OpenTabs (SplitView.swift:424-523): "Or bring in an open tab" under the field on the
+    empty page of a split, picked as a result of the field is, so Zen fills the page with it."""
+    assert "tranduil-splitpick.js" in zapply.WINDOW_SCRIPTS
+    assert zapply.SPLITPICK_FILES == ("tranduil-splitpick.sys.mjs",)
+    script = (ROOT / "zen" / "tranduil-splitpick.js").read_text(encoding="utf-8")
+    assert '"Or bring in an open tab"' in script
+    assert "gURLBar._zenHandleUrlbarClose?.(true, true);" in script
+    # The pick is told to the field before the tab changes, or Zen reads the switch as leaving.
+    assert script.index("_zenHandleUrlbarClose?.(true, true)") < script.index("gBrowser.selectedTab = tab;")
