@@ -40,6 +40,9 @@
     // Darken This Site and Pause Darkening (Shortcuts.swift:290-291; tranduil-dusk.js).
     ["D", "accel,shift", "Tranduil:Darken", () => window.TranduilDuskUI?.toggle()],
     ["D", "accel,alt,shift", "Tranduil:PauseDarkening", () => window.TranduilDuskUI?.pause()],
+    // Hide Elements… and Hidden on This Site… (Shortcuts.swift:297-298; tranduil-veil.js).
+    ["H", "accel,shift", "Tranduil:HideElements", () => window.TranduilVeilUI?.toggleHiding()],
+    ["U", "accel,shift", "Tranduil:HiddenOnThisSite", () => window.TranduilVeilUI?.review()],
     // Paste and Go (Tabs › Paste and Go, App.swift:2624-2637).
     ["V", "accel,shift", "Tranduil:PasteAndGo", () => pasteAndGo()],
   ];

@@ -1535,3 +1535,172 @@ zen-workspace {
 #statuspanel[type="status"] {
   display: none !important;
 }
+
+/* Hide Elements (tranduil-veil.js). The hint while pointing (App.swift:1622-1630): 11.5 px ground
+ * on ink at .92, 15 and 9 in, a capsule, 30 above the page's foot. */
+#tranduil-veil-hint {
+  position: fixed;
+  z-index: 10;
+  translate: -50% 12px;
+  opacity: 0;
+  pointer-events: none;
+  white-space: pre;
+  font: 11.5px system-ui, sans-serif;
+  color: color-mix(in srgb, var(--tr-ground) 92%, transparent);
+  background: color-mix(in srgb, var(--tr-ink) 92%, transparent);
+  padding: 9px 15px;
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  transition: opacity var(--tr-settle-duration) var(--tr-settle), translate var(--tr-settle-duration) var(--tr-settle);
+}
+#tranduil-veil-hint[shown] {
+  opacity: 1;
+  translate: -50% 0;
+}
+
+/* Hidden on This Site (Hidden.swift on Plate.swift): a 380 plate, 16 round, a hairline edge and a
+ * soft shadow; the title 17 semibold with the door beside it; a caption, then the rows in one
+ * hairline card (11 round), each 14 and 9 in, a hairline between them inset 14; the foot below a
+ * hairline, 22 and 14 in. */
+#tranduil-hidden-panel {
+  position: fixed;
+  z-index: 11;
+  width: 380px;
+  box-sizing: border-box;
+  font: 13px system-ui, sans-serif;
+  color: var(--tr-ink);
+  background: var(--tr-ground);
+  border: 1px solid var(--tr-line);
+  border-radius: 16px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.16);
+  cursor: default;
+  user-select: none;
+}
+#tranduil-hidden-panel .tr-plate-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 22px 14px;
+}
+#tranduil-hidden-panel .tr-plate-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#tranduil-hidden-panel .tr-door {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  -moz-context-properties: fill;
+  fill: var(--tr-muted);
+  background-image: url("chrome://global/skin/icons/close.svg");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 11px;
+}
+#tranduil-hidden-panel .tr-door:hover {
+  background-color: var(--tr-hover);
+  fill: color-mix(in srgb, var(--tr-ink) 70%, transparent);
+}
+#tranduil-hidden-panel .tr-plate-body {
+  padding: 0 22px;
+}
+#tranduil-hidden-panel .tr-caption {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--tr-muted);
+  padding-left: 2px;
+  margin-bottom: 6px;
+}
+#tranduil-hidden-panel .tr-hidden-scroll {
+  max-height: 320px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+#tranduil-hidden-panel .tr-card {
+  background: var(--tr-ground);
+  border: 1px solid var(--tr-line);
+  border-radius: 11px;
+  overflow: hidden;
+}
+#tranduil-hidden-panel .tr-rule {
+  height: 1px;
+  margin-left: 14px;
+  background: var(--tr-line);
+}
+#tranduil-hidden-panel .tr-nothing {
+  color: var(--tr-muted);
+  padding: 18px 14px;
+}
+#tranduil-hidden-panel .tr-hidden-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  transition: background-color var(--tr-quick);
+}
+#tranduil-hidden-panel .tr-hidden-row:hover {
+  background: var(--tr-hover);
+}
+#tranduil-hidden-panel .tr-hidden-text {
+  flex: 1;
+  min-width: 0;
+}
+#tranduil-hidden-panel .tr-hidden-label,
+#tranduil-hidden-panel .tr-hidden-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#tranduil-hidden-panel .tr-hidden-note {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--tr-muted);
+}
+/* Quick (Plate.swift:281): 11.5, 8 and 4 in, on the wash; only on the row under the pointer. */
+#tranduil-hidden-panel .tr-quick {
+  flex: none;
+  font: 11.5px system-ui, sans-serif;
+  color: var(--tr-ink);
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--tr-live);
+  opacity: 0;
+  transition: opacity var(--tr-quick);
+}
+#tranduil-hidden-panel .tr-hidden-row:hover .tr-quick {
+  opacity: 1;
+}
+#tranduil-hidden-panel .tr-plate-foot {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--tr-line);
+}
+/* Pill (Settings.swift:2281): 11.5, 10 and 5 in, a capsule; filled is ink with ground writing. */
+#tranduil-hidden-panel .tr-pill {
+  font: 11.5px system-ui, sans-serif;
+  color: var(--tr-ink);
+  padding: 5px 10px;
+  border: 1px solid var(--tr-line);
+  border-radius: 999px;
+  background: var(--tr-ground);
+  transition: background-color var(--tr-quick);
+}
+#tranduil-hidden-panel .tr-pill:hover {
+  background: var(--tr-hover);
+}
+#tranduil-hidden-panel .tr-pill.filled {
+  color: var(--tr-ground);
+  background: var(--tr-ink);
+  border-color: transparent;
+}
