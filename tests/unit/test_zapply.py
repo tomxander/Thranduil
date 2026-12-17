@@ -683,3 +683,24 @@ def test_the_tab_menu_is_searchs():
         assert hidden in js
     assert "stripForCopyOrShare" in js and '"Share…"' in js
     assert "tranduil-tabmenu.js" in zapply.WINDOW_SCRIPTS
+
+
+def test_searchs_keys_win_where_they_clash():
+    # Tom, 17 Dec 2026: Search's keys everywhere, Cmd as Ctrl. Shortcuts.swift: Duplicate Cmd+D (378),
+    # Add Bookmark Shift+Cmd+B (397), Reading Mode Shift+Cmd+R (283), Float Video Shift+Cmd+P (284),
+    # Show History Cmd+Y (403), Show Tabs in Sidebar Shift+Cmd+S (271), Stop Sound Shift+Cmd+M (395),
+    # Next/Previous Tab Shift+Cmd+]/[ (313, 321), Back/Forward Cmd+[/] (311-312), Copy Clean Link
+    # Option+Shift+Cmd+C (269), Downloads Shift+Cmd+J (404), Clear Browsing Data Shift+Cmd+Delete (409).
+    keys = (zapply.ROOT / "zen" / "tranduil-keys.js").read_text(encoding="utf-8")
+    for binding in ('["D", "accel", "Browser:DuplicateTab"]', '["B", "accel,shift", "Browser:AddBookmarkAs"]',
+                    '["R", "accel,shift", "View:ReaderView"]', '["P", "accel,shift", "View:PictureInPicture"]',
+                    '["Y", "accel", "Browser:ShowAllHistory"]', '["S", "accel,shift", "Tranduil:TabsInSidebar"]',
+                    '["M", "accel,shift", "cmd_toggleMute"]', '["]", "accel,shift", "Browser:NextTab"]',
+                    '["[", "accel,shift", "Browser:PrevTab"]', '["[", "accel", "Browser:Back"]',
+                    '["]", "accel", "Browser:Forward"]', '["C", "accel,alt,shift", "Tranduil:CopyCleanLink"]',
+                    '["J", "accel,shift", "Tools:Downloads"]', '["VK_BACK", "accel,shift", "Tools:Sanitize"]'):
+        assert binding in keys, binding
+    for off in ("addBookmarkAsKb", "viewBookmarksToolbarKb", "key_reload_skip_cache", "key_privatebrowsing",
+                "key_redo", "key_screenshot", "zen-toggle-pin-tab", "showAllHistoryKb", "key_responsiveDesignMode",
+                "key_togglePictureInPicture", "zen-copy-url-markdown", "key_browserConsole"):
+        assert f'"{off}"' in keys, off
