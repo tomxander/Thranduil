@@ -666,3 +666,20 @@ def test_ctrl_alt_r_never_restarts_the_browser():
     assert "this.addRestartShortcut();" not in _engine_text("browser-development-helpers.js")
     keys = (zapply.ROOT / "zen" / "tranduil-keys.js").read_text(encoding="utf-8")
     assert '["R", "accel,alt", "Browser:ReloadSkipCache"]' in keys
+
+
+def test_the_tab_menu_is_searchs():
+    # TabBar.swift:2212-2428, in order: Pin, Move to New Window, —, Rename, Duplicate, Site
+    # Information…, Copy Address, Copy as Markdown Link, Copy Clean Link, Share…, Mute, Put to
+    # Sleep, —, Close Tab, Close Other Tabs, Close Tabs Above, Close Tabs Below, Reopen Closed Tab.
+    js = (zapply.ROOT / "zen" / "tranduil-tabmenu.js").read_text(encoding="utf-8")
+    for label in ('"Rename"', '"Duplicate"', '"Site Information…"', '"Copy Address"', '"Copy as Markdown Link"',
+                  '"Copy Clean Link"', '"Put to Sleep"', '"Close Other Tabs"', '"Close Tabs Above"',
+                  '"Close Tabs Below"', '"Move to New Window"', '"Back to Pinned Page"'):
+        assert label in js, label
+    # Firefox's and Zen's extras Search's menu doesn't have.
+    for hidden in ("context_reloadTab", "context_zen-edit-tab-icon", "context_reopenInContainer",
+                   "context_selectAllTabs", "context_closeDuplicateTabs", "context_zenShareSplitView"):
+        assert hidden in js
+    assert "stripForCopyOrShare" in js and '"Share…"' in js
+    assert "tranduil-tabmenu.js" in zapply.WINDOW_SCRIPTS
