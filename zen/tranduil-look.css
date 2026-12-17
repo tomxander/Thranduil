@@ -942,6 +942,14 @@
   overflow: clip !important;
 }
 
+/* The field shows only floating. Opening or closing it, Firefox lifts it out of the row above for a
+ * frame before Zen marks it floating, and it flashed as a narrow pill over the window buttons
+ * (Tom, 17 Dec 2026). Hidden, not removed: Zen still measures it. */
+:root[zen-single-toolbar="true"] #urlbar:not([zen-floating-urlbar="true"]) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 /* On a blank tab the field breathes (Omnibox.swift:494-560): a soft glow of ink at 0.07, radius 26,
  * swelling from 97% to 103% and its strength from 65% to all, 2.6 s each way, ease-in-out. */
 @keyframes tr-breath {
