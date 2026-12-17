@@ -843,3 +843,27 @@ def test_hide_elements_are_searchs():
     assert '["U", "accel,shift", "Tranduil:HiddenOnThisSite"' in keys
     settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
     assert 'sw("Move and resize with Hide Elements", "tranduil.hiding.shapes"' in settings
+
+
+def test_the_menu_button_opens_searchs_menu_bar():
+    # Windows has no menu bar: the column's menu button opens Search's (App.swift:103-640) as one
+    # menu, File, Edit, View, Tabs, Bookmarks and History each a submenu, then Search's app menu's
+    # Settings…, Passwords… and Quit. Firefox's own panel stays for update notices only.
+    js = (zapply.ROOT / "zen" / "tranduil-menu.js").read_text(encoding="utf-8")
+    for menu in ('"File"', '"Edit"', '"View"', '"Tabs"', '"Bookmarks"', '"History"'):
+        assert menu in js, menu
+    for words in ('"New Private Tab"', '"Open Address…"', '"Open File…"', '"Bring Things Over…"',
+                  '"Save Page As…"', '"Print…"', '"Paste and Match Style"', '"Copy Clean Link"',
+                  '"Find on Page…"', '"Show Tabs in Sidebar"', '"Reload Page From Origin"', '"Reading Mode"',
+                  '"Float Video"', '"Hide Elements…"', '"Hidden on This Site…"', '"Web Inspector"',
+                  '"JavaScript Console"', '"Inspect Element"', '"Search Tabs…"', '"Rename Tab"',
+                  '"Copy as Markdown Link"', '"Paste and Go"', '"Put Tab to Sleep"', '"Stop Sound in Tab"',
+                  '"Bookmark All Tabs…"', '"Show Bookmarks…"', '"Show History…"', '"Downloads…"',
+                  '"Clear Browsing Data…"', '"Recently Closed"', '"About Tranduil"', '"Settings…"',
+                  '"Passwords…"', '"Quit Tranduil"', '"Darken This Site"', '"Pause Darkening"'):
+        assert words in js, words
+    # The button opens ours; Firefox's toggle is what its mousedown and Enter call (panelUI.js:330).
+    assert "PanelUI.toggle = " in js
+    # Never Search's name for the product: Tranduil's About and Quit.
+    assert "About Search" not in js and "Quit Search" not in js
+    assert "tranduil-menu.js" in zapply.WINDOW_SCRIPTS

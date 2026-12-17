@@ -60,6 +60,21 @@ and on and is kept; the pause puts every page back and says so; the setting off,
 to Light, darken nothing. Not done: the shade under the page past its end, a site card switch, and
 watching a page again after it moves to an address of its own (history.pushState).
 
+## The menu button
+
+Search's menu bar (App.swift:103-640) in the column's menu button (`zen/tranduil-menu.js`): About
+Tranduil and Check for Updates… (Restart to Update when one waits), then File, Edit, View, Tabs,
+Bookmarks and History as submenus in Search's order and words, then Settings…, Passwords… and Quit
+Tranduil. Each item shows its key and is greyed when Search's is. History lists the last eight
+places and the last ten closed tabs.
+
+Left out, because Tranduil can't do them yet: Profile, Export Spaces, Export History, Share,
+Export as PDF (Print offers it), Substitutions, Spelling and Grammar, Show Toolbar, Tabs Wear,
+Tab Memory, Fold and Unfold All Groups, the site-data reload, Side Panel, Summarize and Ask, Capture,
+Edit Site Style, Developer Mode, Previous and Next Visited Tab, the split view items, Change Letter
+and pins as rows, Open in Small Window, Add This Page to New Tabs, Show Bookmarks Bar, the bookmarks
+listed under Bookmarks, Archived Tabs, What's New, Welcome, the Window menu and Help.
+
 ## Right-click menus
 
 | Menu | State |
