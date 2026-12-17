@@ -745,3 +745,21 @@ def test_window_scripts_never_touch_gurlbar_while_the_window_is_built():
         assert "window.gURLBar?" not in js, name
     field = (zapply.ROOT / "zen" / "tranduil-field.js").read_text(encoding="utf-8")
     assert 'window.addEventListener("load", () => gURLBar.inputField.addEventListener("keydown", turnShift, true), { once: true })' in field
+
+
+def test_the_page_menu_is_searchs():
+    # Tab.swift:3829-3996, ImageMenu.swift:261-286: back, forward, reload; a link's Open Link in New
+    # Tab, in Split View, in Private Tab, Copy Link, Copy Clean Link, Download Linked File; an
+    # image's Open Image in New Tab, Copy Image, Copy Image Address, Download Image; Search with;
+    # Translate; Inspect Element. Firefox's others are hidden by name.
+    js = (zapply.ROOT / "zen" / "tranduil-pagemenu.js").read_text(encoding="utf-8")
+    for words in ('"Open Link in Private Tab"', '"Download Linked File"', '"Copy Clean Link"', '"Copy Image Address"',
+                  '"Download Image"', '"Open Link in Split View"', '"Inspect Element"'):
+        assert words in js, words
+    for hidden in ("context-savepage", "context-take-screenshot", "context-viewsource", "context-sendpagetodevice",
+                   "context-ask-chat", "context-openlink", "context-setDesktopBackground", "context-bookmarklink",
+                   "context-zenOpenLinkInGlance"):
+        assert f'"{hidden}"' in js, hidden
+    assert "tranduil-pagemenu.js" in zapply.WINDOW_SCRIPTS
+    # Select All only in a text box, as WebKit's menu has it.
+    assert 'document.getElementById("context-selectall")' in js and "gContextMenu.onTextInput" in js
