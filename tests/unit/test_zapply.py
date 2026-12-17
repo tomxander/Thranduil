@@ -819,3 +819,27 @@ def test_dark_pages_are_searchs():
     settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
     assert 'sw("Darken pages that stay light", "tranduil.dusk.on"' in settings
     assert "Only while Tranduil isn't set to Light" in settings
+
+def test_hide_elements_are_searchs():
+    """Search's Hide Elements (Curtain.swift, Hidden.swift): its page scripts carried over, a list
+    kept per site in hidden.json, Ctrl+Shift+H to point, Ctrl+Shift+U for the list, and the move
+    and resize setting."""
+    assert "tranduil-veil.js" in zapply.WINDOW_SCRIPTS
+    assert set(zapply.VEIL_FILES) == {"tranduil-veil-page.sys.mjs", "tranduil-veil-child.sys.mjs", "tranduil-veil.sys.mjs"}
+    page = (ROOT / "zen" / "veil" / "tranduil-veil-page.sys.mjs").read_text(encoding="utf-8")
+    body = page.split("*/", 1)[1]
+    assert "export const STYLE = String.raw`" in body and "export const PICKER = String.raw`" in body
+    assert "office" not in body.lower() and "webkit" not in body.lower()
+    assert "var text = (el.textContent || '').replace(/\\s+/g, ' ')" in body  # Swift's escapes undone once
+    assert "it has no name of its own on this page" in body
+    store = (ROOT / "zen" / "veil" / "tranduil-veil.sys.mjs").read_text(encoding="utf-8")
+    assert ':not(#tranduil-veiled):not(#tranduil-veiled):not(#tranduil-veiled) { display: none !important; }' in store
+    assert '"hidden.json"' in store and "safeForUntrustedWebProcess: true" in store
+    ui = (ROOT / "zen" / "tranduil-veil.js").read_text(encoding="utf-8")
+    assert "Click anything to hide it   Alt-click all like it" in ui
+    assert "Hidden on this site — rest on a line to see it" in ui and "Nothing is hidden here." in ui
+    keys = (ROOT / "zen" / "tranduil-keys.js").read_text(encoding="utf-8")
+    assert '["H", "accel,shift", "Tranduil:HideElements"' in keys
+    assert '["U", "accel,shift", "Tranduil:HiddenOnThisSite"' in keys
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'sw("Move and resize with Hide Elements", "tranduil.hiding.shapes"' in settings

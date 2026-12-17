@@ -41,9 +41,10 @@ Set in `zen/tranduil-keys.js` and `scripts/zapply.py`.
 | Ctrl+Alt+C | Inspect Element (the element picker) | nothing (Ctrl+Shift+C still does) |
 | Ctrl+Shift+D | Darken This Site: the site you're on darkened, or left as it is, the other way from now; kept for the site, for this page only in a private tab. Only with Settings › Appearance › Darken pages that stay light on, and Tranduil dark | Zen: pin the tab |
 | Ctrl+Alt+Shift+D | Pause Darkening: every page as its site made it, until pressed again or Tranduil quits | nothing |
+| Ctrl+Shift+H | Hide Elements…: point at anything on the page and it goes, kept for the site | the history library (Ctrl+Y now) |
+| Ctrl+Shift+U | Hidden on This Site…: the list, with the way back | nothing |
 
-Not yet: Hide Elements (Ctrl+Shift+H) and Hidden on This Site (Ctrl+Shift+U) wait for that
-feature; focusing a split's left or right page (Search gives it no key either).
+Not yet: focusing a split's left or right page (Search gives it no key either).
 
 ## Dark pages
 
@@ -72,3 +73,18 @@ watching a page again after it moves to an address of its own (history.pushState
 
 One tab, as Search's (Browser.swift:242-256). Every way in opens it, Firefox's pane names mapped to
 Search's sections; Firefox's own settings page only from About › Every setting Firefox has.
+
+## Hide Elements
+
+Search's Curtain.swift and Hidden.swift (`zen/veil/`, `zen/tranduil-veil.js`). The page scripts are
+carried over with only their names changed; what is hidden is kept per site in `hidden.json` in the
+profile and put back by a sheet of the document's own before its first frame. A private tab's own
+hiding is for its page only. Ctrl+Shift+H points (the hint at the page's foot, Alt-click for all
+like it, up and down arrows for wider and narrower, Ctrl+Z to undo, Esc to finish); Ctrl+Shift+U
+opens the list over the page's top right (or top left when more of what is hidden sat on the
+right); resting on a row shows that thing again; Restore and Restore all. Settings › Browsing ›
+Advanced › Move and resize with Hide Elements. Checked headless 17 Dec 2026 with mouse events made
+inside the page and the drawn page's pixels: a click hides and says so; a thing the page keeps on
+screen is refused with Search's words; Ctrl+Z brings the last one back; Alt-click took all three
+cards alike; Esc ends pointing; a reload keeps them hidden; the list's rows, peek, leaving the list,
+and Restore all. Not checked: moving and resizing by drag, and the arrow keys.

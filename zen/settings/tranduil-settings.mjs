@@ -330,6 +330,10 @@ const SECTIONS = [
     ],
     advanced: [
       sw("Fill in the rest of an address as you type", "browser.urlbar.autoFill", { def: true }),
+      // Search's hiding.shapes (SettingsIndex.swift:705).
+      sw("Move and resize with Hide Elements", "tranduil.hiding.shapes", {
+        detail: "Drag what is outlined to move it, its right or bottom edge to resize it",
+      }),
     ],
   },
   {
