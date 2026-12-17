@@ -40,6 +40,11 @@ PREFS: dict[str, object] = {
     "app.normandy.enabled": Locked(False),
     "extensions.pocket.enabled": Locked(False),
     "browser.newtabpage.activity-stream.feeds.topsites": False,
+    # Ctrl+T makes a real blank tab at once, as Search's launch() does (Browser.swift:5919-5971):
+    # its tile shows, the field floats over it, the address loads into it. Zen's field with no tab
+    # is Search's "floating new tab", off by default. The blank tab is blank, not Firefox's page.
+    "zen.urlbar.replace-newtab": False,
+    "browser.newtabpage.enabled": False,
     # Firefox Accounts and Sync are removed in favour of folder sync (later).
     "identity.fxaccounts.enabled": Locked(False),
     # No background connectivity or captive-portal checks; DoH off unless the user turns it on.
@@ -146,6 +151,36 @@ SOURCE_EDITS: tuple[tuple, ...] = (
         drag.reveal = true;
         this.#collapseSidebarIntoCompactMode(window);
         return;"""),
+    # The column's least width is Search's 120 (Metrics.sideMin, Design.swift:343). Zen measured its
+    # caption buttons for it before Tranduil's sheet shrank them and wrote 254 inline, which the edge
+    # drag obeys: any drag snapped the column to 254, wider than its own 232.
+    ("src/zen/common/modules/ZenVerticalTabsManager.mjs",
+     """  getSidebarMinWidth() {
+    if (AppConstants.platform === "macosx") {""",
+     """  getSidebarMinWidth() {
+    // Tranduil: Search's least width (Metrics.sideMin, Design.swift:343); the helm moves under the
+    // lights when the row doesn't fit (tranduil-look.css).
+    if (Services.prefs.getBoolPref("tranduil.layout.searchWidths", true)) {
+      return 120;
+    }
+    if (AppConstants.platform === "macosx") {"""),
+    # Search's top row never overflows. Firefox summed its doors side by side and, as the column
+    # narrowed, moved reload into a hidden menu behind a chevron, and didn't bring it back when the
+    # column widened. The row isn't overflowable, as Zen's foot row isn't.
+    ("src/zen/common/sys/ZenCustomizableUI.sys.mjs",
+     """        defaultPlacements: ["zen-toggle-compact-mode"],
+        defaultCollapsed: null,
+        overflowable: true,""",
+     """        defaultPlacements: ["zen-toggle-compact-mode"],
+        defaultCollapsed: null,
+        overflowable: false,"""),
+    ("src/zen/common/sys/ZenCustomizableUI.sys.mjs",
+     """        overflowable="true"
+        default-overflowbutton="nav-bar-overflow-button"
+        default-overflowtarget="widget-overflow-list"
+        default-overflowpanel="widget-overflow"
+        addon-webext-overflowbutton=""",
+     """        addon-webext-overflowbutton="""),
     # Search's strip: pulled under 96 (Metrics.narrowLine = sideMin - 24, Design.swift:348) the
     # titled column becomes the strip; Zen collapsed at 60.
     ("src/zen/common/sys/ZenCustomizableUI.sys.mjs",
@@ -427,15 +462,21 @@ function tranduilSecurityList(client) {
 )
 
 
+def _applied(text: str, old: str, new: str, times: int) -> bool:
+    """Whether an edit is already in text. An insertion's new text holds the old, so the old one
+    still being there means nothing; any other edit is done when the old text has gone."""
+    if old in new:
+        return text.count(new) == times
+    return old not in text and text.count(new) == times
+
+
 def apply_engine_edits(zen: Path, edits=ENGINE_EDITS) -> None:
     """Edits Firefox's files under engine/; each must find Firefox's text once, or ours already."""
     for rel, old, new, *count in edits:
         times = count[0] if count else 1
         path = zen / "engine" / rel
         text, crlf = _read(path)
-        # Already applied. Checked first: an insertion's new text holds Firefox's own, so finding the
-        # old text again doesn't mean it's still to do.
-        if text.count(new) == times:
+        if _applied(text, old, new, times):
             continue
         if text.count(old) != times:
             raise FieldNotFound(f"{Path(rel).name}: expected Firefox's text {times}x, found {text.count(old)}")
@@ -454,7 +495,7 @@ def apply_source_edits(zen: Path, edits=SOURCE_EDITS) -> None:
             targets.append(mirror)
         for path in targets:
             text, crlf = _read(path)
-            if text.count(new) == times:
+            if _applied(text, old, new, times):
                 continue  # applied already
             if text.count(old) != times:
                 raise FieldNotFound(f"{Path(rel).name}: expected Zen's text {times}x, found {text.count(old)}")

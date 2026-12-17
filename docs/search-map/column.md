@@ -25,7 +25,7 @@ Tranduil had Zen's one collapsed mode for both. Now `tranduil.sidebar.narrowed` 
 | Drag the titled edge under 96 | becomes the strip | the strip (was: under 60) | fixed |
 | Pull the strip back out | its edge stays; 24 of pull gives titles | the same | fixed |
 | Double-click the edge | titles at 232 | the same | fixed |
-| Titled drag range | 120 to 440 | 216 to 440 (Search moves the helm to a row of its own under 176; not built) | gap |
+| Titled drag range | 120 to 440; too narrow for the helm beside the lights, it gets a 32 row of its own under them | the same; the menu door stays in the lights' band. Was: any drag snapped to a stale 254, and narrowing hid reload in an overflow menu for good | fixed |
 | Ctrl+S | hides or shows the column | Zen's compact mode, which does that | ok |
 | Column right-click menu | New Tab, Reopen Closed Tab, New Folder, New Live Folder…, Paste and Go (with an address on the clipboard), Hide or Show Sidebar, Sidebar Settings… | the same; Zen's Live Folder is a submenu of kinds | fixed |
 | Fold button | optional, off by default | none | gap |
@@ -46,7 +46,7 @@ Tranduil had Zen's one collapsed mode for both. Now `tranduil.sidebar.narrowed` 
 | Loading | a 10 pt ring in the mark's place, centred | the same (was: a grey square with the ring pushed off the tile) | fixed |
 | Loading messages | none; only a link's address under the pointer | none (were Firefox's "Transferring data…") | fixed |
 | Close cross | live, unpinned tile only, after 500 ms; 13 at (-3, -3), ground disc, hairline | the same, measured | fixed |
-| Tooltip | title; address; marks | Zen's | gap |
+| Tooltip | title; address ("Not secure — " over http); marks (Private, Recording, Muted or Playing sound) | the same (was the title only) | fixed |
 | New tab row | plus in a 32 x 32 tile, 2 under the last tab | the same (was 28 high, 4 under) | fixed |
 | Foot | 26 doors stacked 2 apart, centred, 8 from the bottom | the same (was 10) | fixed |
 
@@ -55,6 +55,7 @@ Tranduil had Zen's one collapsed mode for both. Now `tranduil.sidebar.narrowed` 
 | Item | Search | Tranduil | Status |
 |---|---|---|---|
 | Where Ctrl+T's tab goes | end of the list | end | ok |
-| What Ctrl+T makes | a blank tab at once (its tile shows), the field on its page; floating the field over the page is an option, off by default | Zen's floating field; no tile until Enter | gap |
-| How a new tile appears | scale 0.9 and fade on the settle spring; the live grey glides to it | not measured | gap |
+| What Ctrl+T makes | a blank tab at once (its tile shows), the field over its page, the address loading into it | the same (was Zen's floating field, with no tile until Enter) | fixed |
+| A blank tab's tile | plus.magnifyingglass, 11 pt, ink when live | the same (Firefox's app icon on blank tabs had hidden it) | fixed |
+| How a new tile appears | scale 0.9 and fade on the settle spring; the live grey glides to it | the tile: the same, sampled. The grey: jumped, then crawled; now Search's glide, 64% at 113 ms, landed by 261 ms | fixed |
 | Ring, letter, icon | ring, then the letter, then the icon, each in the mark's place | the same, sampled every 100 ms | fixed |
