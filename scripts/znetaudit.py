@@ -33,6 +33,7 @@ ALLOWED = {
     "dl.google.com": "Video plugins: Widevine, Google's DRM module for protected video",
     "update.googleapis.com": "Video plugins: Widevine's download location",
     "www.google.com": "Video plugins: Widevine, when Google's update server sends the download to www.google.com/dl/ (seen 17 Dec 2026)",
+    "edgedl.me.gvt1.com": "Video plugins: Widevine, when Google's download is redirected to its edge server (seen 17 Dec 2026, allowed by Tom)",
     "ciscobinary.openh264.org": "Video plugins: OpenH264, Cisco's H.264 codec for video calls",
     "updates.tranduil.invalid": "Tranduil's update check, until its site is chosen: a name that never resolves",
 }

@@ -43,3 +43,10 @@ def test_widevine_from_googles_second_download_host_is_allowed():
     assert "Widevine" in znetaudit.ALLOWED["www.google.com"]
     table = (ROOT / "docs" / "network.md").read_text(encoding="utf-8")
     assert "`www.google.com`" in table
+
+
+def test_widevine_from_googles_redirect_host_is_allowed():
+    # 17 Dec 2026: the Widevine download was also redirected to edgedl.me.gvt1.com. Tom allowed it.
+    assert "Widevine" in znetaudit.ALLOWED.get("edgedl.me.gvt1.com", "")
+    table = (ROOT / "docs" / "network.md").read_text(encoding="utf-8")
+    assert "`edgedl.me.gvt1.com`" in table
