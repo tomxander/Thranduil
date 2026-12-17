@@ -431,6 +431,29 @@
   margin: 0 !important;
   gap: 2px !important;
 }
+/* A foot door is the 26 box itself (Side.swift:2387-2460): Zen's buttons were 48 x 36 in the folded
+ * column, and a badged one (Library) painted its hover grey on its badge holder (26 x 36, at the
+ * button's left) and on its icon too, two boxes off each other. One 26 box, its glyph centred. */
+#zen-sidebar-foot-buttons .toolbarbutton-1 {
+  width: 26px !important;
+  min-width: 26px !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  justify-content: center !important;
+  align-items: center !important;
+}
+/* A badged door (Library) has its icon and its badge holder side by side: the icon is the door's box;
+ * the holder only carries the downloads badge, laid over it, painting nothing. */
+#zen-sidebar-foot-buttons#zen-sidebar-foot-buttons .toolbarbutton-1 > .toolbarbutton-badge-stack {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 26px !important;
+  height: 26px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  pointer-events: none !important;
+}
 /* Zen's Library stands where Search's bookmarks door does (Side.swift:2462-2471): a plain muted
  * glyph in the door, not Zen's animated sprite. */
 #zen-library-button .zen-library-sprite {
@@ -606,7 +629,8 @@
 
 /* Search's strip (the column dragged under 96, Side.swift:135-141, 585-587): the icons, but its
  * edge stays to pull back out, and no back, forward or reload; the tiles start under the lights. */
-:root[tranduil-narrowed]:not([zen-sidebar-expanded="true"]) #zen-sidebar-splitter {
+/* Its edge stays in icons only too (Search's has none there; Tom couldn't find the way back). */
+:root:not([zen-sidebar-expanded="true"]) #zen-sidebar-splitter {
   display: flex !important;
 }
 :root[tranduil-narrowed]:not([zen-sidebar-expanded="true"]) :is(#back-button, #forward-button, #reload-button, #stop-button) {

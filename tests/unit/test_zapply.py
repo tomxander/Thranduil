@@ -465,7 +465,7 @@ def test_the_strip_can_be_pulled_back_out_and_double_clicked():
 
 def test_the_strip_keeps_its_edge_and_has_no_helm():
     css = LOOK_TEXT()
-    assert ':root[tranduil-narrowed]:not([zen-sidebar-expanded="true"]) #zen-sidebar-splitter' in css
+    assert ':root:not([zen-sidebar-expanded="true"]) #zen-sidebar-splitter' in css
     assert ':root[tranduil-narrowed]:not([zen-sidebar-expanded="true"]) :is(#back-button, #forward-button, #reload-button, #stop-button)' in css
     options = (zapply.ROOT / "zen" / "tranduil-options.js").read_text(encoding="utf-8")
     assert '["tranduil.sidebar.narrowed", "tranduil-narrowed", true, false]' in options
@@ -617,3 +617,24 @@ def test_an_edit_that_deletes_lines_is_applied(tmp_path):
     zapply.apply_engine_edits(z, edit)
     zapply.apply_engine_edits(z, edit)
     assert f.read_text(encoding="utf-8") == 'a="1"\n  keep=\n'
+
+
+def test_a_narrow_column_can_always_be_unfolded():
+    # Tom couldn't find the way back from icons only (17 Dec 2026). Search's own words for it,
+    # "Show Sidebar Titles" (Fold.swift:57-75), in the column menu whenever it is narrow, and the edge
+    # pulls titles back from icons only as well as from the strip.
+    js = (zapply.ROOT / "zen" / "tranduil-column.js").read_text(encoding="utf-8")
+    assert '"Show Sidebar Titles"' in js
+    css = LOOK_TEXT()
+    assert ':root:not([zen-sidebar-expanded="true"]) #zen-sidebar-splitter {\n  display: flex !important;' in css
+    text = _edits_text("ZenCustomizableUI.sys.mjs")
+    assert 'getAttribute("zen-sidebar-expanded") != "true";\n      drag = {' in text
+
+
+def test_a_badged_door_paints_one_box():
+    # The Library door is a badged button: the hover grey painted on its badge holder (26 x 36, at the
+    # button's left) and on its icon, two boxes off each other (Tom, 17 Dec 2026). One 26 box, centred.
+    css = LOOK_TEXT()
+    assert "#zen-sidebar-foot-buttons#zen-sidebar-foot-buttons .toolbarbutton-1 > .toolbarbutton-badge-stack {" in css
+    assert "  background: none !important;\n  pointer-events: none !important;" in css
+    assert "#zen-sidebar-foot-buttons .toolbarbutton-1 {\n  width: 26px !important;" in css

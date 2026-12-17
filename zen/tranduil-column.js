@@ -66,6 +66,11 @@
         }
       }),
       separator("tranduil-column-fold-sep"),
+      // Narrow (icons only or the strip): titles back, in Search's words (Fold.swift:57-75).
+      item("tranduil-column-titles", "Show Sidebar Titles", () => {
+        Services.prefs.setBoolPref("tranduil.sidebar.narrowed", false);
+        Services.prefs.setBoolPref("zen.view.sidebar-expanded", true);
+      }),
       item("tranduil-column-fold", "Hide Sidebar", () => {
         document.getElementById("cmd_toggleCompactModeIgnoreHover")?.doCommand();
       }, { key: "zen-compact-mode-toggle" }),
@@ -100,6 +105,8 @@
     const pasted = !!pastedAddress();
     document.getElementById("tranduil-column-paste").hidden = !pasted;
     document.getElementById("tranduil-column-paste-sep").hidden = !pasted;
+    document.getElementById("tranduil-column-titles").hidden =
+      document.documentElement.getAttribute("zen-sidebar-expanded") == "true";
     // As View says it (Fold.swift:57-75): a folded column says Show.
     const folded = !!gZenCompactModeManager?.preference;
     document.getElementById("tranduil-column-fold").setAttribute("label", folded ? "Show Sidebar" : "Hide Sidebar");
