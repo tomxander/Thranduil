@@ -1,0 +1,15 @@
+# Tranduil's release build: Zen's own release settings, in an objdir of its own.
+#
+# ZEN_RELEASE turns on the block in Zen's configs/common/mozconfig that Zen's CI builds with:
+# MOZILLA_OFFICIAL, --enable-release, --enable-optimize, thin cross-language LTO, the clang
+# plugin, no tests, no crash reporter. Without it every build is a developer build
+# (docs/build-notes.md, "Release builds").
+#
+# obj-release keeps the quick dev rebuilds (zen-ui, zen-prefs) in obj-x86_64-pc-windows-msvc
+# untouched: AUTOCLOBBER would otherwise wipe that objdir at every switch.
+#
+# The release scripts point MOZCONFIG here when TRANDUIL_RELEASE=1.
+ZEN_RELEASE=1
+export ZEN_RELEASE
+. "$topsrcdir/mozconfig"
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-release

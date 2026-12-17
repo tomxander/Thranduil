@@ -36,6 +36,14 @@ PREFS: dict[str, object] = {
     "toolkit.telemetry.unified": Locked(False),
     "datareporting.healthreport.uploadEnabled": Locked(False),
     "datareporting.policy.dataSubmissionEnabled": Locked(False),
+    # Release builds are official (MOZILLA_OFFICIAL), and an official build uploads Glean pings for
+    # real (gkrust-features.mozbuild). The usage-reporting ping follows this pref, not the one above,
+    # and would go to incoming.telemetry.mozilla.org.
+    "datareporting.usage.uploadEnabled": Locked(False),
+    # zen.js and firefox.js turn these on in official builds only; keep the dev build's behaviour:
+    # no start-up fade-in, and no OS-level "pin to taskbar" or "make default" prompts shown unasked.
+    "zen.watermark.enabled": False,
+    "browser.bypassAutoTriggerActions": True,
     "app.shield.optoutstudies.enabled": Locked(False),
     "app.normandy.enabled": Locked(False),
     "extensions.pocket.enabled": Locked(False),

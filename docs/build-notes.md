@@ -96,3 +96,54 @@ patches on top of the Firefox file as it stands and doesn't reset it first, so t
 git -C E:\tw\zen\engine checkout -- browser/components/preferences/preferences.xhtml
 ```
 
+
+## Release builds (17 Dec 2026)
+
+Until 17 Dec 2026 every Tranduil build, the installers and update MARs included, was a developer
+build. Zen's `configs/common/mozconfig` sets its release options only inside
+`if test "$ZEN_RELEASE"`, and nothing of ours set `ZEN_RELEASE`. Zen's own CI sets it
+(`.github/workflows/src/release-build.sh`).
+
+Now `zbuild.py build`, `package` and `sign` make the release build, and `zrelease.py make` refuses
+anything else. `scripts/zen-shell/mozconfig-release` sets `ZEN_RELEASE=1`, reads surfer's
+`engine/mozconfig`, and moves the objdir to `engine/obj-release`. The scripts point `MOZCONFIG` at it
+when `TRANDUIL_RELEASE=1`. The dev objdir (`obj-x86_64-pc-windows-msvc`) stays a developer build, so
+`zen-ui` and `zen-prefs` stay quick. Keeping two objdirs matters: Zen's release block sets
+`AUTOCLOBBER=1`, so switching one objdir between the two would wipe it each time.
+
+What `ZEN_RELEASE` changes, read from Firefox 162 and Zen 1.26b's source:
+
+| | Developer build (dev objdir) | Release build (obj-release) |
+|---|---|---|
+| `MOZILLA_OFFICIAL` | off | on |
+| Release mode, optimisation | already on: Firefox 162.0 counts as release, `-O2` | the same |
+| LTO | off (Rust-only LTO) | thin, across C++ and Rust (`-flto=thin`, lld) |
+| Rust SIMD | off | on (faster text decoding in `encoding_rs`) |
+| Tests, crash reporter | built | not built |
+| Clang plugin | off | on (compile-time checks only) |
+| `browser-development-helpers.js` | loaded | not shipped |
+
+What `MOZILLA_OFFICIAL` changes for the user:
+
+- **Glean uploads become real.** A non-official build fakes every Glean upload
+  (`toolkit/library/rust/gkrust-features.mozbuild`, `glean_disable_upload`). An official build
+  doesn't, and the usage-reporting ping follows `datareporting.usage.uploadEnabled`, not the health
+  report pref. zapply now locks it off. Legacy telemetry stays off because the mozconfig empties
+  `MOZ_TELEMETRY_REPORTING`.
+- **Zen's start-up fade** (`zen.watermark.enabled`) and **OS prompts that ASRouter may show
+  unasked** (`browser.bypassAutoTriggerActions` false) come on in official builds. zapply keeps
+  both as in the dev build.
+- **A startup update check** for any build more than 6 days old (`app.update.checkInstallTime.days`
+  in Zen's prefs). It asks Tranduil's own update host.
+- **Developer tools** go to Firefox's normal defaults: the Browser Toolbox needs
+  `devtools.chrome.enabled`, and `dump()` no longer prints to the console.
+- **Widevine:** the official build asks the CDM to verify its host files. Without Mozilla's `.sig`
+  files the check fails, which on a release channel is only logged. A dev build doesn't ask at all,
+  so nothing is lost.
+- **Unchanged:** Marionette and the remote agent (our headless checks), add-on signing, update
+  channel and MAR checks, about:config.
+
+Toolchains: `mach configure` with the release mozconfig works with what `mach bootstrap` put in
+`E:\tw\mozbuild` (clang 22.1.8 with its plugin headers, lld, the Windows SDK). The `--enable-bootstrap`
+in Zen's release block may download a newer Mozilla toolchain when Firefox's pins move; that is
+the build machine, not the browser.
