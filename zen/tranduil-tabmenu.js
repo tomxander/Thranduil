@@ -1,6 +1,7 @@
 /* Tranduil: Search's tab right-click menu (TabBar.swift:2212-2428), on Firefox's and Zen's.
  *
- *   [Move to Folder] · Pin / Unpin · [pin: Back to Pinned Page, Edit Pinned URL] · Open in Split View ·
+ *   [Move to Folder] · Pin / Unpin · [pin: Keep in Every Space or Only in This Space, Back to Pinned
+ *   Page, Edit Pinned URL] · Open in Split View ·
  *   Move to New Window
  *   ———
  *   Rename · Duplicate · Site Information… · [Block Ads and Trackers] · Copy Address · Copy as Markdown Link · Copy Clean Link ·
@@ -19,7 +20,7 @@
 (() => {
   const MENU = "tabContextMenu";
   // Firefox's and Zen's items Search's menu doesn't have (Search: setting-dependent or absent).
-  const HIDE = ["context_reloadTab", "context_zen-add-essential", "context_zen-remove-essential",
+  const HIDE = ["context_reloadTab",
     "context_zen-edit-tab-icon", "context_bookmarkTab", "context_reopenInContainer", "context_selectAllTabs",
     "context_closeDuplicateTabs", "context_closeTabOptions", "context_moveTabOptions",
     "context_zen-add-domain-to-routing", "context_zenShareSplitView"];
@@ -27,6 +28,9 @@
   const WORDS = {
     "context_pinTab": "Pin",
     "context_unpinTab": "Unpin",
+    // Zen's essentials are Search's pins kept in every space (TabBar.swift:2494).
+    "context_zen-add-essential": "Keep in Every Space",
+    "context_zen-remove-essential": "Only in This Space",
     "context_zenSplitTabs": "Open in Split View",
     "context_openTabInWindow": "Move to New Window",
     "context_zen-edit-tab-title": "Rename",
@@ -40,7 +44,8 @@
   };
   // The order, top to bottom; "-" is a divider of ours. Missing ids are skipped.
   const ORDER = [
-    "context_zenMoveToFolder", "context_pinTab", "context_unpinTab", "context_zen-reset-pinned-tab",
+    "context_zenMoveToFolder", "context_pinTab", "context_unpinTab", "context_zen-add-essential",
+    "context_zen-remove-essential", "context_zen-reset-pinned-tab",
     "context_zen-edit-pinned-page", "context_zenSplitTabs", "context_openTabInWindow", "-",
     "context_zen-edit-tab-title", "context_duplicateTab", "tranduil-tab-info", "tranduil-tab-shield", "tranduil-tab-copy",
     "tranduil-tab-copy-markdown", "tranduil-tab-copy-clean", "context_shareTabURL", "context_toggleMuteTab",
@@ -165,6 +170,11 @@
     // Firefox's own dividers go; ours stand where Search's are.
     for (const sep of menu.querySelectorAll(":scope > menuseparator:not([tranduil-sep])")) {
       sep.hidden = true;
+    }
+    // Keep in Every Space is a pin's (Search's pin menu): not offered on a tab that isn't pinned.
+    const everywhere = document.getElementById("context_zen-add-essential");
+    if (everywhere) {
+      everywhere.hidden = !tab()?.pinned || tab().hasAttribute("zen-essential") || everywhere.hidden;
     }
     // Block Ads and Trackers: for one web page, with blocking on.
     const shield = document.getElementById("tranduil-tab-shield");

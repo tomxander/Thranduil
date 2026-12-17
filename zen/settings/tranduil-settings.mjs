@@ -369,6 +369,11 @@ const SECTIONS = [
       },
     ],
     advanced: [
+      // Search's tabs.undoReopens (SettingsIndex.swift:581).
+      sw("Ctrl+Z reopens a closed tab", "tranduil.tabs.undoReopens", {
+        def: true,
+        detail: "Right after closing it, as Ctrl+Shift+T would",
+      }),
       sw("Ctrl+Tab goes through recent tabs", "browser.ctrlTab.sortByRecentlyUsed"),
       sw("Warn before closing several tabs", "browser.tabs.warnOnClose"),
     ],
@@ -523,7 +528,12 @@ const SECTIONS = [
         rows: [
           button("Your passwords", "Open…", () => openInBrowser("about:logins"), { icon: B + "login.svg" }),
           sw("Offer to save passwords", "signon.rememberSignons", { def: true }),
-          sw("Fill in sign-ins", "signon.autofillForms", { def: true }),
+          // Search's Fill in sign-ins is the list under the field, which Firefox always offers; filling
+          // in on its own as the page opens is Firefox's, off as Search never does it.
+          sw("Fill in sign-ins as the page opens", "signon.autofillForms", {
+            def: false,
+            detail: "Off, a click on a sign-in box shows your accounts for the site under it",
+          }),
           sw("Fill in your contact details", "extensions.formautofill.addresses.enabled"),
           sw("Cards saved in Tranduil", "extensions.formautofill.creditCards.enabled"),
         ],

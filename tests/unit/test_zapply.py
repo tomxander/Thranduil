@@ -970,6 +970,23 @@ def test_headless_profiles_skip_the_welcome():
     assert 'user_pref("tranduil.welcomed", true);' in zshot.user_js(1, None)
 
 
+def test_second_batch_of_searchs_gaps():
+    """Ctrl+Z reopens a closed tab (Search's tabs.undoReopens); a pin's Keep in Every Space; saved
+    passwords offered under the field, not filled as the page opens; Capture… and Edit Site Style…
+    in View (App.swift:316-333)."""
+    assert "tranduil-undoclose.js" in zapply.WINDOW_SCRIPTS
+    assert zapply.PREFS["signon.autofillForms"] is False
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'sw("Ctrl+Z reopens a closed tab", "tranduil.tabs.undoReopens"' in settings
+    assert 'sw("Fill in sign-ins as the page opens", "signon.autofillForms"' in settings
+    menu = (ROOT / "zen" / "tranduil-tabmenu.js").read_text(encoding="utf-8")
+    assert '"context_zen-add-essential": "Keep in Every Space"' in menu
+    assert '"context_zen-remove-essential": "Only in This Space"' in menu
+    view = (ROOT / "zen" / "tranduil-menu.js").read_text(encoding="utf-8")
+    assert 'item("Capture…", "Browser:Screenshot"' in view
+    assert 'item("Edit Site Style…", editSiteStyle' in view
+
+
 def test_an_empty_split_page_offers_open_tabs_as_searchs():
     """Search's OpenTabs (SplitView.swift:424-523): "Or bring in an open tab" under the field on the
     empty page of a split, picked as a result of the field is, so Zen fills the page with it."""
