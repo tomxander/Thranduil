@@ -16,6 +16,15 @@ edit's name says which; fix it or ship without it and fix it in the next build.
    - `python scripts/zbuild.py build`
 
    A failed edit names itself (`FieldNotFound`).
+
+   `zbuild.py build`, `package` and `sign` make the **release build**: Zen's own release settings
+   (`ZEN_RELEASE`: `MOZILLA_OFFICIAL`, `--enable-release`, optimised, thin LTO, no tests, no crash
+   reporter) through `scripts/zen-shell/mozconfig-release`, in its own objdir,
+   `engine\obj-release`. Copy `scripts\zen-shell\*` to the work folder first. A clean release
+   build takes hours (see `docs/build-notes.md`); a rebuild after a small change is much shorter.
+   `--dev` builds the developer build in the dev objdir instead; never ship one. The quick
+   rebuilds (`zen-ui.cmd`, `zen-prefs.cmd`), `zshot.py` and the probes use the dev objdir; set
+   `TRANDUIL_RELEASE=1` to point `zshot.py` or `znetaudit.py` at the release build.
 4. **Package and sign:**
    - `python scripts/zbuild.py package`
    - `python scripts/zbuild.py sign`
@@ -23,7 +32,7 @@ edit's name says which; fix it or ship without it and fix it in the next build.
    Test certificate until Azure Trusted Signing is set up.
 5. **Release folder:** `python scripts/zrelease.py make <version> https://<site>/tranduil/update <dest>`.
 
-   It signs the full MAR with the MAR key in `%USERPROFILE%\.tranduil-keys\mar`, checks it
+   It refuses a build that isn't official (`MOZILLA_OFFICIAL` missing from `obj-release`). It signs the full MAR with the MAR key in `%USERPROFILE%\.tranduil-keys\mar`, checks it
    against `branding/mar/tranduil-mar.der`, and writes the feed where the browser asks for it
    (`updates/browser/WINNT_x86_64-msvc-x64/tranduil/update.xml`) and `SHA256SUMS`. It refuses a folder holding key material.
 6. **Publish:** upload the folder's contents to the site, MAR first, then `update.xml`.

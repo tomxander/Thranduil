@@ -9,6 +9,9 @@ not signed with our key.
 Run:
   python scripts/zrelease.py key                       (once)
   python scripts/zrelease.py make VERSION BASE_URL DEST   (after zbuild.py package)
+
+It releases only the release build (obj-release, made by zbuild.py) and refuses a developer build:
+an update must never turn an installed copy into one.
 """
 from __future__ import annotations
 
@@ -30,7 +33,7 @@ from cryptography.x509.oid import NameOID
 
 ROOT = Path(__file__).resolve().parents[1]
 KEYS = workdir.KEYS / "mar"
-OBJ = workdir.OBJ
+OBJ = workdir.obj(release=True)  # zbuild.py's release build, never the dev objdir
 BIN = OBJ / "dist" / "bin"  # signmar, certutil, pk12util and the NSS DLLs they need
 MAR = OBJ / "dist" / "host" / "bin" / "mar.exe"
 CHANNEL = "tranduil"
@@ -44,6 +47,17 @@ SECRET_MARKERS = (b"PRIVATE KEY", b"BEGIN RSA", b"BEGIN ENCRYPTED")
 
 class SecretInRelease(RuntimeError):
     pass
+
+
+class NotOfficial(RuntimeError):
+    pass
+
+
+def is_official(obj: Path) -> bool:
+    """True for a build configured as Zen's release build (MOZILLA_OFFICIAL, from ZEN_RELEASE)."""
+    conf = obj / "config" / "autoconf.mk"
+    return conf.exists() and any(line.split() == ["MOZILLA_OFFICIAL", "=", "1"]
+                                 for line in conf.read_text(encoding="utf-8", errors="replace").splitlines())
 
 
 def tools_available() -> bool:
@@ -139,12 +153,15 @@ def build_id(staging: Path = STAGING) -> str:
 
 def make(version: str, base_url: str, dest: Path, keys: Path = KEYS, cert: Path = REPO_CERT) -> Path:
     """The release folder for VERSION: the signed full MAR, its feed at FEED_PATH, SHA256SUMS."""
+    if not is_official(OBJ):
+        raise NotOfficial(f"{OBJ} isn't an official release build: run `python scripts/zbuild.py build` first")
     dest.mkdir(parents=True, exist_ok=True)
     unsigned = workdir.WORK / "tmp" / f"tranduil-{version}.unsigned.mar"
     (workdir.WORK / "zen-mar.env").write_text(
         f'OUT_MAR="{unsigned.as_posix().replace("E:/", "/e/")}"\nVERSION="{version}"\n', encoding="ascii", newline="\n")
     with open(workdir.WORK / "zen-mar.log", "w", encoding="utf-8") as log:
-        rc = subprocess.run(["cmd", "/c", str(workdir.WORK / "zen-mar.cmd")], stdout=log, stderr=subprocess.STDOUT).returncode
+        rc = subprocess.run(["cmd", "/c", str(workdir.WORK / "zen-mar.cmd")], stdout=log, stderr=subprocess.STDOUT,
+                            env={**os.environ, "TRANDUIL_RELEASE": "1"}).returncode
     if rc != 0 or not unsigned.exists():
         raise RuntimeError(f"make_full_update.sh failed: see {workdir.WORK / 'zen-mar.log'}")
     mar = dest / f"tranduil-{version}.complete.mar"
@@ -155,7 +172,7 @@ def make(version: str, base_url: str, dest: Path, keys: Path = KEYS, cert: Path 
         raise RuntimeError(f"the signed MAR doesn't verify against {cert}")
     feed = dest / FEED_PATH
     feed.parent.mkdir(parents=True, exist_ok=True)
-    feed.write_text(update_xml(mar, version, version, build_id(), base_url), encoding="utf-8")
+    feed.write_text(update_xml(mar, version, version, build_id(STAGING), base_url), encoding="utf-8")
     write_sha256sums(dest)
     assert_no_secrets(dest)
     return dest

@@ -40,6 +40,7 @@ The first run of the audit found these, now gone:
 | `location.services.mozilla.com` | Firefox's region lookup | `browser.region.network.url` empty, `browser.region.update.enabled` false |
 | `push.services.mozilla.com` | Web push connecting at startup | `dom.push.connection.enabled` false (a switch) |
 | `updates.zen-browser.app` (seen in the update rehearsal) | Zen's update server, baked into `application.ini` | `zbrand.py`: Tranduil's own update host |
+| `incoming.telemetry.mozilla.org` (found in the source, 17 Dec 2026, before the first release build ran) | Glean's usage-reporting ping: official builds upload Glean pings for real, and this ping ignores the health-report switch | `datareporting.usage.uploadEnabled` locked false |
 
 ### Folder sync makes no connections
 
@@ -58,9 +59,9 @@ Firefox Sync stays removed.
 
 ### Not measured yet
 
-- **Crash reports:** this build includes Firefox's crash reporter, which sends reports to
-  `crash-reports.mozilla.com` only when you agree after a crash. Release builds turn the crash
-  reporter off at build time (`--disable-crashreporter`, as Zen's own release builds do).
+- **Crash reports:** release builds (the installer and updates, from 17 Dec 2026) have no crash
+  reporter (`--disable-crashreporter`, as Zen's own release builds). Dev builds still include
+  Firefox's, which sends to `crash-reports.mozilla.com` only when you agree after a crash.
 - A longer idle run (an hour or more), for timers that fire later than 3 minutes.
 
 ## How it's measured

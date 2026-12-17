@@ -7,10 +7,16 @@ Stages, each a script run in MozillaBuild's shell (E:\\tw\\*.sh; see docs/build-
   sign     sign the shipped binaries that aren't signed yet where the build keeps them
            (dist\\bin), package again so the installer carries them, then sign the installer
 
-Run: python scripts/zbuild.py sign   (or layer, build, package)
+build, package and sign make the release build: Zen's own release settings (ZEN_RELEASE:
+MOZILLA_OFFICIAL, --enable-release, optimised, thin LTO) in its own objdir, obj-release, through
+scripts/zen-shell/mozconfig-release. Add --dev for a developer build in the dev objdir, the one the
+quick rebuilds (zen-ui, zen-prefs), zshot and the probes use.
+
+Run: python scripts/zbuild.py sign   (or layer, build, package; add --dev for a dev build)
 """
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -21,10 +27,6 @@ from typing import Callable
 
 import signer
 
-OBJ = workdir.OBJ
-DIST = OBJ / "dist"
-STAGING = DIST / "tranduil"
-BIN = DIST / "bin"
 SHELL_SCRIPTS = workdir.WORK
 
 
@@ -70,21 +72,24 @@ def has_signature(path: Path) -> bool:
     return r.stdout.strip() == "True"
 
 
-def run_stage(script: str) -> None:
-    """Runs E:\\tw\\<script>.cmd (MozillaBuild's shell, the env on E:), output in <script>.log."""
+def run_stage(script: str, release: bool) -> None:
+    """Runs E:\\tw\\<script>.cmd (MozillaBuild's shell, the env on E:), output in <script>.log.
+    TRANDUIL_RELEASE tells the script which build: 1 the release build, 0 the dev build."""
     log = SHELL_SCRIPTS / f"{script}.log"
+    env = {**os.environ, "TRANDUIL_RELEASE": "1" if release else "0"}
     with log.open("w", encoding="utf-8") as out:
         rc = subprocess.run(["cmd", "/c", str(SHELL_SCRIPTS / f"{script}.cmd")], stdout=out,
-                            stderr=subprocess.STDOUT).returncode
+                            stderr=subprocess.STDOUT, env=env).returncode
     if rc != 0:
         raise RuntimeError(f"{script} failed: see {log}")
 
 
-def sign() -> None:
-    plan = signing_plan(STAGING, BIN, has_signature)
+def sign(release: bool) -> None:
+    dist = workdir.obj(release) / "dist"
+    plan = signing_plan(dist / "tranduil", dist / "bin", has_signature)
     signer.sign(plan.sign, "test")
-    run_stage("zen-package")
-    setup = installer(DIST)
+    run_stage("zen-package", release)
+    setup = installer(dist)
     signer.sign([setup], "test")
     print(f"signed {len(plan.sign)} binaries and {setup.name}")
     if plan.made_by_packaging:
@@ -92,19 +97,22 @@ def sign() -> None:
 
 
 STAGES = {
-    "layer": lambda: (subprocess.run([sys.executable, str(Path(__file__).with_name("zapply.py"))], check=True),
-                      subprocess.run([sys.executable, str(Path(__file__).with_name("zbrand.py"))], check=True)),
-    "build": lambda: run_stage("zen-rebrand"),
-    "package": lambda: run_stage("zen-package"),
+    "layer": lambda release: (
+        subprocess.run([sys.executable, str(Path(__file__).with_name("zapply.py"))], check=True),
+        subprocess.run([sys.executable, str(Path(__file__).with_name("zbrand.py"))], check=True)),
+    "build": lambda release: run_stage("zen-rebrand", release),
+    "package": lambda release: run_stage("zen-package", release),
     "sign": sign,
 }
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 1 or argv[0] not in STAGES:
-        print("usage: zbuild.py " + "|".join(STAGES))
+    dev = "--dev" in argv
+    args = [a for a in argv if a != "--dev"]
+    if len(args) != 1 or args[0] not in STAGES:
+        print("usage: zbuild.py " + "|".join(STAGES) + " [--dev]")
         return 2
-    STAGES[argv[0]]()
+    STAGES[args[0]](not dev)
     return 0
 
 
