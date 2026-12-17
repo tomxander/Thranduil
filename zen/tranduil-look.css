@@ -1861,3 +1861,23 @@ zen-workspace {
   background: var(--tr-ink);
   border-color: transparent;
 }
+
+/* The wall behind a blank tab (HomeBackground, HomeTheme.swift; tranduil-wall.js puts it up): the
+ * picture or colours filling the page, cropped to fill, and the plain ground over them by 1 −
+ * Intensity. It takes no clicks: the blank page under it has none. */
+.browserStack > .tranduil-wall {
+  display: none;
+  pointer-events: none;
+  background: var(--tr-wall) center / cover no-repeat, var(--tr-ground);
+  border-radius: inherit;
+}
+.browserStack > .tranduil-wall[shown] {
+  display: block;
+}
+.browserStack > .tranduil-wall::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--tr-ground);
+  opacity: var(--tr-wall-veil, 0);
+}

@@ -95,6 +95,81 @@ function button(label, text, action, opts = {}) {
   return { type: "button", label, text, action, ...opts };
 }
 
+/* The wall's knobs live in one line of JSON (tranduil.home.tuning), as Search's home.tuning. */
+function homeTheme() {
+  const theme = getPref("tranduil.home.theme", "off");
+  return ["solid", "gradient", "custom"].includes(theme) ? theme : "off";
+}
+
+function tuning() {
+  const { readTuning } = ChromeUtils.importESModule("chrome://browser/content/zen-styles/tranduil-wall.sys.mjs");
+  return readTuning(getPref("tranduil.home.tuning", ""));
+}
+
+function setTuning(key, value) {
+  setPref("tranduil.home.tuning", JSON.stringify({ ...tuning(), [key]: value }));
+}
+
+function colour(label, key, opts = {}) {
+  return {
+    type: "colour",
+    label,
+    ...opts,
+    prefs: ["tranduil.home.tuning"],
+    get: () => tuning()[key],
+    set: v => setTuning(key, v.toUpperCase()),
+  };
+}
+
+function slider(label, key, min, max, unit, opts = {}) {
+  const scale = opts.scale ?? 1;
+  return {
+    type: "slider",
+    label,
+    min,
+    max,
+    unit,
+    ...opts,
+    prefs: ["tranduil.home.tuning"],
+    get: () => Math.round(tuning()[key] * scale),
+    set: v => setTuning(key, v / scale),
+  };
+}
+
+/** Asks for a picture and keeps a copy in the profile's Theme folder, one at a time, so moving or
+ *  deleting the original never leaves the wall bare (HomeTheme.keep). */
+async function choosePicture() {
+  const picker = Cc["@mozilla.org/filepicker;1"].createInstance(Ci.nsIFilePicker);
+  picker.init(window.browsingContext, "Choose a picture", Ci.nsIFilePicker.modeOpen);
+  picker.appendFilters(Ci.nsIFilePicker.filterImages);
+  const result = await new Promise(resolve => picker.open(resolve));
+  if (result != Ci.nsIFilePicker.returnOK || !picker.file) {
+    return;
+  }
+  const folder = PathUtils.join(PathUtils.profileDir, "Theme");
+  const source = picker.file.path;
+  let target = source;
+  if (!source.toLowerCase().startsWith(folder.toLowerCase())) {
+    try {
+      await IOUtils.makeDirectory(folder, { ignoreExisting: true });
+      for (const old of await IOUtils.getChildren(folder)) {
+        if (PathUtils.filename(old).startsWith("home.")) {
+          await IOUtils.remove(old);
+        }
+      }
+      const name = picker.file.leafName;
+      const ext = name.includes(".") ? name.split(".").pop() : "img";
+      target = PathUtils.join(folder, `home.${ext}`);
+      await IOUtils.copy(source, target);
+    } catch (e) {
+      console.error("Settings: couldn't keep the picture", e);
+      return;
+    }
+  }
+  setPref("tranduil.home.image", target);
+  render();
+}
+
 /* ---------- the sections ---------- */
 
 const SECTIONS = [
@@ -231,6 +306,34 @@ const SECTIONS = [
         prefs: ["ui.prefersReducedMotion"],
         get: () => getPref("ui.prefersReducedMotion", 0) == 1,
         set: v => setPref("ui.prefersReducedMotion", v ? 1 : null),
+      },
+    ],
+  },
+  {
+    // Search's Settings › Themes (ThemesPage.swift, HomeTheme.swift): a wall behind the blank tab.
+    id: "themes",
+    title: "Themes",
+    icon: G + "color-picker-20.svg",
+    groups: [
+      {
+        rows: [
+          pick("Behind the blank tab", "tranduil.home.theme",
+            [["Off", "off"], ["Solid colour", "solid"], ["Gradient", "gradient"], ["Image", "custom"]], {
+              seg: true,
+              def: "off",
+              get: () => homeTheme(),
+              detail: () => homeTheme() == "off" ? "The blank tab stays plain." : null,
+            }),
+          colour("Colour", "solid", { when: () => homeTheme() == "solid" }),
+          colour("From", "gradientA", { when: () => homeTheme() == "gradient" }),
+          colour("To", "gradientB", { when: () => homeTheme() == "gradient" }),
+          slider("Angle", "angle", 0, 360, "°", { when: () => homeTheme() == "gradient" }),
+          button("Picture", "Choose…", () => choosePicture(), {
+            when: () => homeTheme() == "custom",
+            detail: () => getPref("tranduil.home.image", "") ? "A copy is kept inside Tranduil." : "None chosen yet.",
+          }),
+          slider("Intensity", "intensity", 0, 100, "%", { scale: 100, when: () => homeTheme() != "off" }),
+        ],
       },
     ],
   },
@@ -701,6 +804,21 @@ function control(row) {
             label)));
     case "button":
       return h("button", { class: "pill", onclick: () => row.action() }, row.text);
+    case "colour": {
+      const input = h("input", { type: "color", class: "colour", "aria-label": row.label });
+      input.value = String(v).toLowerCase();
+      input.addEventListener("change", () => change(input.value));
+      return input;
+    }
+    case "slider": {
+      // Moved freely, kept when let go, as Search's ThemeSlider.
+      const input = h("input", { type: "range", class: "slider", min: row.min, max: row.max, "aria-label": row.label });
+      input.value = v;
+      const value = h("span", { class: "slider-value" }, `${v}${row.unit}`);
+      input.addEventListener("input", () => (value.textContent = `${input.value}${row.unit}`));
+      input.addEventListener("change", () => change(Number(input.value)));
+      return h("div", { class: "slider-row" }, input, value);
+    }
     case "stepper":
       return h("div", { class: "stepper" },
         h("button", { "aria-label": "Smaller", onclick: () => change(Math.max(row.min, v - row.step)) }, "−"),
@@ -724,7 +842,12 @@ function sectionOf(row) {
 }
 
 function card(rows) {
-  return h("div", { class: "card" }, rows.map(rowElement));
+  return h("div", { class: "card" }, rows.filter(shown).map(rowElement));
+}
+
+/** A row that only applies to one choice (the wall's colours, say) shows with it. */
+function shown(row) {
+  return !row.when || row.when();
 }
 
 async function loadRows(rows) {

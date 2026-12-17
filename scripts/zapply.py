@@ -753,12 +753,14 @@ def add_content_file(zen: Path, name: str, text: str) -> None:
 WINDOW_SCRIPTS = ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js", "tranduil-field.js",
                   "tranduil-options.js", "tranduil-column.js", "tranduil-keys.js",
                   "tranduil-tabmenu.js", "tranduil-pagemenu.js", "tranduil-dusk.js",
-                  "tranduil-veil.js", "tranduil-split.js", "tranduil-menu.js", "tranduil-spacebar.js")
+                  "tranduil-veil.js", "tranduil-split.js", "tranduil-menu.js", "tranduil-spacebar.js",
+                  "tranduil-wall.js")
 SETTINGS_FILES = ("tranduil-settings.xhtml", "tranduil-settings.css", "tranduil-settings.mjs")
 SYNC_FILES = ("tranduil-sync-merge.sys.mjs", "tranduil-sync.sys.mjs")
 DUSK_FILES = ("tranduil-dusk-page.sys.mjs", "tranduil-dusk-child.sys.mjs", "tranduil-dusk.sys.mjs")
 VEIL_FILES = ("tranduil-veil-page.sys.mjs", "tranduil-veil-child.sys.mjs", "tranduil-veil.sys.mjs")
 SPACEBAR_FILES = ("tranduil-spacebar.sys.mjs",)
+WALL_FILES = ("tranduil-wall.sys.mjs",)
 
 
 def apply(zen: Path = ZEN) -> None:
@@ -781,6 +783,8 @@ def apply(zen: Path = ZEN) -> None:
         add_content_file(zen, name, (ROOT / "zen" / "veil" / name).read_text(encoding="utf-8"))
     for name in SPACEBAR_FILES:
         add_content_file(zen, name, (ROOT / "zen" / "spacebar" / name).read_text(encoding="utf-8"))
+    for name in WALL_FILES:
+        add_content_file(zen, name, (ROOT / "zen" / "wall" / name).read_text(encoding="utf-8"))
 
 
 def main() -> int:

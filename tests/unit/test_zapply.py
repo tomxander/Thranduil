@@ -911,3 +911,20 @@ def test_spacebar_files_are_shipped(tmp_path):
         zapply.add_content_file(zen, name, (ROOT / "zen" / "spacebar" / name).read_text(encoding="utf-8"))
     jar = (zen / "src" / "zen" / "common" / "jar.inc.mn").read_text(encoding="utf-8")
     assert "content/browser/zen-styles/tranduil-spacebar.sys.mjs" in jar
+
+
+def test_the_wall_behind_a_blank_tab_is_searchs():
+    """Search's HomeTheme (HomeTheme.swift, ThemesPage.swift): off, a solid colour, a gradient or a
+    picture behind a blank tab, with Intensity, from a Themes section in Settings."""
+    assert "tranduil-wall.js" in zapply.WINDOW_SCRIPTS
+    assert zapply.WALL_FILES == ("tranduil-wall.sys.mjs",)
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'id: "themes"' in settings
+    assert 'pick("Behind the blank tab", "tranduil.home.theme"' in settings
+    assert "The blank tab stays plain." in settings
+    assert "chrome://browser/content/zen-styles/tranduil-wall.sys.mjs" in settings
+    look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
+    assert ".browserStack > .tranduil-wall[shown]" in look
+    script = (ROOT / "zen" / "tranduil-wall.js").read_text(encoding="utf-8")
+    # Nothing loads behind the wall: it is drawn in the window, over the empty page.
+    assert "isBlankPageURL" in script
