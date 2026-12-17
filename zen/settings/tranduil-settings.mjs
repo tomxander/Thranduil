@@ -399,7 +399,7 @@ const SECTIONS = [
           pick("Send everything through a proxy", "network.proxy.type",
             [["Off", 0], ["Windows' own", 5], ["Manual", 1], ["Automatic", 4]], { def: 5 }),
           button("Proxy details", "Settings…", () => openInBrowser("about:preferences#general"),
-            { detail: "Host, port and the rest, in Firefox's connection settings." }),
+            { detail: "Host, port and the rest, in the full connection settings." }),
         ],
       },
     ],
@@ -457,7 +457,7 @@ const SECTIONS = [
       },
     ],
     advanced: [
-      button("Every setting Firefox has", "Open…", () => openInBrowser("about:preferences"),
+      button("Every setting", "Open…", () => openInBrowser("about:preferences"),
         { detail: "Settings Tranduil doesn't show itself." }),
       button("Developer Tools", "Open…", () => browserWindow()?.gDevToolsBrowser?.toggleToolboxCommand?.(browserWindow().gBrowser)),
     ],
