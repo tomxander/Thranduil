@@ -763,3 +763,22 @@ def test_the_page_menu_is_searchs():
     assert "tranduil-pagemenu.js" in zapply.WINDOW_SCRIPTS
     # Select All only in a text box, as WebKit's menu has it.
     assert 'document.getElementById("context-selectall")' in js and "gContextMenu.onTextInput" in js
+
+def test_no_firefox_or_zen_names_where_people_look():
+    """Leftover names a person meets in normal use: Firefox's starter bookmarks, Zen's donate
+    button, Firefox View in the Tools menu, the Firefox Alpenglow theme, and our own Settings."""
+    def edited(name):
+        return [(old, new) for rel, old, new, *_ in zapply.ENGINE_EDITS + zapply.SOURCE_EDITS if rel.endswith(name)]
+    bookmarks = edited("default-bookmarks.html")
+    assert bookmarks and all("default-bookmarks-firefox-get-help" in old and "default-bookmarks-firefox" not in new
+                             for old, new in bookmarks)
+    library = edited("ZenLibrary.mjs")
+    assert any("library-footer-donate-button" in old and "library-footer-donate-button" not in new for old, new in library)
+    menubar = edited("browser-menubar.inc.xhtml")
+    assert any('id="menu_openFirefoxView"' in new and 'hidden="true"' in new for old, new in menubar)
+    themes = edited("appExtensionFields.ftl")
+    assert any(new.strip() == "extension-firefox-alpenglow-name = Alpenglow" for old, new in themes)
+    addons = edited("aboutAddons.ftl")
+    assert any("Firefox only recommends" in old and "Firefox" not in new for old, new in addons)
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert "Firefox" not in "".join(line for line in settings.splitlines() if not line.lstrip().startswith(("/*", "*", "//")) and '"' in line)

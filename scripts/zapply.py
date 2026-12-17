@@ -132,6 +132,19 @@ PREFS: dict[str, object] = {
 # many times]). Each must find Zen 1.26b's text exactly that often (once unless given), or ours
 # applied already, or fail loudly.
 SOURCE_EDITS: tuple[tuple, ...] = (
+    # Zen's library footer asks for donations to Zen. Search has no such button.
+    ("src/zen/library/ZenLibrary.mjs",
+     """      {
+        image: "chrome://browser/skin/zen-icons/heart-circle-fill.svg",
+        l10nId: "library-footer-donate-button",
+        command: () => {
+          window.openTrustedLinkIn("https://www.zen-browser.app/donate", "tab");
+          ZenLibrary.animateProgress(0);
+        },
+      },
+""",
+     """      // Tranduil: no donate button; Search's library has none.
+"""),
     # Zen's Mods store is not offered (design 7a): mods come from Zen's servers. Hidden in Firefox's
     # settings page; Tranduil's own Settings never shows it. An attribute on an added line keeps
     # the patch's line counts.
@@ -514,6 +527,31 @@ function tranduilSecurityList(client) {
     this.addRestartShortcut();""",
      """    this.quickRestart = this.quickRestart.bind(this);
     // Tranduil: no Ctrl+Alt+R restart; that key reloads without the cache, as Search's."""),
+    # Names people meet that aren't Tranduil's (docs/search-map/actions.md): Firefox's starter
+    # bookmarks folder, Firefox View in the Tools menu, a theme called "Firefox Alpenglow", and
+    # the badge on recommended extensions. Search has no starter bookmarks.
+    ("browser/base/content/default-bookmarks.html",
+     """    <dt><h3 data-l10n-id="default-bookmarks-firefox-heading">default-bookmarks-firefox-heading</h3></dt>
+        <dl><p>
+            <dt><a href="https://support.mozilla.org/products/firefox" icon="@firefox_icon@" data-l10n-id="default-bookmarks-firefox-get-help">default-bookmarks-firefox-get-help</a></dt>
+            <dt><a href="https://support.mozilla.org/kb/customize-firefox-controls-buttons-and-toolbars?utm_source=firefox-browser&utm_medium=default-bookmarks&utm_campaign=customize" icon="@firefox_icon@" data-l10n-id="default-bookmarks-firefox-customize">default-bookmarks-firefox-customize</a></dt>
+            <dt><a href="https://www.mozilla.org/contribute/" icon="@mozilla_icon@" data-l10n-id="default-bookmarks-firefox-community">default-bookmarks-firefox-community</a></dt>
+            <dt><a href="https://www.mozilla.org/about/" icon="@mozilla_icon@" data-l10n-id="default-bookmarks-firefox-about">default-bookmarks-firefox-about</a></dt>
+        </dl><p>
+""",
+     """    <!-- Tranduil: no starter bookmarks. -->
+"""),
+    ("browser/base/content/browser-menubar.inc.xhtml",
+     """      <menuitem id="menu_openFirefoxView"
+                data-l10n-id="menu-tools-firefox-view"/>""",
+     """      <menuitem id="menu_openFirefoxView" hidden="true"
+                data-l10n-id="menu-tools-firefox-view"/>"""),
+    ("browser/locales/en-US/browser/appExtensionFields.ftl",
+     "extension-firefox-alpenglow-name=Firefox Alpenglow",
+     "extension-firefox-alpenglow-name = Alpenglow"),
+    ("toolkit/locales/en-US/toolkit/about/aboutAddons.ftl",
+     "  .title = Firefox only recommends extensions that meet standards for security and performance",
+     "  .title = Mozilla only recommends extensions that meet standards for security and performance"),
 )
 
 
