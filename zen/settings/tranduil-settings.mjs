@@ -205,6 +205,14 @@ const SECTIONS = [
             get: () => getPref("tranduil.layout.cards", true),
             set: v => setPref("tranduil.layout.cards", v),
           },
+          // Search's "Darken pages that stay light" (SettingsIndex.swift:230; Dusk.swift).
+          sw("Darken pages that stay light", "tranduil.dusk.on", {
+            icon: B + "zen-icons/selectable/moon.svg",
+            detail: () => getPref("zen.view.window.scheme", 2) == 1
+              ? "Only while Tranduil isn't set to Light"
+              : "Pages with no dark look of their own are darkened too. Ctrl+Shift+D for the site you're on, Ctrl+Alt+Shift+D to pause everywhere.",
+            prefs: ["zen.view.window.scheme"],
+          }),
           sw("Glass", "widget.windows.mica", { detail: "The frame lets the desktop show through. Takes effect after a restart." }),
           sw("High contrast text", "tranduil.tabs.highContrast", { detail: "Tab titles in full ink." }),
           pick("Show the bookmarks bar", "browser.toolbars.bookmarks.visibility",

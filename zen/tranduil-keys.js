@@ -37,6 +37,9 @@
     ["I", "accel,alt", "Tranduil:WebInspector", () => runKey("key_toggleToolbox")],
     ["J", "accel,alt", "Tranduil:JavaScriptConsole", () => runKey("key_webconsole")],
     ["C", "accel,alt", "Tranduil:InspectElement", () => runKey("key_inspector")],
+    // Darken This Site and Pause Darkening (Shortcuts.swift:290-291; tranduil-dusk.js).
+    ["D", "accel,shift", "Tranduil:Darken", () => window.TranduilDuskUI?.toggle()],
+    ["D", "accel,alt,shift", "Tranduil:PauseDarkening", () => window.TranduilDuskUI?.pause()],
     // Paste and Go (Tabs › Paste and Go, App.swift:2624-2637).
     ["V", "accel,shift", "Tranduil:PasteAndGo", () => pasteAndGo()],
   ];
