@@ -35,10 +35,14 @@ Set in `zen/tranduil-keys.js` and `scripts/zapply.py`.
 | Ctrl+Alt+Shift+C | Copy Clean Link | Zen: copy as Markdown |
 | Ctrl+Shift+J | Downloads | browser console |
 | Ctrl+Shift+Backspace | Clear Browsing Data | nothing |
+| Ctrl+Shift+V | Paste and Go: the clipboard's address, or a search for its words, in this tab. In a text box (the address field or a page's) it stays paste as plain text | nothing outside a text box (Firefox's page binding is caught first when no text box has focus) |
+| Ctrl+Alt+I | Web Inspector (opens or closes the developer tools) | nothing (Ctrl+Shift+I and F12 still do the same) |
+| Ctrl+Alt+J | JavaScript Console | nothing (Ctrl+Shift+K still does) |
+| Ctrl+Alt+C | Inspect Element (the element picker) | nothing (Ctrl+Shift+C still does) |
 
-Not yet: Paste and Go on Ctrl+Shift+V when nothing is being typed; Darken (Ctrl+Shift+D), Hide
-Elements (Ctrl+Shift+H) and Hidden on This Site (Ctrl+Shift+U) wait for those features; the
-developer tools' Option keys (Ctrl+Alt+I, J, C); focusing a split's left or right page.
+Not yet: Darken (Ctrl+Shift+D), Hide Elements (Ctrl+Shift+H) and Hidden on This Site
+(Ctrl+Shift+U) wait for those features; focusing a split's left or right page (Search gives it no
+key either).
 
 ## Right-click menus
 
