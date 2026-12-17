@@ -1,0 +1,169 @@
+/* Tranduil: Search's tab right-click menu (TabBar.swift:2212-2428), on Firefox's and Zen's.
+ *
+ *   [Move to Folder] · Pin / Unpin · [pin: Back to Pinned Page, Edit Pinned URL] · Open in Split View ·
+ *   Move to New Window
+ *   ———
+ *   Rename · Duplicate · Site Information… · Copy Address · Copy as Markdown Link · Copy Clean Link ·
+ *   Share… · Mute Tab · Put to Sleep
+ *   ———
+ *   Close Tab · Close Other Tabs · Close Tabs Above · Close Tabs Below · Reopen Closed Tab
+ *
+ * Firefox's and Zen's own items are moved into that order and given Search's words; the ones Search
+ * doesn't have are hidden (by name only: anything Zen adds later stays visible). With several tabs
+ * picked, Firefox's own counted words ("Close 3 Tabs") are kept.
+ * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
+"use strict";
+
+(() => {
+  const MENU = "tabContextMenu";
+  // Firefox's and Zen's items Search's menu doesn't have (Search: setting-dependent or absent).
+  const HIDE = ["context_reloadTab", "context_zen-add-essential", "context_zen-remove-essential",
+    "context_zen-edit-tab-icon", "context_bookmarkTab", "context_reopenInContainer", "context_selectAllTabs",
+    "context_closeDuplicateTabs", "context_closeTabOptions", "context_moveTabOptions",
+    "context_zen-add-domain-to-routing", "context_zenShareSplitView"];
+  // Search's words for Firefox's and Zen's items, with one tab.
+  const WORDS = {
+    "context_pinTab": "Pin",
+    "context_unpinTab": "Unpin",
+    "context_zenSplitTabs": "Open in Split View",
+    "context_openTabInWindow": "Move to New Window",
+    "context_zen-edit-tab-title": "Rename",
+    "context_duplicateTab": "Duplicate",
+    "context_unloadTab": "Put to Sleep",
+    "context_zen-reset-pinned-tab": "Back to Pinned Page",
+    "context_closeOtherTabs": "Close Other Tabs",
+    "context_closeTabsToTheStart": "Close Tabs Above",
+    "context_closeTabsToTheEnd": "Close Tabs Below",
+    "context_shareTabURL": "Share…",
+  };
+  // The order, top to bottom; "-" is a divider of ours. Missing ids are skipped.
+  const ORDER = [
+    "context_zenMoveToFolder", "context_pinTab", "context_unpinTab", "context_zen-reset-pinned-tab",
+    "context_zen-edit-pinned-page", "context_zenSplitTabs", "context_openTabInWindow", "-",
+    "context_zen-edit-tab-title", "context_duplicateTab", "tranduil-tab-info", "tranduil-tab-copy",
+    "tranduil-tab-copy-markdown", "tranduil-tab-copy-clean", "context_shareTabURL", "context_toggleMuteTab",
+    "context_unloadTab", "-",
+    "context_closeTab", "context_closeOtherTabs", "context_closeTabsToTheStart", "context_closeTabsToTheEnd",
+    "context_undoCloseTab",
+  ];
+
+  const tab = () => TabContextMenu.contextTab;
+  const tabs = () => (tab()?.multiselected ? gBrowser.selectedTabs : [tab()]).filter(Boolean);
+
+  function copy(text) {
+    Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(text);
+  }
+
+  function cleanLink(uri) {
+    try {
+      const stripped = Cc["@mozilla.org/url-query-string-stripper;1"]
+        .getService(Ci.nsIURLQueryStringStripper).stripForCopyOrShare(uri);
+      return (stripped ?? uri).displaySpec;
+    } catch (e) {
+      return uri.displaySpec;
+    }
+  }
+
+  function item(id, label, run) {
+    const el = document.createXULElement("menuitem");
+    el.id = id;
+    el.setAttribute("label", label);
+    el.addEventListener("command", run);
+    return el;
+  }
+
+  function build(menu) {
+    if (document.getElementById("tranduil-tab-copy")) {
+      return;
+    }
+    const own = [
+      item("tranduil-tab-info", "Site Information…", () => {
+        // The tab's site card: Firefox's Page Info for it (Search: the site card, Site.swift).
+        gBrowser.selectedTab = tab();
+        document.getElementById("View:PageInfo")?.doCommand();
+      }),
+      item("tranduil-tab-copy", "Copy Address", () => copy(tabs().map(t => t.linkedBrowser.currentURI.displaySpec).join("\n"))),
+      item("tranduil-tab-copy-markdown", "Copy as Markdown Link", () =>
+        copy(tabs().map(t => `[${t.label}](${t.linkedBrowser.currentURI.displaySpec})`).join("\n"))),
+      item("tranduil-tab-copy-clean", "Copy Clean Link", () => copy(tabs().map(t => cleanLink(t.linkedBrowser.currentURI)).join("\n"))),
+    ];
+    for (const el of own) {
+      menu.append(el);
+    }
+    // Firefox's share item has no id of its own.
+    const share = [...menu.children].find(m => m.classList.contains("share-tab-url-item") || m.getAttribute("data-l10n-id") == "tab-context-share-url");
+    if (share && !share.id) {
+      share.id = "context_shareTabURL";
+    }
+    // Into Search's order: each in turn goes to the end of the menu.
+    for (const id of ORDER) {
+      if (id == "-") {
+        const sep = document.createXULElement("menuseparator");
+        sep.setAttribute("tranduil-sep", "true");
+        menu.append(sep);
+        continue;
+      }
+      const el = document.getElementById(id);
+      if (el) {
+        menu.append(el);
+      }
+    }
+  }
+
+  function relabel(el, label, single) {
+    if (!el) {
+      return;
+    }
+    if (single) {
+      if (!el.hasAttribute("tranduil-l10n")) {
+        el.setAttribute("tranduil-l10n", el.getAttribute("data-l10n-id") ?? "");
+      }
+      el.removeAttribute("data-l10n-id");
+      el.setAttribute("label", label);
+    } else if (el.getAttribute("tranduil-l10n")) {
+      // Several tabs: Firefox's counted words again.
+      document.l10n.setAttributes(el, el.getAttribute("tranduil-l10n"), JSON.parse(el.getAttribute("data-l10n-args") || "{}"));
+    }
+  }
+
+  function onShowing(event) {
+    const menu = event.target;
+    if (menu.id != MENU) {
+      return;
+    }
+    build(menu);
+    // Firefox makes its Share item anew each time the menu opens, where it always stood: the new
+    // one takes the old one's place in Search's order.
+    const placed = document.getElementById("context_shareTabURL");
+    for (const share of menu.querySelectorAll(":scope > .share-tab-url-item")) {
+      if (share !== placed && placed) {
+        placed.replaceWith(share);
+        share.id = "context_shareTabURL";
+      }
+    }
+    const single = !tab()?.multiselected;
+    for (const [id, words] of Object.entries(WORDS)) {
+      relabel(document.getElementById(id), words, single);
+    }
+    for (const id of HIDE) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.hidden = true;
+      }
+    }
+    // Firefox's own dividers go; ours stand where Search's are.
+    for (const sep of menu.querySelectorAll(":scope > menuseparator:not([tranduil-sep])")) {
+      sep.hidden = true;
+    }
+    // Close Other / Above / Below are only offered where there's something to close.
+    for (const id of ["context_closeOtherTabs", "context_closeTabsToTheStart", "context_closeTabsToTheEnd"]) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.hidden = el.disabled;
+      }
+    }
+  }
+
+  document.addEventListener("popupshowing", onShowing);
+  window.addEventListener("unload", () => document.removeEventListener("popupshowing", onShowing), { once: true });
+})();
