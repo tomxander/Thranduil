@@ -147,3 +147,22 @@ Toolchains: `mach configure` with the release mozconfig works with what `mach bo
 `E:\tw\mozbuild` (clang 22.1.8 with its plugin headers, lld, the Windows SDK). The `--enable-bootstrap`
 in Zen's release block may download a newer Mozilla toolchain when Firefox's pins move; that is
 the build machine, not the browser.
+
+Measured on Tom's PC, 17 Dec 2026:
+
+| Step | Time |
+|---|---|
+| `mach configure`, release mozconfig, new objdir | 2 min |
+| First release build, clean `obj-release` | 50 min |
+| `zbuild.py build` again after `zbuild.py layer` (the import touches most of the tree) | 58 min |
+| `zbuild.py package` | 3 min |
+
+`obj-release` takes about the same disk space as the dev objdir. Both run on one PC at once; a
+release build slows the quick rebuilds while it runs.
+
+Checked headless on the packaged release build (`dist\tranduil\tranduil.exe`, Marionette in a
+throwaway profile): `AppConstants.MOZILLA_OFFICIAL` true, no crash reporter,
+`browser-development-helpers.js` absent from `omni.ja`, Ctrl+Alt+R is Tranduil's reload-without-cache
+(not restart), `datareporting.usage.uploadEnabled` false and locked, `zen.watermark.enabled` false,
+`browser.bypassAutoTriggerActions` true. `TRANDUIL_RELEASE=1 python scripts/znetaudit.py 180` found the
+same hosts as the dev build, nothing more: no telemetry host, no crash-report host.
