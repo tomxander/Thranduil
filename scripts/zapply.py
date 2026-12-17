@@ -193,10 +193,10 @@ SOURCE_EDITS: tuple[tuple, ...] = (
         pointerId: event.pointerId,
         startX: event.clientX,
         startWidth: toolboxRect.width,""",
-     """      // Tranduil: from Search's strip the pull starts as if at 96 - 24 (Side.swift:643-646).
+     """      // Tranduil: from Search's strip, or from icons only (Tom couldn't get back from those), the
+      // pull starts as if at 96 - 24 (Side.swift:643-646).
       const fromStrip =
-        window.document.documentElement.getAttribute("zen-sidebar-expanded") != "true" &&
-        Services.prefs.getBoolPref("tranduil.sidebar.narrowed", false);
+        window.document.documentElement.getAttribute("zen-sidebar-expanded") != "true";
       drag = {
         pointerId: event.pointerId,
         startX: event.clientX,

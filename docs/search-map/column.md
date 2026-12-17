@@ -28,7 +28,9 @@ Tranduil had Zen's one collapsed mode for both. Now `tranduil.sidebar.narrowed` 
 | Titled drag range | 120 to 440; too narrow for the helm beside the lights, it gets a 32 row of its own under them | the same; the menu door stays in the lights' band. Was: any drag snapped to a stale 254, and narrowing hid reload in an overflow menu for good | fixed |
 | Ctrl+S | hides or shows the column | Zen's compact mode, which does that | ok |
 | Column right-click menu | New Tab, Reopen Closed Tab, New Folder, New Live Folder…, Paste and Go (with an address on the clipboard), Hide or Show Sidebar, Sidebar Settings… | the same; Zen's Live Folder is a submenu of kinds | fixed |
+| Unfolding icons only | Settings only (no edge; "Show Sidebar Titles" only with ⌘S set to make icons) | the edge pulls out of icons only too, and the column menu offers "Show Sidebar Titles" whenever the column is narrow: Tom couldn't find the way back (17 Dec 2026) | changed |
 | Fold button | optional, off by default | none | gap |
+| Foot doors | one 26 box each, glyph centred | the same (was: Library's hover painted two boxes off each other) | fixed |
 
 ## Icons-only tiles
 
