@@ -16,6 +16,7 @@ import { unwanted, isPaused, normalizedHost } from "chrome://browser/content/zen
 const ON = "tranduil.shield.on";
 const PAUSED = "tranduil.shield.paused";
 const CHILD = "resource://tranduil/tranduil-shield-child.sys.mjs";
+const PARENT = "chrome://browser/content/zen-styles/tranduil-shield.sys.mjs";
 
 let registered = false;
 let on = true;
@@ -125,12 +126,18 @@ export const TranduilShield = {
     Services.obs.addObserver(observer, "http-on-modify-request");
     try {
       ChromeUtils.registerWindowActor("TranduilShield", {
+        parent: { esModuleURI: PARENT },
         child: { esModuleURI: CHILD, events: { DOMDocElementInserted: { capture: true } } },
         matches: ["http://*/*", "https://*/*"],
         messageManagerGroups: ["browsers"],
+        // The page's process only ever answers whether its page wears the sheet.
+        safeForUntrustedWebProcess: true,
       });
     } catch (e) {
       // Registered already.
     }
   },
 };
+
+/** The window side: nothing to do but answer for the checks (Shield:Worn). */
+export class TranduilShieldParent extends JSWindowActorParent {}

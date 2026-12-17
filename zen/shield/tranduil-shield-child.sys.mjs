@@ -7,6 +7,13 @@
 import { hidingCss, isPaused } from "resource://tranduil/tranduil-shield-rules.sys.mjs";
 
 export class TranduilShieldChild extends JSWindowActorChild {
+  #worn = false;
+
+  receiveMessage(message) {
+    // Whether this page wears the hiding sheet: for checks, nothing else.
+    return message.name == "Shield:Worn" ? this.#worn : undefined;
+  }
+
   handleEvent(event) {
     if (event.type != "DOMDocElementInserted" || event.target != this.document) {
       return;
@@ -23,6 +30,7 @@ export class TranduilShieldChild extends JSWindowActorChild {
       this.contentWindow.windowUtils.loadSheetUsingURIString(
         "data:text/css;charset=utf-8," + encodeURIComponent(hidingCss(location.hostname)),
         Ci.nsIDOMWindowUtils.AUTHOR_SHEET);
+      this.#worn = true;
     } catch (e) {
       // The document went before its sheet could be added.
     }

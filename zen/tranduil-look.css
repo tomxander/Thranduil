@@ -542,6 +542,11 @@
 #zen-workspaces-button[tranduil-spacebar="dot"] {
   order: -1 !important;
 }
+/* The dot, then the bookmarks, from the column's start; Zen spread its foot to both ends
+ * (Side.swift:2690-2701: the row at the side, a spacer after it). */
+#zen-sidebar-foot-buttons[tranduil-spacebar="dot"] {
+  justify-content: flex-start !important;
+}
 #zen-workspaces-button[tranduil-spacebar="dot"] > toolbarbutton[active] .zen-workspace-icon {
   font-size: 12px !important;
 }
@@ -583,17 +588,35 @@
 }
 #tranduil-space-plus {
   order: 2 !important;
-  list-style-image: url("chrome://global/skin/icons/plus.svg") !important;
+  /* Its glyph is laid over the door itself, not over the foot. */
+  position: relative;
 }
-#tranduil-space-plus > .toolbarbutton-icon {
-  width: 11px !important;
-  height: 11px !important;
+/* The + as the Library door's glyph is drawn: a mask in the door's colour, 11 px (NewSpaceButton). */
+#tranduil-space-plus::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: currentColor;
+  mask: url("chrome://global/skin/icons/plus.svg") center / 11px 11px no-repeat;
+  pointer-events: none;
+}
+/* A space with no icon: its name's first letter, where Zen drew a grey dot. */
+#zen-workspaces-button[tranduil-spacebar] > toolbarbutton label.zen-workspace-icon[no-icon][tranduil-letter] {
+  width: auto !important;
+  height: auto !important;
+  background: none !important;
+  border-radius: 0 !important;
+}
+#zen-workspaces-button[tranduil-spacebar] > toolbarbutton label.zen-workspace-icon[no-icon][tranduil-letter]::before {
+  content: attr(tranduil-letter);
+  font-weight: 600;
+  line-height: 1;
 }
 
 /* Other spaces as dots (SpaceButton, dots): the space you're in keeps its icon, with no wash; the
  * others are 4 px dots in their colour (grey without one) in a 14 slot, their icon back under the
  * pointer. Down the folded column the slot is 14 high instead. */
-#zen-workspaces-button[tranduil-dots] > toolbarbutton[active] {
+#zen-workspaces-button[tranduil-spacebar][tranduil-dots] > toolbarbutton[active] {
   background: transparent !important;
 }
 #zen-workspaces-button[tranduil-dots] > toolbarbutton:not([active]) {
@@ -1954,4 +1977,11 @@ zen-workspace {
   width: 15px;
   height: 15px;
   flex: none;
+}
+
+/* The field over the empty page of a split, centred in that page (tranduil-splitpick.js). */
+:root[tranduil-pane-field],
+:root[tranduil-pane-field] #urlbar {
+  --tr-room-left: var(--tr-pane-left) !important;
+  --tr-room: var(--tr-pane-width) !important;
 }

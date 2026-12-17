@@ -6,6 +6,8 @@
  * tells the field a result was picked, then goes to its tab, and Zen puts that tab in the empty
  * page's place. A row acts on the press, so the field keeps its focus: a click that took it away
  * would read to Zen as walking away from the empty page. The list goes once something is typed.
+ * While the empty page waits, the field stands over it, not over the whole room, as Search's
+ * does (tranduil-pane-field, tranduil-look.css).
  * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
 "use strict";
 
@@ -16,11 +18,30 @@
   let list = null;
   let field = null;
 
-  /** The empty page waiting to be filled, or null. */
-  function emptyPane() {
+  /** The empty page waiting to be filled, with the field open over it, or null. */
+  function waiting() {
     const tab = gBrowser.selectedTab;
     return window.gZenViewSplitter?.splitViewActive && tab?.hasAttribute("zen-empty-tab")
-      && field?.hasAttribute("open") && !gURLBar.value ? tab : null;
+      && field?.hasAttribute("open") ? tab : null;
+  }
+
+  /** The same, and nothing typed yet: the list shows. */
+  function emptyPane() {
+    return !gURLBar.value ? waiting() : null;
+  }
+
+  /** The field over the empty page, centred in it. */
+  function placeField() {
+    const root = document.documentElement;
+    const tab = waiting();
+    if (!tab) {
+      root.removeAttribute("tranduil-pane-field");
+      return;
+    }
+    const box = tab.linkedBrowser.getBoundingClientRect();
+    root.style.setProperty("--tr-pane-left", `${Math.round(box.left)}px`);
+    root.style.setProperty("--tr-pane-width", `${Math.round(box.width)}px`);
+    root.setAttribute("tranduil-pane-field", "true");
   }
 
   function row(tab) {
@@ -61,6 +82,7 @@
   }
 
   function draw() {
+    placeField();
     const empty = emptyPane();
     if (!empty) {
       hide();
@@ -107,7 +129,10 @@
     new MutationObserver(later).observe(field, { attributes: true, attributeFilter: ["open", "zen-floating-urlbar"] });
     gURLBar.inputField.addEventListener("input", later);
     gBrowser.tabContainer.addEventListener("TabSelect", later);
-    window.addEventListener("ZenURLBarClosed", hide);
+    window.addEventListener("ZenURLBarClosed", () => {
+      hide();
+      placeField();
+    });
     window.addEventListener("resize", later);
   }
 

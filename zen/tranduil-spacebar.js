@@ -12,7 +12,10 @@
  *                                menu. tranduil-dots: the others as dots (tranduil.spaces.dots). A +
  *                                at the foot's far corner makes a new space (tranduil.spaces.plus).
  *
- * Each button carries its space's colour as --tr-button-colour.
+ * Each button carries its space's colour as --tr-button-colour; a space without an icon shows its
+ * name's first letter, as a pin without one does, where Zen drew a grey dot. Zen's own "too many
+ * to fit" look, which turns the other spaces into dots, is kept off: the dots are Search's, here,
+ * and only when asked for.
  * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
 
 (() => {
@@ -60,6 +63,8 @@
         button.style.removeProperty("--tr-button-colour");
       }
       button.toggleAttribute("tranduil-coloured", !!colour);
+      const letter = [...(space?.name ?? "").trim()][0]?.toLocaleUpperCase() ?? "";
+      button.querySelector("label.zen-workspace-icon")?.setAttribute("tranduil-letter", letter);
     }
     plusButton().hidden = !(mode == "buttons" && Services.prefs.getBoolPref("tranduil.spaces.plus", true));
   }
@@ -84,6 +89,14 @@
     // After Zen's own handler has rebuilt the buttons (it listens in the capture phase on window).
     window.addEventListener("ZenWorkspacesUIUpdate", () => setTimeout(draw, 0));
     row()?.addEventListener("click", onClick, true);
+    const icons = row();
+    if (icons) {
+      new MutationObserver(() => {
+        if (icons.hasAttribute("icons-overflow") && icons.getAttribute("tranduil-spacebar") != "none") {
+          icons.removeAttribute("icons-overflow");
+        }
+      }).observe(icons, { attributes: true, attributeFilter: ["icons-overflow", "tranduil-spacebar"] });
+    }
     for (const pref of PREFS) {
       Services.prefs.addObserver(pref, draw);
     }
