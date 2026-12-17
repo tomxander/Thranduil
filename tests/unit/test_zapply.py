@@ -798,3 +798,24 @@ def test_no_firefox_or_zen_names_where_people_look():
     assert any("Firefox only recommends" in old and "Firefox" not in new for old, new in addons)
     settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
     assert "Firefox" not in "".join(line for line in settings.splitlines() if not line.lstrip().startswith(("/*", "*", "//")) and '"' in line)
+
+def test_dark_pages_are_searchs():
+    """Search's Darken (Dusk.swift, DuskColours.swift): its page script, names changed, loaded per
+    page into a sandbox by a window actor; Ctrl+Shift+D for the site, Ctrl+Alt+Shift+D to pause;
+    a switch in Settings › Appearance."""
+    assert "tranduil-dusk.js" in zapply.WINDOW_SCRIPTS
+    assert set(zapply.DUSK_FILES) == {"tranduil-dusk-page.sys.mjs", "tranduil-dusk-child.sys.mjs", "tranduil-dusk.sys.mjs"}
+    page = (ROOT / "zen" / "dusk" / "tranduil-dusk-page.sys.mjs").read_text(encoding="utf-8")
+    assert "html { filter: invert(1) hue-rotate(180deg) contrast(.85) !important;" in page
+    assert "'oklch(from ' + v + ' calc(" in page
+    assert "var tranduilDuskPage = function (config)" in page and "(tranduilDuskColours)(doc, [sheet])" in page
+    body = page.split("*/", 1)[1]  # after the credit line
+    assert "office" not in body.lower() and "webkit.messageHandlers" not in body
+    child = (ROOT / "zen" / "dusk" / "tranduil-dusk-child.sys.mjs").read_text(encoding="utf-8")
+    assert "wantXrays: false" in child and "DOMDocElementInserted" in child
+    keys = (ROOT / "zen" / "tranduil-keys.js").read_text(encoding="utf-8")
+    assert '["D", "accel,shift", "Tranduil:Darken"' in keys
+    assert '["D", "accel,alt,shift", "Tranduil:PauseDarkening"' in keys
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'sw("Darken pages that stay light", "tranduil.dusk.on"' in settings
+    assert "Only while Tranduil isn't set to Light" in settings

@@ -752,9 +752,10 @@ def add_content_file(zen: Path, name: str, text: str) -> None:
 
 WINDOW_SCRIPTS = ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js", "tranduil-field.js",
                   "tranduil-options.js", "tranduil-column.js", "tranduil-keys.js",
-                  "tranduil-tabmenu.js", "tranduil-pagemenu.js")
+                  "tranduil-tabmenu.js", "tranduil-pagemenu.js", "tranduil-dusk.js")
 SETTINGS_FILES = ("tranduil-settings.xhtml", "tranduil-settings.css", "tranduil-settings.mjs")
 SYNC_FILES = ("tranduil-sync-merge.sys.mjs", "tranduil-sync.sys.mjs")
+DUSK_FILES = ("tranduil-dusk-page.sys.mjs", "tranduil-dusk-child.sys.mjs", "tranduil-dusk.sys.mjs")
 
 
 def apply(zen: Path = ZEN) -> None:
@@ -771,6 +772,8 @@ def apply(zen: Path = ZEN) -> None:
         add_content_file(zen, name, (ROOT / "zen" / "settings" / name).read_text(encoding="utf-8"))
     for name in SYNC_FILES:
         add_content_file(zen, name, (ROOT / "zen" / "sync" / name).read_text(encoding="utf-8"))
+    for name in DUSK_FILES:
+        add_content_file(zen, name, (ROOT / "zen" / "dusk" / name).read_text(encoding="utf-8"))
 
 
 def main() -> int:

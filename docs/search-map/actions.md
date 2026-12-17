@@ -39,10 +39,25 @@ Set in `zen/tranduil-keys.js` and `scripts/zapply.py`.
 | Ctrl+Alt+I | Web Inspector (opens or closes the developer tools) | nothing (Ctrl+Shift+I and F12 still do the same) |
 | Ctrl+Alt+J | JavaScript Console | nothing (Ctrl+Shift+K still does) |
 | Ctrl+Alt+C | Inspect Element (the element picker) | nothing (Ctrl+Shift+C still does) |
+| Ctrl+Shift+D | Darken This Site: the site you're on darkened, or left as it is, the other way from now; kept for the site, for this page only in a private tab. Only with Settings › Appearance › Darken pages that stay light on, and Tranduil dark | Zen: pin the tab |
+| Ctrl+Alt+Shift+D | Pause Darkening: every page as its site made it, until pressed again or Tranduil quits | nothing |
 
-Not yet: Darken (Ctrl+Shift+D), Hide Elements (Ctrl+Shift+H) and Hidden on This Site
-(Ctrl+Shift+U) wait for those features; focusing a split's left or right page (Search gives it no
-key either).
+Not yet: Hide Elements (Ctrl+Shift+H) and Hidden on This Site (Ctrl+Shift+U) wait for that
+feature; focusing a split's left or right page (Search gives it no key either).
+
+## Dark pages
+
+Search's Dusk.swift and DuskColours.swift, the page script carried over with only its names
+changed (`zen/dusk/`). A window actor loads it into a sandbox of its own in each http or https
+document, every frame, as the document starts. One difference: Search looks at a site it doesn't
+know yet from outside the page and puts nothing into a page that turns out dark; Firefox can't hold
+a page's first frame back while it is looked at, so the script goes into every page while
+darkening is on and measures from inside, before the first frame, as Search's script does in a
+frame. Checked headless 17 Dec 2026, by the drawn page's pixels: a light page goes dark in its own
+colours with its picture untouched; a dark page is left alone; Ctrl+Shift+D switches the site off
+and on and is kept; the pause puts every page back and says so; the setting off, and Tranduil set
+to Light, darken nothing. Not done: the shade under the page past its end, a site card switch, and
+watching a page again after it moves to an address of its own (history.pushState).
 
 ## Right-click menus
 
