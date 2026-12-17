@@ -706,7 +706,7 @@ def add_content_file(zen: Path, name: str, text: str) -> None:
 
 WINDOW_SCRIPTS = ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js", "tranduil-field.js",
                   "tranduil-options.js", "tranduil-column.js", "tranduil-keys.js",
-                  "tranduil-tabmenu.js")
+                  "tranduil-tabmenu.js", "tranduil-pagemenu.js")
 SETTINGS_FILES = ("tranduil-settings.xhtml", "tranduil-settings.css", "tranduil-settings.mjs")
 SYNC_FILES = ("tranduil-sync-merge.sys.mjs", "tranduil-sync.sys.mjs")
 

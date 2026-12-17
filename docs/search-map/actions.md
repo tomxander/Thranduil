@@ -46,5 +46,10 @@ developer tools' Option keys (Ctrl+Alt+I, J, C); focusing a split's left or righ
 |---|---|
 | The column | Search's (tranduil-column.js), checked 17 Dec 2026 |
 | A tab or pin | Search's order and words (tranduil-tabmenu.js), checked 17 Dec 2026; Site Information opens Firefox's Page Info |
-| The page, a link, an image | not checked yet |
-| The address field | not checked yet |
+| The page, a link, an image, selected words | Search's (tranduil-pagemenu.js), checked with real right-clicks 17 Dec 2026: a link offers Open Link in New Tab, in Split View, in Private Tab, Download Linked File, Copy Link, Copy Clean Link; an image Open Image in New Tab, Download Image, Copy Image, Copy Image Address; selected words Copy and Search; every page back, forward, reload and Inspect Element; a page whose address carries trackers, Copy Clean Link |
+| The address field | Firefox's, with Paste and Go; Ctrl+Return opens in a new tab behind, Ctrl+Shift+Return in front, as Search's |
+
+## Settings
+
+One tab, as Search's (Browser.swift:242-256). Every way in opens it, Firefox's pane names mapped to
+Search's sections; Firefox's own settings page only from About › Every setting Firefox has.
