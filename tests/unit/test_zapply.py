@@ -885,3 +885,29 @@ def test_the_tabs_menu_has_searchs_split_view_items():
     keys = (zapply.ROOT / "zen" / "tranduil-keys.js").read_text(encoding="utf-8")
     assert '["N", "accel,alt", "Tranduil:SplitPage"' in keys and '"zen-new-empty-split-view"' in keys
     assert "tranduil-split.js" in zapply.WINDOW_SCRIPTS
+def test_the_spaces_at_the_foot_are_searchs():
+    """Search's SpaceDot and SpaceButtons (Spaces.swift:1364-1900): Zen's row of space buttons drawn
+    Search's way, the dot by default, a button per space, dots and the + as switches in Settings."""
+    assert "tranduil-spacebar.js" in zapply.WINDOW_SCRIPTS
+    assert zapply.SPACEBAR_FILES == ("tranduil-spacebar.sys.mjs",)
+    script = (ROOT / "zen" / "tranduil-spacebar.js").read_text(encoding="utf-8")
+    assert "chrome://browser/content/zen-styles/tranduil-spacebar.sys.mjs" in script
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    for row in ('sw("One button per space", "tranduil.spaces.buttons"',
+                'sw("Other spaces as dots", "tranduil.spaces.dots"',
+                'sw("A + after the last space", "tranduil.spaces.plus"'):
+        assert row in settings
+    look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
+    assert '#zen-workspaces-button[tranduil-spacebar="dot"]' in look
+    assert "#zen-workspaces-button[tranduil-dots]" in look
+
+
+def test_spacebar_files_are_shipped(tmp_path):
+    zen = tmp_path / "zen"
+    (zen / "src" / "zen" / "common").mkdir(parents=True)
+    (zen / "src" / "zen" / "common" / "jar.inc.mn").write_text(
+        "        content/browser/zen-styles/zen-browser-ui.css    (x)\n", encoding="utf-8")
+    for name in zapply.SPACEBAR_FILES:
+        zapply.add_content_file(zen, name, (ROOT / "zen" / "spacebar" / name).read_text(encoding="utf-8"))
+    jar = (zen / "src" / "zen" / "common" / "jar.inc.mn").read_text(encoding="utf-8")
+    assert "content/browser/zen-styles/tranduil-spacebar.sys.mjs" in jar

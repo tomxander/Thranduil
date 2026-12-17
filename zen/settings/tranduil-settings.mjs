@@ -351,6 +351,17 @@ const SECTIONS = [
     ],
     advanced: [
       sw("Go back to the pinned page when a pin is opened again", "zen.pinned-tab-manager.restore-pinned-tabs-to-pinned-url"),
+      // Search's More for spaces (SettingsIndex.swift:829-845).
+      sw("One button per space", "tranduil.spaces.buttons", {
+        detail: "Every space beside the bookmarks, one click away",
+      }),
+      sw("Other spaces as dots", "tranduil.spaces.dots", {
+        detail: "The space you're in keeps its icon",
+      }),
+      sw("A + after the last space", "tranduil.spaces.plus", {
+        def: true,
+        detail: "Makes a new space, as New Space… in the space's menu does",
+      }),
     ],
   },
   { separator: true },
