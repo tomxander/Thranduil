@@ -867,3 +867,21 @@ def test_the_menu_button_opens_searchs_menu_bar():
     # Never Search's name for the product: Tranduil's About and Quit.
     assert "About Search" not in js and "Quit Search" not in js
     assert "tranduil-menu.js" in zapply.WINDOW_SCRIPTS
+
+
+def test_the_tabs_menu_has_searchs_split_view_items():
+    # App.swift:395-427 and Browser.swift:5488-5830: Split Current Page (which says Separate Split
+    # Tabs on a split), Add Page to Split View on a split with room, Focus Left and Right Page, Swap
+    # Pages, Separate Split Tabs, Close Both (or All) Pages. Ctrl+Alt+N is Search's Option+Cmd+N,
+    # and on a split it separates it, as Search's does: Zen's own key there only added a page.
+    menu = (zapply.ROOT / "zen" / "tranduil-menu.js").read_text(encoding="utf-8")
+    for words in ('"Split Current Page"', '"Separate Split Tabs"', '"Add Page to Split View"', '"Focus Left Page"',
+                  '"Focus Right Page"', '"Swap Pages"', '"Close Both Pages"', '"Close All Pages"'):
+        assert words in menu, words
+    split = (zapply.ROOT / "zen" / "tranduil-split.js").read_text(encoding="utf-8")
+    for part in ("window.TranduilSplit = ", "key()", "addPage()", "focus(onLeft)", "swap()", "separate()", "closeAll()",
+                 "window.gZenViewSplitter", ".createEmptySplit(", ".unsplitCurrentView()", "MAX_TABS"):
+        assert part in split, part
+    keys = (zapply.ROOT / "zen" / "tranduil-keys.js").read_text(encoding="utf-8")
+    assert '["N", "accel,alt", "Tranduil:SplitPage"' in keys and '"zen-new-empty-split-view"' in keys
+    assert "tranduil-split.js" in zapply.WINDOW_SCRIPTS

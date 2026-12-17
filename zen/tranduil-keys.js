@@ -43,6 +43,9 @@
     // Hide Elements… and Hidden on This Site… (Shortcuts.swift:297-298; tranduil-veil.js).
     ["H", "accel,shift", "Tranduil:HideElements", () => window.TranduilVeilUI?.toggleHiding()],
     ["U", "accel,shift", "Tranduil:HiddenOnThisSite", () => window.TranduilVeilUI?.review()],
+    // Split Current Page (Shortcuts.swift:332, Option+Cmd+N): on a split, it takes it apart
+    // (tranduil-split.js).
+    ["N", "accel,alt", "Tranduil:SplitPage", () => window.TranduilSplit?.key()],
     // Paste and Go (Tabs › Paste and Go, App.swift:2624-2637).
     ["V", "accel,shift", "Tranduil:PasteAndGo", () => pasteAndGo()],
   ];
@@ -114,6 +117,7 @@
     "key_togglePictureInPicture", // Ctrl+Shift+]: video picture-in-picture (Ctrl+Shift+P now)
     "zen-copy-url-markdown", // Ctrl+Alt+Shift+C: copy as Markdown
     "key_browserConsole", // Ctrl+Shift+J: browser console
+    "zen-new-empty-split-view", // Ctrl+Alt+N: Zen's empty split, which only added a page on a split
   ];
 
   function switchOff() {
