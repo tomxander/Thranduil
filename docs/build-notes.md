@@ -157,7 +157,7 @@ Measured on Tom's PC, 17 Dec 2026:
 | `zbuild.py build` again after `zbuild.py layer` (the import touches most of the tree) | 58 min |
 | `zbuild.py package` | 3 min |
 
-`obj-release` takes about the same disk space as the dev objdir. Both run on one PC at once; a
+`obj-release` takes 5.4 GB (the dev objdir, with debug info and tests, 16 GB). Both run on one PC at once; a
 release build slows the quick rebuilds while it runs.
 
 Checked headless on the packaged release build (`dist\tranduil\tranduil.exe`, Marionette in a
