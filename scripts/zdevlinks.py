@@ -9,6 +9,9 @@ grant. Such a process couldn't open dependentlibs.list, the first file it reads,
 installed Tranduil has real files, so only dev builds need this. Run after every build.
 
     python scripts/zdevlinks.py            # dist/bin from the work folder
+
+It also marks the build so every profile drops its compiled scripts at the next start (see
+mark_for_purge): without that, a profile kept running scripts from before a quick rebuild.
 """
 import shutil
 import sys
@@ -38,9 +41,20 @@ def unlink(bin_dir: Path, names=MUST_BE_REAL) -> list[str]:
     return changed
 
 
+def mark_for_purge(bin_dir: Path) -> None:
+    """Writes .purgecaches in the GRE and app folders: Firefox keeps each profile's compiled scripts
+    and drops them at the next start when it finds this file (nsAppRunner.cpp, FILE_INVALIDATE_CACHES).
+    A full build writes it; mach build faster doesn't, so a profile kept running scripts from before
+    a quick rebuild."""
+    for folder in (Path(bin_dir), Path(bin_dir) / "browser"):
+        if folder.is_dir():
+            (folder / ".purgecaches").write_text("")
+
+
 def main() -> int:
     changed = unlink(workdir.BIN)
-    print(f"zdevlinks: {', '.join(changed) if changed else 'nothing to change'} in {workdir.BIN}")
+    mark_for_purge(workdir.BIN)
+    print(f"zdevlinks: {', '.join(changed) if changed else 'nothing to change'} in {workdir.BIN}; caches marked to purge")
     return 0
 
 

@@ -52,3 +52,15 @@ def test_the_rebuild_scripts_run_it():
     for name in ("zen-ui.sh", "zen-prefs.sh", "zen-build.sh"):
         text = (ROOT / "scripts" / "zen-shell" / name).read_text(encoding="utf-8")
         assert "scripts/zdevlinks.py" in text, name
+
+
+def test_a_build_marks_the_app_folder_so_profiles_drop_old_scripts(tmp_path):
+    # Firefox keeps compiled scripts per profile and drops them when it finds .purgecaches in the
+    # app folder (nsAppRunner.cpp, FILE_INVALIDATE_CACHES); a full build writes it, a quick rebuild
+    # didn't, so a profile used on screen kept running scripts from before the change (Tom,
+    # 17 Dec 2026).
+    app = tmp_path / "browser"
+    app.mkdir()
+    zdevlinks.mark_for_purge(tmp_path)
+    assert (app / ".purgecaches").exists()
+    assert (tmp_path / ".purgecaches").exists()
