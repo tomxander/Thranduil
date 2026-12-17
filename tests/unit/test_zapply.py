@@ -987,6 +987,21 @@ def test_second_batch_of_searchs_gaps():
     assert 'item("Edit Site Style…", editSiteStyle' in view
 
 
+def test_third_batch_of_searchs_gaps():
+    """What plays in other tabs at the column's foot (Player.swift); Keep This Site Awake in the tab
+    menu, never slept or closed on its own (Sleep.swift); the video floating out of a tab you leave,
+    also in Set Up Like Arc."""
+    assert "tranduil-player.js" in zapply.WINDOW_SCRIPTS
+    player = (ROOT / "zen" / "tranduil-player.js").read_text(encoding="utf-8")
+    assert "mediaController" in player
+    menu = (ROOT / "zen" / "tranduil-tabmenu.js").read_text(encoding="utf-8")
+    assert '"tranduil-tab-awake", "Keep This Site Awake"' in menu
+    options = (ROOT / "zen" / "tranduil-options.js").read_text(encoding="utf-8")
+    assert "window.TranduilAwake.keeps(tab)" in options
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'pick("Float the video on its own", "media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled"' in settings
+
+
 def test_an_empty_split_page_offers_open_tabs_as_searchs():
     """Search's OpenTabs (SplitView.swift:424-523): "Or bring in an open tab" under the field on the
     empty page of a split, picked as a result of the field is, so Zen fills the page with it."""

@@ -4,14 +4,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setUp, looksLikeArc, restore, said } from "../../zen/arc/tranduil-arc.sys.mjs";
 
-const plain = { layout: "top", spaces: false, floating: false, closeAfter: 0, peek: "none", pinsKeep: false };
-const arc = { layout: "left", spaces: true, floating: true, closeAfter: 12, peek: "shift", pinsKeep: true };
+const plain = { layout: "top", spaces: false, floating: false, closeAfter: 0, float: false, peek: "none", pinsKeep: false };
+const arc = { layout: "left", spaces: true, floating: true, closeAfter: 12, float: true, peek: "shift", pinsKeep: true };
 
 test("only what is off is turned on, with Arc's own choices", () => {
   const { next, changed } = setUp(plain);
   assert.deepEqual(next, arc);
   assert.deepEqual(changed, ["tabs on the left", "Spaces", "pins keep their site", "the floating new tab",
-    "tabs close after 12 hours", "Shift-click peeks at a link"]);
+    "tabs close after 12 hours", "the video floats on its own", "Shift-click peeks at a link"]);
 });
 
 test("a choice already made stays as it is", () => {
@@ -39,6 +39,6 @@ test("the right side counts as tabs at the side; icons only doesn't", () => {
 
 test("Undo writes back only what differs", () => {
   const now = { ...arc, closeAfter: 24 };
-  assert.deepEqual(restore(now, plain), { layout: "top", spaces: false, floating: false, closeAfter: 0, peek: "none", pinsKeep: false });
+  assert.deepEqual(restore(now, plain), { layout: "top", spaces: false, floating: false, closeAfter: 0, float: false, peek: "none", pinsKeep: false });
   assert.deepEqual(Object.keys(restore({ ...plain, layout: "left" }, plain)), ["layout"]);
 });

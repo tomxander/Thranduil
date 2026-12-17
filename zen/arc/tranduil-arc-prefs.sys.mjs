@@ -26,6 +26,7 @@ export function readState() {
     spaces: P.getBoolPref("tranduil.spaces.on", false),
     floating: P.getBoolPref("zen.urlbar.replace-newtab", false),
     closeAfter: P.getIntPref("tranduil.tabs.closeAfter.hours", 0),
+    float: P.getBoolPref("media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled", false),
     peek: P.getStringPref("zen.glance.activation-modifiers", "shift"),
     pinsKeep: P.getBoolPref("zen.glance.open-essential-external-links", true),
   };
@@ -47,6 +48,9 @@ function write(changes) {
   }
   if ("closeAfter" in changes) {
     P.setIntPref("tranduil.tabs.closeAfter.hours", changes.closeAfter);
+  }
+  if ("float" in changes) {
+    P.setBoolPref("media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled", changes.float);
   }
   if ("peek" in changes) {
     P.setStringPref("zen.glance.activation-modifiers", changes.peek);

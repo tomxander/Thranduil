@@ -4,7 +4,8 @@
  *   Page, Edit Pinned URL] · Open in Split View ·
  *   Move to New Window
  *   ———
- *   Rename · Duplicate · Site Information… · [Block Ads and Trackers] · Copy Address · Copy as Markdown Link · Copy Clean Link ·
+ *   Rename · Duplicate · Site Information… · [Block Ads and Trackers] · [Keep This Site Awake] ·
+ *   Copy Address · Copy as Markdown Link · Copy Clean Link ·
  *   Share… · Mute Tab · Put to Sleep
  *   ———
  *   Close Tab · Close Other Tabs · Close Tabs Above · Close Tabs Below · Reopen Closed Tab
@@ -47,7 +48,7 @@
     "context_zenMoveToFolder", "context_pinTab", "context_unpinTab", "context_zen-add-essential",
     "context_zen-remove-essential", "context_zen-reset-pinned-tab",
     "context_zen-edit-pinned-page", "context_zenSplitTabs", "context_openTabInWindow", "-",
-    "context_zen-edit-tab-title", "context_duplicateTab", "tranduil-tab-info", "tranduil-tab-shield", "tranduil-tab-copy",
+    "context_zen-edit-tab-title", "context_duplicateTab", "tranduil-tab-info", "tranduil-tab-shield", "tranduil-tab-awake", "tranduil-tab-copy",
     "tranduil-tab-copy-markdown", "tranduil-tab-copy-clean", "context_shareTabURL", "context_toggleMuteTab",
     "context_unloadTab", "-",
     "context_closeTab", "context_closeOtherTabs", "context_closeTabsToTheStart", "context_closeTabsToTheEnd",
@@ -97,6 +98,11 @@
           TranduilShield.pause(host, TranduilShield.isPaused(host) ? false : true);
           browser.reload();
         }
+      }),
+      // Search's site card switch (SiteCard.swift:463): never slept or closed on its own.
+      item("tranduil-tab-awake", "Keep This Site Awake", () => {
+        const t = tab();
+        window.TranduilAwake?.keep(t, !window.TranduilAwake.keeps(t));
       }),
       item("tranduil-tab-copy", "Copy Address", () => copy(tabs().map(t => t.linkedBrowser.currentURI.displaySpec).join("\n"))),
       item("tranduil-tab-copy-markdown", "Copy as Markdown Link", () =>
@@ -184,6 +190,13 @@
       shield.hidden = !single || !web || !TranduilShield.on;
       shield.setAttribute("type", "checkbox");
       shield.setAttribute("checked", String(web && !TranduilShield.isPaused(uri.host)));
+    }
+    const awake = document.getElementById("tranduil-tab-awake");
+    if (awake) {
+      const host = window.TranduilAwake?.host(tab());
+      awake.hidden = !single || !host;
+      awake.setAttribute("type", "checkbox");
+      awake.setAttribute("checked", String(!!host && window.TranduilAwake.keeps(tab())));
     }
     // Close Other / Above / Below are only offered where there's something to close.
     for (const id of ["context_closeOtherTabs", "context_closeTabsToTheStart", "context_closeTabsToTheEnd"]) {
