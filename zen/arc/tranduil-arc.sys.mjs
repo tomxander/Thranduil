@@ -2,7 +2,7 @@
  * button turns on Arc's way, only what is off, with Arc's own choices; a choice already made stays.
  * Undo puts back what was there, writing only what differs.
  *
- * Search's list, as far as Tranduil has the pieces: tabs on the left, pins keep their site (a link
+ * Search's list, as far as Tranduil has the pieces: tabs on the left, Spaces, pins keep their site (a link
  * to another site opens in a peek over the pin), the floating new tab, tabs that close after 12
  * hours, Shift-click peeks at a link. Search's pinned rows, the video that floats on its own and
  * swipe back closing a link's tab aren't in Tranduil yet, so they are left out, not claimed.
@@ -12,6 +12,7 @@
 
 const STEPS = [
   { key: "layout", off: s => s.layout != "left", on: () => "left", said: "tabs on the left" },
+  { key: "spaces", off: s => !s.spaces, on: () => true, said: "Spaces" },
   { key: "pinsKeep", off: s => !s.pinsKeep, on: () => true, said: "pins keep their site" },
   { key: "floating", off: s => !s.floating, on: () => true, said: "the floating new tab" },
   { key: "closeAfter", off: s => !s.closeAfter, on: () => 12, said: "tabs close after 12 hours" },

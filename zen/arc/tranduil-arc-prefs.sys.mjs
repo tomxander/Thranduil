@@ -23,6 +23,7 @@ function layout() {
 export function readState() {
   return {
     layout: layout(),
+    spaces: P.getBoolPref("tranduil.spaces.on", false),
     floating: P.getBoolPref("zen.urlbar.replace-newtab", false),
     closeAfter: P.getIntPref("tranduil.tabs.closeAfter.hours", 0),
     peek: P.getStringPref("zen.glance.activation-modifiers", "shift"),
@@ -37,6 +38,9 @@ function write(changes) {
     P.setBoolPref("zen.tabs.vertical.right-side", v == "right");
     P.setBoolPref("tranduil.sidebar.narrowed", false);
     P.setBoolPref("zen.view.sidebar-expanded", v != "icons");
+  }
+  if ("spaces" in changes) {
+    P.setBoolPref("tranduil.spaces.on", changes.spaces);
   }
   if ("floating" in changes) {
     P.setBoolPref("zen.urlbar.replace-newtab", changes.floating);

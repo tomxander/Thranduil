@@ -63,7 +63,7 @@ function draw() {
     arc.textContent = "Set Up Like Arc";
   }
   $("arc-line").textContent = arcSaid
-    ?? "Tabs on the left, a floating field for new tabs, Shift-click to peek, and tabs that close after 12 hours.";
+    ?? "Tabs on the left, spaces, a floating field for new tabs, Shift-click to peek, and tabs that close after 12 hours.";
   const yes = isDefault();
   $("default").hidden = yes;
   if (yes) {

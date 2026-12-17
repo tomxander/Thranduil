@@ -463,8 +463,8 @@ const SECTIONS = [
           {
             type: "button",
             label: "Set Up Like Arc",
-            detail: "Tabs on the left, a floating field for new tabs, Shift-click to peek, and tabs that close after 12 hours",
-            prefs: ["tranduil.arc.before", "zen.tabs.vertical", "zen.tabs.vertical.right-side", "zen.view.sidebar-expanded",
+            detail: "Tabs on the left, spaces, a floating field for new tabs, Shift-click to peek, and tabs that close after 12 hours",
+            prefs: ["tranduil.arc.before", "tranduil.spaces.on", "zen.tabs.vertical", "zen.tabs.vertical.right-side", "zen.view.sidebar-expanded",
               "zen.urlbar.replace-newtab", "tranduil.tabs.closeAfter.hours", "zen.glance.activation-modifiers",
               "zen.glance.open-essential-external-links"],
             text: () => likeArc().undoable ? "Undo" : likeArc().set ? "Set up" : "Set Up",
@@ -480,6 +480,14 @@ const SECTIONS = [
               migratorKey: "arc",
             });
           }, { icon: B + "import.svg", detail: "Your spaces, pinned tabs and folders, read from Arc on this PC" }),
+        ],
+      },
+      {
+        rows: [
+          // Search's Spaces switch (SettingsIndex.swift:818); Tranduil's spaces are Zen's.
+          sw("Spaces", "tranduil.spaces.on", {
+            detail: "Separate sets of tabs, switched from the foot of the column or with a swipe",
+          }),
         ],
       },
       {

@@ -10,9 +10,11 @@
  * The pure parts, so node can test them (tests/js/spacebar.test.mjs); tranduil-spacebar.js draws.
  * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
 
-/** What the foot shows: "dot", "buttons", or "none" (a private window, or no spaces). */
-export function footMode({ buttons, spaces, privateWindow }) {
-  if (privateWindow || spaces < 1) {
+/** What the foot shows: "dot", "buttons", or "none" (a private window, no spaces, or Spaces off).
+ *  Spaces are off until turned on, as Search's (Browser.showsSpaces); two or more spaces already
+ *  made count as on, so turning nothing on never hides them. */
+export function footMode({ on, buttons, spaces, privateWindow }) {
+  if (privateWindow || spaces < 1 || (!on && spaces < 2)) {
     return "none";
   }
   return buttons ? "buttons" : "dot";

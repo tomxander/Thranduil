@@ -21,7 +21,7 @@
 (() => {
   const { footMode, spaceColour } = ChromeUtils.importESModule(
     "chrome://browser/content/zen-styles/tranduil-spacebar.sys.mjs");
-  const PREFS = ["tranduil.spaces.buttons", "tranduil.spaces.dots", "tranduil.spaces.plus"];
+  const PREFS = ["tranduil.spaces.on", "tranduil.spaces.buttons", "tranduil.spaces.dots", "tranduil.spaces.plus"];
 
   const row = () => document.getElementById("zen-workspaces-button");
   const foot = () => document.getElementById("zen-sidebar-foot-buttons");
@@ -47,6 +47,7 @@
     }
     const spaces = gZenWorkspaces.getWorkspaces?.() ?? [];
     const mode = footMode({
+      on: Services.prefs.getBoolPref("tranduil.spaces.on", false),
       buttons: Services.prefs.getBoolPref("tranduil.spaces.buttons", false),
       spaces: spaces.length,
       privateWindow: PrivateBrowsingUtils.isWindowPrivate(window),

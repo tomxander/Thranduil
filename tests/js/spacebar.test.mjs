@@ -5,15 +5,21 @@ import assert from "node:assert/strict";
 import { footMode, slots, spaceColour, slotWidth } from "../../zen/spacebar/tranduil-spacebar.sys.mjs";
 
 test("the dot unless a button per space is asked for; nothing in a private window", () => {
-  assert.equal(footMode({ buttons: false, spaces: 3, privateWindow: false }), "dot");
-  assert.equal(footMode({ buttons: true, spaces: 3, privateWindow: false }), "buttons");
-  assert.equal(footMode({ buttons: true, spaces: 3, privateWindow: true }), "none");
-  assert.equal(footMode({ buttons: false, spaces: 0, privateWindow: false }), "none");
+  assert.equal(footMode({ on: true, buttons: false, spaces: 3, privateWindow: false }), "dot");
+  assert.equal(footMode({ on: true, buttons: true, spaces: 3, privateWindow: false }), "buttons");
+  assert.equal(footMode({ on: true, buttons: true, spaces: 3, privateWindow: true }), "none");
+  assert.equal(footMode({ on: true, buttons: false, spaces: 0, privateWindow: false }), "none");
 });
 
 test("one space still has its button: it is the way to the menu", () => {
-  assert.equal(footMode({ buttons: true, spaces: 1, privateWindow: false }), "buttons");
-  assert.equal(footMode({ buttons: false, spaces: 1, privateWindow: false }), "dot");
+  assert.equal(footMode({ on: true, buttons: true, spaces: 1, privateWindow: false }), "buttons");
+  assert.equal(footMode({ on: true, buttons: false, spaces: 1, privateWindow: false }), "dot");
+});
+
+test("spaces off (Search's default) shows nothing, unless there are spaces already to go between", () => {
+  assert.equal(footMode({ on: false, buttons: false, spaces: 1, privateWindow: false }), "none");
+  assert.equal(footMode({ on: false, buttons: true, spaces: 1, privateWindow: false }), "none");
+  assert.equal(footMode({ on: false, buttons: false, spaces: 2, privateWindow: false }), "dot");
 });
 
 test("a button per space and the + after the last, unless the + is off (SpaceButtons.slots)", () => {
