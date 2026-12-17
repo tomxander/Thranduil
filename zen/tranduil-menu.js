@@ -27,6 +27,7 @@
   const sidebar = () => Services.prefs.getBoolPref("zen.tabs.vertical", true);
   const finding = () => !!window.gFindBarInitialized && !gFindBar.hidden;
   const isPrivate = () => PrivateBrowsingUtils.isWindowPrivate(window);
+  const split = () => window.TranduilSplit;
 
   function copy(text) {
     Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(text);
@@ -199,6 +200,18 @@
     item("Next Tab", "Browser:NextTab"),
     item("Previous Tab", "Browser:PrevTab"),
     item("Search Tabs…", "Browser:SearchTabs"),
+    SEP,
+    // Split view (App.swift:395-427; tranduil-split.js). Focus Left and Right have no key: Search's
+    // are Control+Cmd+arrows, and Ctrl+Win+arrows are Windows' own.
+    item(() => split().splitTitle, () => split().key(), { off: () => !split().canSplit, key: keyFor("Tranduil:SplitPage") }),
+    item("Add Page to Split View", () => split().addPage(), { when: () => split().on, off: () => !split().canAdd }),
+    item("Focus Left Page", () => split().focus(true), { off: () => !split().on }),
+    item("Focus Right Page", () => split().focus(false), { off: () => !split().on }),
+    item("Swap Pages", () => split().swap(), { off: () => !split().on }),
+    item("Separate Split Tabs", () => split().separate(), {
+      when: () => split().splitTitle == "Split Current Page", off: () => !split().on,
+    }),
+    item(() => split().count > 2 ? "Close All Pages" : "Close Both Pages", () => split().closeAll(), { off: () => !split().on }),
     SEP,
     item(() => tab().pinned ? "Unpin Tab" : "Pin Tab", "cmd_zenTogglePinTab", {
       off: () => !tab().pinned && (!isWeb() || isPrivate()),

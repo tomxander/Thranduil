@@ -44,7 +44,9 @@ Set in `zen/tranduil-keys.js` and `scripts/zapply.py`.
 | Ctrl+Shift+H | Hide Elements…: point at anything on the page and it goes, kept for the site | the history library (Ctrl+Y now) |
 | Ctrl+Shift+U | Hidden on This Site…: the list, with the way back | nothing |
 
-Not yet: focusing a split's left or right page (Search gives it no key either).
+| Ctrl+Alt+N | Split Current Page: an empty page beside this one; two to four tabs picked, those side by side; on a split, the split taken apart, as Search's does | Zen: new empty split (which on a split only added a page) |
+
+Focus Left Page and Focus Right Page have no key: Search's are Control+Cmd+Left and Right, and Ctrl+Win+arrows belong to Windows.
 
 ## Dark pages
 
@@ -66,12 +68,15 @@ Search's menu bar (App.swift:103-640) in the column's menu button (`zen/tranduil
 Tranduil and Check for Updates… (Restart to Update when one waits), then File, Edit, View, Tabs,
 Bookmarks and History as submenus in Search's order and words, then Settings…, Passwords… and Quit
 Tranduil. Each item shows its key and is greyed when Search's is. History lists the last eight
-places and the last ten closed tabs.
+places and the last ten closed tabs. Tabs has Search's split view items (`zen/tranduil-split.js`):
+Split Current Page (Separate Split Tabs on a split), Add Page to Split View, Focus Left and Right
+Page, Swap Pages, Separate Split Tabs, and Close Both (or All) Pages. Checked headless 18 Dec 2026.
+An empty page Zen hasn't been given an address goes when you leave it, where Search keeps it.
 
 Left out, because Tranduil can't do them yet: Profile, Export Spaces, Export History, Share,
 Export as PDF (Print offers it), Substitutions, Spelling and Grammar, Show Toolbar, Tabs Wear,
 Tab Memory, Fold and Unfold All Groups, the site-data reload, Side Panel, Summarize and Ask, Capture,
-Edit Site Style, Developer Mode, Previous and Next Visited Tab, the split view items, Change Letter
+Edit Site Style, Developer Mode, Previous and Next Visited Tab, Change Letter
 and pins as rows, Open in Small Window, Add This Page to New Tabs, Show Bookmarks Bar, the bookmarks
 listed under Bookmarks, Archived Tabs, What's New, Welcome, the Window menu and Help.
 
