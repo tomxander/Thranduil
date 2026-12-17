@@ -80,6 +80,14 @@
     });
     const timer = setInterval(tidy, MINUTE);
     window.addEventListener("unload", () => clearInterval(timer));
+    // The helm under the lights when the titled column is too narrow for it beside them
+    // (Side.swift:247-250): the row needs 216 (tranduil-look.css).
+    const toolbox = document.getElementById("navigator-toolbox");
+    const helm = new ResizeObserver(() => {
+      document.documentElement.toggleAttribute("tranduil-helm-below", toolbox.getBoundingClientRect().width < 216);
+    });
+    helm.observe(toolbox);
+    window.addEventListener("unload", () => helm.disconnect(), { once: true });
     // Folder sync (off unless turned on in Settings): one for the whole app, started by the first
     // window, with a pass whenever a window comes forward.
     try {

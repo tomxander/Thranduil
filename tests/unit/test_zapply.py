@@ -540,3 +540,80 @@ def test_folded_close_cross_is_searchs():
     assert ":not([pinned])[visuallyselected]:hover .tab-close-button" in css
     assert "transition: opacity var(--tr-quick) 0.5s, visibility 0s linear 0.5s !important;" in css
     assert "width: 13px !important;" in css
+
+
+def test_ctrl_t_makes_a_blank_tab_at_once():
+    # Search's launch(): a real blank tab at the end, its tile showing, the field over its page,
+    # the address loading into that tab (Browser.swift:5919-5971, 6029-6093). Zen's floating field
+    # with no tab is Search's "floating new tab", off by default.
+    assert zapply.PREFS["zen.urlbar.replace-newtab"] is False
+    assert zapply.PREFS["browser.newtabpage.enabled"] is False
+    field = (zapply.ROOT / "zen" / "tranduil-field.js").read_text(encoding="utf-8")
+    assert "BrowserCommands.openTab" in field and '"Browser:OpenLocation"' in field
+
+
+def test_a_blank_tile_shows_searchs_search_plus_mark():
+    # SideIcons.swift:245-268: a blank tab's tile shows plus.magnifyingglass, 11 pt, ink when live.
+    css = LOOK_TEXT()
+    assert '[tranduil-blank]:is(:not([image]), [image^="chrome://branding/"]) .tab-content::before' in css
+
+
+def test_the_live_grey_glides_to_a_new_tab():
+    # Search glides the live fill to a new tab (LiveMatch, Side.swift:605); the follow that opening
+    # starts must not jump it there first.
+    glide = (zapply.ROOT / "zen" / "tranduil-glide.js").read_text(encoding="utf-8")
+    assert "glidePending" in glide and "if (!glidePending)" in glide
+    # Its own transition events don't count as rows moving.
+    assert "e.target !== glide" in glide
+    # Rows around a new tab nudge its target by a pixel or two each frame; those wait for the landing.
+    assert "const NUDGE = 4;" in glide
+
+
+def test_folded_tile_tooltips_are_searchs():
+    # SideIcons.swift:74-87, AtRest.swift:58-110: the title ("New Tab" if none); where the page is
+    # (host without www., a port that isn't the scheme's, "Not secure — " over http); then marks
+    # joined " · " (Private, Recording, Muted or Playing sound).
+    js = (zapply.ROOT / "zen" / "tranduil-column.js").read_text(encoding="utf-8")
+    for word in ('"New Tab"', '"Not secure — "', '" · "', '"Muted"', '"Playing sound"', '"Private"', '"Recording"'):
+        assert word in js
+    assert "gBrowser.createTooltip" in js
+
+
+def test_the_titled_column_narrows_to_120_with_the_helm_below():
+    # Search's least titled width is 120 (Metrics.sideMin); too narrow for the helm beside the
+    # lights, it gets a 32 high row of its own under them (Side.swift:247-250, 389-397).
+    css = LOOK_TEXT()
+    assert "--zen-toolbox-min-width: 120px !important;" in css
+    assert ':root[tranduil-helm-below][zen-sidebar-expanded="true"] #zen-sidebar-top-buttons' in css
+    options = (zapply.ROOT / "zen" / "tranduil-options.js").read_text(encoding="utf-8")
+    assert '"tranduil-helm-below"' in options and "ResizeObserver" in options
+
+
+def test_zens_least_width_is_searchs_120():
+    # Zen measured its caption buttons for the least width and wrote 254 inline; the edge drag obeys
+    # that, so any drag snapped the column to 254. Search's least is 120 (Design.swift:343).
+    text = _edits_text("ZenVerticalTabsManager.mjs")
+    assert "getSidebarMinWidth() {\n    // Tranduil: Search's least width" in text and "return 120;" in text
+
+
+def test_reload_never_goes_into_the_overflow_menu():
+    # Firefox's overflow sums the top row's buttons side by side; narrowing the titled column moved
+    # reload into a hidden menu and showed a chevron, and widening didn't bring it back. Buttons that
+    # aren't static or relative are left out of the sum, at every width.
+    # Search's top row never overflows: the row isn't overflowable at all, as Zen's foot row isn't.
+    text = _edits_text("ZenCustomizableUI.sys.mjs")
+    assert "overflowable: false," in text
+    olds = " ".join(old for rel, old, new, *_ in zapply.SOURCE_EDITS if rel.endswith("ZenCustomizableUI.sys.mjs"))
+    assert 'overflowable="true"' in olds
+
+
+def test_an_edit_that_deletes_lines_is_applied(tmp_path):
+    # A deletion's new text is part of the old one: finding it doesn't mean the edit is done.
+    z = tmp_path / "zen"
+    f = z / "engine" / "x" / "a.sys.mjs"
+    f.parent.mkdir(parents=True)
+    f.write_text('a="1"\n  drop="me"\n  keep=\n', encoding="utf-8")
+    edit = (("x/a.sys.mjs", '  drop="me"\n  keep=', "  keep="),)
+    zapply.apply_engine_edits(z, edit)
+    zapply.apply_engine_edits(z, edit)
+    assert f.read_text(encoding="utf-8") == 'a="1"\n  keep=\n'

@@ -107,4 +107,68 @@
 
   document.addEventListener("popupshowing", onShowing);
   window.addEventListener("unload", () => document.removeEventListener("popupshowing", onShowing), { once: true });
+
+  /* A folded tile's tooltip, as Search's (SideIcons.swift:74-87): the title, where the page is (a tile
+   * has no room to say it), and what a row would have said beside it. */
+  function where(uri) {
+    try {
+      if (!/^https?$/.test(uri.scheme) || !uri.host) {
+        return null;
+      }
+      let host = uri.host;
+      if (host.startsWith("www.") && host.split(".").length > 2) {
+        host = host.slice(4);
+      }
+      const port = uri.port > 0 && uri.port != (uri.scheme == "https" ? 443 : 80) ? `:${uri.port}` : "";
+      return (uri.scheme == "http" ? "Not secure — " : "") + host + port;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function tip(tab) {
+    const lines = [tab.label || "New Tab"];
+    const address = where(tab.linkedBrowser?.currentURI);
+    if (address) {
+      lines.push(address);
+    }
+    const marks = [];
+    if (PrivateBrowsingUtils.isWindowPrivate(window)) {
+      marks.push("Private");
+    }
+    if (tab.hasAttribute("sharing")) {
+      marks.push("Recording");
+    }
+    if (!tab.hasAttribute("busy")) {
+      if (tab.hasAttribute("muted")) {
+        marks.push("Muted");
+      } else if (tab.hasAttribute("soundplaying")) {
+        marks.push("Playing sound");
+      }
+    }
+    if (marks.length) {
+      lines.push(marks.join(" · "));
+    }
+    return lines.join("\n");
+  }
+
+  function installTooltip() {
+    const createTooltip = gBrowser.createTooltip.bind(gBrowser);
+    gBrowser.createTooltip = event => {
+      createTooltip(event);
+      const tooltip = event.target;
+      const tab = tooltip?.triggerNode?.closest?.(".tabbrowser-tab");
+      const folded = document.documentElement.getAttribute("zen-sidebar-expanded") != "true";
+      if (tab && folded && !tab.hasAttribute("zen-essential") && tooltip.getAttribute("label")) {
+        tooltip.setAttribute("label", tip(tab));
+      }
+    };
+  }
+  // gBrowser comes with the window's delayed startup, after this script runs.
+  const ready = () => (window.gBrowser?.createTooltip ? installTooltip() : setTimeout(ready, 100));
+  if (document.readyState === "complete") {
+    ready();
+  } else {
+    window.addEventListener("load", ready, { once: true });
+  }
 })();

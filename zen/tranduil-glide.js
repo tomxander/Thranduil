@@ -21,6 +21,15 @@
   let followUntil = 0;
   let following = false;
   let glidingUntil = 0;
+  // Where the glide is heading. Mid-glide, a target that moves by a few pixels (rows around a new
+  // tab settling) is left until the glide ends: each new target restarts a CSS transition at full
+  // length, and a target nudged every frame made the glide crawl. A real move still retargets.
+  const NUDGE = 4;
+  let heading = null;
+  let settleTimer = 0;
+  // A new tab is opened, then selected: the follow that opening starts must not jump the
+  // highlight to it in the frame the selection's glide begins (Side.swift:605, 2556-2591).
+  let glidePending = false;
 
   const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -54,6 +63,26 @@
     return r.height > 0 && r.bottom > s.top + 1 && r.top < s.bottom - 1;
   }
 
+  /* The row's fill where it will sit: a new tile or row scales in on its stack (tranduil-look.css,
+     tr-tile-in / tr-row-in), and its scaled box moving each frame would retarget the glide every
+     frame, slowing it to a crawl. The scale is undone about its origin. */
+  function settledRect(tab, bg) {
+    const r = bg.getBoundingClientRect();
+    const stack = tab.querySelector(".tab-stack");
+    const scale = stack ? parseFloat(getComputedStyle(stack).scale) : NaN;
+    if (!stack || !Number.isFinite(scale) || scale <= 0 || Math.abs(scale - 1) < 0.001) {
+      return r;
+    }
+    const t = tab.getBoundingClientRect();
+    const [ox, oy] = getComputedStyle(stack).transformOrigin.split(" ").map(parseFloat);
+    // The stack fills the tab, so its origin sits at the tab's corner plus the origin offset.
+    const x = t.left + ox;
+    const y = t.top + oy;
+    const left = x + (r.left - x) / scale;
+    const top = y + (r.top - y) / scale;
+    return { left, top, width: r.width / scale, height: r.height / scale, bottom: top + r.height / scale };
+  }
+
   /* Puts the highlight on the selected row; `animate` glides it there. */
   function place(animate) {
     const row = rowFor(gBrowser.selectedTab);
@@ -65,7 +94,7 @@
       return;
     }
     const moved = ensureIn(row.space);
-    const r = row.bg.getBoundingClientRect();
+    const r = settledRect(gBrowser.selectedTab, row.bg);
     const c = row.space.getBoundingClientRect();
     const top = r.top - c.top;
     const left = r.left - c.left;
@@ -79,7 +108,17 @@
     glide.toggleAttribute("gliding", now < glidingUntil);
     glide.style.width = `${r.width}px`;
     glide.style.height = `${r.height}px`;
-    glide.style.transform = `translate(${left}px, ${top}px)`;
+    const gliding = now < glidingUntil;
+    const nudged = gliding && !animate && heading &&
+      Math.abs(heading.left - left) < NUDGE && Math.abs(heading.top - top) < NUDGE;
+    if (nudged) {
+      // Put it exactly in place once the glide has landed.
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(() => place(false), glidingUntil - now + 16);
+    } else {
+      heading = { left, top };
+      glide.style.transform = `translate(${left}px, ${top}px)`;
+    }
     glide.style.opacity = visibleIn(row.bg, row.space) ? "1" : "0";
   }
 
@@ -91,7 +130,9 @@
     }
     following = true;
     const step = () => {
-      place(false);
+      if (!glidePending) {
+        place(false);
+      }
       if (performance.now() < followUntil) {
         requestAnimationFrame(step);
       } else {
@@ -105,13 +146,19 @@
     const tabs = gBrowser.tabContainer;
     tabs.addEventListener("TabSelect", () => {
       followUntil = 0; // a glide wins over following
-      requestAnimationFrame(() => place(true));
+      glidePending = true;
+      requestAnimationFrame(() => {
+        glidePending = false;
+        place(true);
+      });
     });
     for (const type of ["TabOpen", "TabClose", "TabMove", "TabPinned", "TabUnpinned", "TabShow", "TabHide"]) {
       tabs.addEventListener(type, follow);
     }
     for (const type of ["transitionrun", "transitionend"]) {
-      tabs.addEventListener(type, e => MOVING.has(e.propertyName) && follow());
+      // The highlight's own glide is a transform too: following it would retarget the glide every
+      // frame, and a new tile's target moves by fractions of a pixel as it scales in.
+      tabs.addEventListener(type, e => e.target !== glide && MOVING.has(e.propertyName) && follow());
     }
     tabs.addEventListener("scroll", follow, true);
     window.addEventListener("resize", follow);

@@ -84,4 +84,22 @@
   } else {
     window.addEventListener("load", start, { once: true });
   }
+
+  // Ctrl+T (and the + row) as Search's launch(): Firefox opens a real blank tab at the end; the field
+  // then floats over it as Ctrl+L floats it, centred, so the address loads into that tab
+  // (Browser.swift:5919-5971). A tab opened with an address of its own gets no field.
+  const openTab = BrowserCommands.openTab.bind(BrowserCommands);
+  BrowserCommands.openTab = (options = {}, ...rest) => {
+    const before = gBrowser.selectedTab;
+    const result = openTab(options, ...rest);
+    const tab = gBrowser.selectedTab;
+    if (tab !== before && !options?.url) {
+      setTimeout(() => {
+        if (gBrowser.selectedTab === tab) {
+          document.getElementById("Browser:OpenLocation")?.doCommand();
+        }
+      }, 0);
+    }
+    return result;
+  };
 })();
