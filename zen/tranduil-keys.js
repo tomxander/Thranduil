@@ -32,6 +32,13 @@
   const OWN = [
     // Passwords (Shortcuts.swift:240).
     ["L", "accel,alt", "Tranduil:Passwords", () => LoginHelper.openPasswordManager(window, { entryPoint: "mainmenu" })],
+    // The developer tools on Option keys (Shortcuts.swift:303, Inspector.swift:23-54): Firefox's
+    // own devtools keys do the work, so the tools open as Ctrl+Shift+I, K and C open them.
+    ["I", "accel,alt", "Tranduil:WebInspector", () => runKey("key_toggleToolbox")],
+    ["J", "accel,alt", "Tranduil:JavaScriptConsole", () => runKey("key_webconsole")],
+    ["C", "accel,alt", "Tranduil:InspectElement", () => runKey("key_inspector")],
+    // Paste and Go (Tabs › Paste and Go, App.swift:2624-2637).
+    ["V", "accel,shift", "Tranduil:PasteAndGo", () => pasteAndGo()],
   ];
   const COMMANDS = {
     // Tabs down the side, or across the top (View › Show Tabs in Sidebar).
@@ -46,6 +53,47 @@
       Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(clean.displaySpec);
     },
   };
+  function runKey(id) {
+    document.getElementById(id)?.doCommand();
+  }
+
+  // Opens the clipboard's address, or searches for its words, in this tab. While typing in a
+  // text box it pastes as plain text instead, as Search's Shift+Cmd+V does there.
+  function pasteAndGo() {
+    const focused = document.commandDispatcher.focusedElement;
+    if (focused && (focused.isContentEditable || /^(input|textarea)$/i.test(focused.localName))) {
+      goDoCommand("cmd_pasteNoFormatting");
+      return;
+    }
+    const text = (readFromClipboard() ?? "").trim();
+    if (!text) {
+      return;
+    }
+    let uri;
+    try {
+      uri = Services.uriFixup.getFixupURIInfo(text, Ci.nsIURIFixup.FIXUP_FLAG_FIX_SCHEME_TYPOS | Ci.nsIURIFixup.FIXUP_FLAG_ALLOW_KEYWORD_LOOKUP).preferredURI;
+    } catch (e) {}
+    if (uri) {
+      openTrustedLinkIn(uri.spec, "current");
+    }
+  }
+
+  // Firefox's own page bindings take Ctrl+Shift+V on every page (paste as plain text), even where
+  // there is nothing to paste into, so the window never hears it. The window catches it first, but
+  // only when the page has no text box in focus: the keyboard's input state is off then.
+  function catchPasteAndGo(event) {
+    if (!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey || event.key.toLowerCase() != "v") {
+      return;
+    }
+    if (document.commandDispatcher.focusedElement?.localName != "browser" ||
+        windowUtils.IMEStatus != Ci.nsIDOMWindowUtils.IME_STATUS_DISABLED) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    pasteAndGo();
+  }
+
   // Firefox's and Zen's keys that Search's take over.
   const OFF = [
     "addBookmarkAsKb", // Ctrl+D: bookmark
@@ -77,6 +125,7 @@
     const watch = new MutationObserver(switchOff);
     watch.observe(document.documentElement, { childList: true, subtree: true });
     window.addEventListener("unload", () => watch.disconnect(), { once: true });
+    window.addEventListener("keydown", catchPasteAndGo, true);
     // Firefox's second picture-in-picture key (Ctrl+Shift+}) has no id.
     for (const key of document.querySelectorAll('key[command="View:PictureInPicture"]')) {
       key.setAttribute("disabled", "true");

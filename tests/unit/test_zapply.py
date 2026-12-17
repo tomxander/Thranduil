@@ -660,6 +660,22 @@ def test_searchs_keys_where_windows_has_no_other_meaning():
     assert zapply.PREFS["browser.ctrlTab.sortByRecentlyUsed"] is True
 
 
+def test_searchs_developer_keys_and_paste_and_go():
+    # Search's Option keys for the developer tools (Shortcuts.swift:303; Inspector.swift:23-54):
+    # Ctrl+Alt+I the tools, Ctrl+Alt+J the console, Ctrl+Alt+C the element picker; they run
+    # Firefox's own devtools keys. Ctrl+Shift+V is Paste and Go when nothing is being typed, and
+    # paste as plain text in a text box (App.swift:2624-2637).
+    keys = (zapply.ROOT / "zen" / "tranduil-keys.js").read_text(encoding="utf-8")
+    for letter, firefox in (("I", "key_toggleToolbox"), ("J", "key_webconsole"), ("C", "key_inspector")):
+        assert f'["{letter}", "accel,alt", "Tranduil:' in keys, letter
+        assert f'"{firefox}"' in keys, firefox
+    assert '["V", "accel,shift", "Tranduil:PasteAndGo"' in keys
+    assert "cmd_pasteNoFormatting" in keys and "getFixupURIInfo" in keys
+    # Firefox's page bindings take Ctrl+Shift+V on every page, so the window catches it first,
+    # only when no text box in the page has focus (the keyboard's input state says so).
+    assert "windowUtils.IMEStatus" in keys and "IME_STATUS_DISABLED" in keys
+
+
 def test_ctrl_alt_r_never_restarts_the_browser():
     # A development build binds Ctrl+Alt+R to restarting the whole browser; Search's is reload
     # without the cache (Shortcuts.swift:281).
