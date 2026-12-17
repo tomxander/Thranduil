@@ -95,6 +95,15 @@ function button(label, text, action, opts = {}) {
   return { type: "button", label, text, action, ...opts };
 }
 
+function shieldPaused() {
+  try {
+    const list = JSON.parse(getPref("tranduil.shield.paused", "[]"));
+    return Array.isArray(list) ? list.filter(s => typeof s == "string") : [];
+  } catch (e) {
+    return [];
+  }
+}
+
 /* The wall's knobs live in one line of JSON (tranduil.home.tuning), as Search's home.tuning. */
 function homeTheme() {
   const theme = getPref("tranduil.home.theme", "off");
@@ -492,6 +501,20 @@ const SECTIONS = [
       {
         title: "Blocking",
         rows: [
+          // Search's Shield (SettingsIndex.swift:1059, ShieldSettings.swift), with its own list.
+          sw("Block ads and trackers", "tranduil.shield.on", {
+            def: true,
+            detail: "Stops companies that only track you, before the page asks for them",
+          }),
+          {
+            type: "sites",
+            label: "Sites it's off for",
+            detail: "Includes subdomains. Open pages change when reloaded.",
+            prefs: ["tranduil.shield.paused"],
+            when: () => getPref("tranduil.shield.on", true),
+            get: () => shieldPaused(),
+            set: list => setPref("tranduil.shield.paused", JSON.stringify([...new Set(list)].sort())),
+          },
           pick("Block trackers", "browser.contentblocking.category",
             [["Standard", "standard"], ["Strict", "strict"]], { seg: true, def: "standard",
               detail: "Strict also blocks trackers inside pages and fingerprinting. A few sites may break." }),
@@ -804,6 +827,31 @@ function control(row) {
             label)));
     case "button":
       return h("button", { class: "pill", onclick: () => row.action() }, row.text);
+    case "sites": {
+      // Search's "Sites it's off for": a site typed and added, each listed with Remove.
+      const { normalizedHost } = ChromeUtils.importESModule("chrome://browser/content/zen-styles/tranduil-shield-rules.sys.mjs");
+      const field = h("input", { type: "text", class: "site-field", placeholder: "example.com", "aria-label": "Site" });
+      const add = h("button", { class: "pill" }, "Add");
+      const adding = () => {
+        const host = normalizedHost(field.value);
+        add.disabled = !host || v.includes(host);
+        return add.disabled ? null : host;
+      };
+      field.addEventListener("input", adding);
+      const commit = () => {
+        const host = adding();
+        if (host) {
+          change([...v, host]);
+        }
+      };
+      field.addEventListener("keydown", e => e.key == "Enter" && commit());
+      add.addEventListener("click", commit);
+      add.disabled = true;
+      return h("div", { class: "sites" },
+        h("div", { class: "site-add" }, field, add),
+        v.map(host => h("div", { class: "site" }, h("span", {}, host),
+          h("button", { class: "pill", onclick: () => change(v.filter(x => x != host)) }, "Remove"))));
+    }
     case "colour": {
       const input = h("input", { type: "color", class: "colour", "aria-label": row.label });
       input.value = String(v).toLowerCase();

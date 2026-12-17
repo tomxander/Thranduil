@@ -332,3 +332,9 @@ body {
 .about-head img { width: 56px; height: 56px; }
 .about-name { font-size: 17px; font-weight: 600; }
 .about-version { font-size: 11.5px; color: var(--muted); }
+
+/* Sites the blocker is off for (ShieldSettings.swift). */
+.sites { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.site-add { display: inline-flex; gap: 8px; }
+.site-field { width: 145px; height: 22px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: none; color: var(--ink); font: inherit; font-size: 12px; }
+.site { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; }

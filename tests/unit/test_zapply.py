@@ -928,3 +928,22 @@ def test_the_wall_behind_a_blank_tab_is_searchs():
     script = (ROOT / "zen" / "tranduil-wall.js").read_text(encoding="utf-8")
     # Nothing loads behind the wall: it is drawn in the window, over the empty page.
     assert "isBlankPageURL" in script
+
+
+def test_the_ad_blocker_is_searchs_with_its_own_list():
+    """Search's Shield (Shield.swift): its own list, part of the browser, nothing downloaded; third
+    parties stopped before a request goes; off per site from the tab menu and Settings."""
+    assert "tranduil-shield.js" in zapply.WINDOW_SCRIPTS
+    assert set(zapply.SHIELD_FILES) == {"tranduil-shield-rules.sys.mjs", "tranduil-shield-child.sys.mjs",
+                                        "tranduil-shield.sys.mjs"}
+    parent = (ROOT / "zen" / "shield" / "tranduil-shield.sys.mjs").read_text(encoding="utf-8")
+    assert '"http-on-modify-request"' in parent
+    # The network rule: the blocker never fetches a list.
+    for code in (parent, (ROOT / "zen" / "shield" / "tranduil-shield-rules.sys.mjs").read_text(encoding="utf-8")):
+        body = code.split("*/", 1)[1]
+        assert "fetch(" not in body and "XMLHttpRequest" not in body and "newChannel" not in body
+    menu = (ROOT / "zen" / "tranduil-tabmenu.js").read_text(encoding="utf-8")
+    assert '"tranduil-tab-info", "tranduil-tab-shield"' in menu
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'sw("Block ads and trackers", "tranduil.shield.on"' in settings
+    assert "Sites it's off for" in settings
