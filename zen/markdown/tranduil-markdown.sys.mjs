@@ -329,3 +329,75 @@ export function twinFits({ ok, type, text }, named) {
   const fits = MARKDOWN_TYPES.includes(t) || (named && t == "text/plain");
   return !!ok && fits && typeof text == "string" && text.length <= 4000000 && !/^\s*<(!doctype|html)/i.test(text);
 }
+
+/* ---------- editing a file from this PC (MarkdownDocument.swift) ---------- */
+
+/** The largest file edited, 5 MiB, as Search's. */
+export const EDIT_LARGEST = 5 * 1024 * 1024;
+const NOT_TEXT = "The document must be UTF-8 text without NUL characters.";
+const TOO_LARGE = "This document exceeds the 5 MiB editing limit.";
+const BOM = [0xef, 0xbb, 0xbf];
+
+/** A file's bytes made ready to edit: its text with Return as "\n", whether it began with a BOM, and
+ *  the line ending it uses ("\r\n", "\r", or null for "\n"), so a save writes it back as it came.
+ *  A text box only knows "\n": a file mixing endings is saved with the one it uses most. */
+export function forEditing(bytes) {
+  if (bytes.length > EDIT_LARGEST) {
+    return { error: TOO_LARGE };
+  }
+  const bom = bytes.length >= 3 && BOM.every((b, i) => bytes[i] == b);
+  let text;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bom ? bytes.subarray(3) : bytes);
+  } catch (e) {
+    return { error: NOT_TEXT };
+  }
+  if (text.includes("\0")) {
+    return { error: NOT_TEXT };
+  }
+  const pairs = (text.match(/\r\n/g) ?? []).length;
+  const returns = (text.match(/\r(?!\n)/g) ?? []).length;
+  const feeds = (text.match(/(?<!\r)\n/g) ?? []).length;
+  let ending = null;
+  if (pairs || returns) {
+    const most = Math.max(pairs, returns, feeds);
+    ending = most == feeds ? null : most == pairs ? "\r\n" : "\r";
+  }
+  return { text: text.replace(/\r\n?/g, "\n"), bom, ending };
+}
+
+/** The text to write: the file's own line endings and BOM put back. Throws Search's words. */
+export function forSaving(text, { bom, ending }) {
+  if (text.includes("\0")) {
+    throw new Error(NOT_TEXT);
+  }
+  const disk = ending ? text.replace(/\r?\n/g, ending) : text;
+  const body = new TextEncoder().encode(disk);
+  if (body.length + (bom ? 3 : 0) > EDIT_LARGEST) {
+    throw new Error(TOO_LARGE);
+  }
+  if (!bom) {
+    return body;
+  }
+  const out = new Uint8Array(body.length + 3);
+  out.set(BOM);
+  out.set(body, 3);
+  return out;
+}
+
+export function sameBytes(a, b) {
+  if (a.length != b.length) {
+    return false;
+  }
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Source and preview side by side when the tab is this wide (LocalMarkdownView.swift: 720). */
+export function splitsSideBySide(width) {
+  return width >= 720;
+}

@@ -1615,3 +1615,19 @@ def test_a_group_in_the_column_of_icons_is_searchs():
     block = look[look.index("A group in the column of icons (SideIcons"):]
     for part in ("attr(tranduil-initial)", "height: 18px", "9.5px", "radius: 6px", "18%", "::before", "[collapsed]"):
         assert part in block, part
+
+
+def test_a_markdown_file_is_edited_and_saved_as_searchs():
+    """LocalMarkdownView.swift and MarkdownDocument.swift: Preview and Edit, Save and Save As, in the tab."""
+    child = (ROOT / "zen" / "markdown" / "tranduil-markdown-child.sys.mjs").read_text(encoding="utf-8")
+    for part in ('"Preview"', '"Edit"', '"Full Width"', '"Edited"', '"Unsaved changes"', '"Save As…"',
+                 '"Markdown source"', "beforeunload", '"Markdown:Open"', '"Markdown:Save"', '"Markdown:State"'):
+        assert part in child, part
+    # The parent writes, and only to the file the tab shows unless Save As chose another.
+    for part in ("IOUtils.write(", "tmpPath", "nsIFilePicker", "modeSave", "documentURI",
+                 "The file changed on disk. Use Save As to keep your edits in another file.",
+                 "Your edits are still in the tab. Use Save As… to keep another copy."):
+        assert part in child, part
+    menu = (ROOT / "zen" / "tranduil-menu.js").read_text(encoding="utf-8")
+    for part in ('item("Save"', 'item("Save As…"', 'item("Edit Markdown"', "TranduilMarkdown"):
+        assert part in menu, part
