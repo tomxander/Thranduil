@@ -1840,3 +1840,19 @@ def test_the_sidebar_button_folds_the_column_as_searchs():
     assert "#tranduil-fold-door" in look
     assert ':root:not([tranduil-fold-door]) #tranduil-fold-door' in look
 
+def test_windows_hello_is_asked_before_a_password_fills_as_searchs():
+    """Search's Ask for Touch ID before filling (Vault.FillProof, SettingsIndex.swift:1019-1022): off
+    unless turned on; a saved password picked from the list goes into the page only after Windows
+    Hello (or the PIN or password) says yes, which holds a minute for that site; never on page load."""
+    edits = [e for e in zapply.ENGINE_EDITS if e[0] == "toolkit/components/passwordmgr/LoginManagerParent.sys.mjs"]
+    assert len(edits) == 1
+    _, old, new = edits[0][:3]
+    assert 'case "PasswordManager:OnFieldAutoComplete": {\n        this.sendAsyncMessage(message, data);' in old
+    assert "await TranduilFillProof.allow(this.browsingContext)" in new
+    assert "tranduil-fillproof.sys.mjs" in zapply.PASSWORD_FILES
+    proof = (ROOT / "zen" / "passwords" / "tranduil-fillproof.sys.mjs").read_text(encoding="utf-8")
+    assert "GRACE = 60 * 1000" in proof and "ensureLoggedIn(" in proof
+    assert '"sleep_notification"' in proof
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'sw("Ask for Windows Hello before filling", "tranduil.passwords.askBeforeFill"' in settings
+

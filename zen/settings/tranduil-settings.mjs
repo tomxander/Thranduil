@@ -664,6 +664,19 @@ const SECTIONS = [
           sw("Fill in sign-ins as the page opens", "signon.autofillForms", {
             def: false,
             detail: "Off, a click on a sign-in box shows your accounts for the site under it",
+            // Never with Windows Hello asked first: a page that fills itself is asked nothing.
+            prefs: ["tranduil.passwords.askBeforeFill"],
+            when: () => !getPref("tranduil.passwords.askBeforeFill", false),
+          }),
+          // Search's passwords.fill.prove (SettingsIndex.swift:1019-1022; tranduil-fillproof.sys.mjs).
+          sw("Ask for Windows Hello before filling", "tranduil.passwords.askBeforeFill", {
+            detail: "Or your PIN or password, before a saved password goes into a page. A yes holds a minute for the site.",
+            set: v => {
+              setPref("tranduil.passwords.askBeforeFill", v);
+              if (v) {
+                setPref("signon.autofillForms", false);
+              }
+            },
           }),
           sw("Fill in your contact details", "extensions.formautofill.addresses.enabled"),
           sw("Cards saved in Tranduil", "extensions.formautofill.creditCards.enabled"),
