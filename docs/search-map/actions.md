@@ -121,8 +121,17 @@ tabs in none. Checked headless with real drags, 18 Dec 2026.
 Every pin across the top is a 30 by 28 square, a space's pinned tabs as much as the ones kept in every
 space, with its letter when it has no icon, the darker grey live, and one line after the last pin.
 
-Not done yet: dropping a carried tab into another window, the wider split view item, editing the address inside the
-live tab, and the cross on a narrow live tab after a rest.
+A click on the tab you're on puts its address in a field in the tab itself, the tab growing to 340, with
+the field's list under it; Enter goes, Escape leaves it, and the tab is as before once the field closes.
+Not the click whose press picked the tab, not a pin, not the end of a carry; a split's page in focus
+edits in its half. A split is one item 136 to 210 wide (1.55 tabs), its pages halves with their titles
+on the tile grey, the one in focus lit, a line between. A narrow tab you're on shows its cross in its
+mark's place once the pointer has rested 0.5 s. A tab carried out of the strip and let go over another
+window goes into it (Zen's same tabs in every window: that window goes to its twin); over its own page
+it still becomes a window of its own. Checked headless with real pointer events, 19 Dec 2026.
+
+The split item's width comes close to Search's (1.55 tabs) but gives way with the tabs by flex, not by
+Search's exact sum.
 
 ## Tab groups
 
