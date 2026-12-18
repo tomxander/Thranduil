@@ -1634,3 +1634,6 @@ def test_a_folded_group_is_peeked_into_as_searchs():
     assert '"Peek into folded folders and groups"' in settings
     look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
     assert "#tranduil-peek" in look
+    # It runs before the window has its tabs: nothing at the top reaches for gBrowser, or it stops there.
+    top = "\n".join(line for line in peek.splitlines() if line.startswith("  ") and not line.startswith("   "))
+    assert "gBrowser" not in top
