@@ -152,7 +152,11 @@ Tab numbers while Ctrl is held (Settings › Tabs › Advanced, off at first): e
 shows its number, a folded group once on its name; Ctrl+1–9 count as Search's (pins, groups, then the
 rest; a folded group once, sleeping tabs of an open group passed over, a split once; 9 the last).
 
-Not done: the group bracket in the column of icons, and FolderPeek.
+With the column down to icons a group is Search's: an 18 high heading with its first letter and fold
+mark on the tile grey, its tiles not set in, a thin bracket down their leading edge while it is open,
+its colour's wash at radius 6.
+
+Not done: FolderPeek.
 
 ## The bookmarks bar
 

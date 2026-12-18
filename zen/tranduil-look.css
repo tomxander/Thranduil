@@ -3350,3 +3350,78 @@ tab-group:not([split-view-group]) > .tab-group-label-container > .tranduil-numbe
     }
   }
 }
+
+/* ---------- A group in the column of icons (SideIcons.swift:504-519, TabGroups.swift:120-160,
+ * Side.swift:1999-2010, 2080-2087 and 2114-2119) ---------- */
+/* Its heading 18 high: the name's first letter, 9.5 semibold, and a 6.5 fold mark 2 beside it, on the
+ * tile grey with radius 6, the hover grey under the pointer; the name is the tooltip. Its tiles are not
+ * set in; while it is open a 2 wide bracket of ink at 18% runs 6 out from their leading edge. A colour's
+ * wash has radius 6. */
+@media -moz-pref("zen.tabs.vertical") {
+  :root:not([zen-sidebar-expanded="true"]) tab-group:not([split-view-group]) > .tab-group-label-container {
+    height: 18px !important;
+    min-height: 18px !important;
+    width: 32px !important;
+    min-width: 32px !important;
+    border-radius: 6px 6px 0 0;
+  }
+  :root:not([zen-sidebar-expanded="true"]) tab-group:not([split-view-group]):is([collapsed], :not(:has(.tab-group-container > .tabbrowser-tab))) > .tab-group-label-container {
+    border-radius: 6px;
+  }
+  :root:not([zen-sidebar-expanded="true"]) tab-group:not([split-view-group]) > .tab-group-label-container::after {
+    display: none;
+  }
+  :root:not([zen-sidebar-expanded="true"]) tab-group:not([split-view-group]) .tab-group-label {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    height: 18px !important;
+    line-height: 18px !important;
+    padding: 0 !important;
+    width: 32px !important;
+    min-width: 32px !important;
+    max-width: none !important;
+    border-radius: 6px !important;
+    background: var(--tr-tile) !important;
+    font-size: 0 !important;
+  }
+  :root:not([zen-sidebar-expanded="true"]) tab-group:not([split-view-group]) .tab-group-label:hover {
+    background: var(--tr-hover) !important;
+    color: color-mix(in srgb, var(--tr-ink) 70%, transparent) !important;
+  }
+  :root:not([zen-sidebar-expanded="true"]) tab-group:not([split-view-group]) .tab-group-label::before {
+    content: attr(tranduil-initial);
+    font: 600 9.5px/1 system-ui, sans-serif;
+  }
+  :root:not([zen-sidebar-expanded="true"]) tab-group:not([split-view-group]) .tab-group-label::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    background: currentColor;
+    mask: url("chrome://global/skin/icons/arrow-down-12.svg") center / contain no-repeat;
+  }
+  :root:not([zen-sidebar-expanded="true"]) tab-group:not([split-view-group])[collapsed] .tab-group-label::after {
+    rotate: -90deg;
+  }
+  :root:not([zen-sidebar-expanded="true"]) tab-group:not([split-view-group]) > .tab-group-container {
+    position: relative;
+    padding-inline: 0 !important;
+    padding-top: 2px !important;
+    border-radius: 0 0 6px 6px;
+  }
+  :root:not([zen-sidebar-expanded="true"]) tab-group:not([split-view-group]) > .tab-group-container:has(> .tabbrowser-tab)::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: -6px;
+    top: 2px;
+    bottom: 0;
+    width: 2px;
+    border-radius: 1px;
+    background: color-mix(in srgb, var(--tr-ink) 18%, transparent);
+    pointer-events: none;
+  }
+  :root:not([zen-sidebar-expanded="true"]) tab-group:not([split-view-group])[collapsed] > .tab-group-container::before {
+    display: none;
+  }
+}
