@@ -44,3 +44,25 @@ test("only a web address with a dot in its name", () => {
   assert.equal(mayRetry("ftp://example.com/"), false);
   assert.equal(mayRetry("not a url"), false);
 });
+
+test("the drawing: two arcs of 140 on the squircle, the mark hatched and outlined", async () => {
+  const { artArcs, artSvg } = await import("../../zen/trouble/tranduil-trouble.sys.mjs");
+  const arcs = artArcs();
+  assert.equal(arcs.length, 2);
+  for (const d of arcs) {
+    const pts = d.slice(1).split("L").map(p => p.split(" ").map(Number));
+    let length = 0;
+    for (let i = 1; i < pts.length; i++) {
+      length += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    }
+    assert.ok(Math.abs(length - 140) < 2, `arc length ${length}`);
+    for (const [x, y] of pts) {
+      assert.ok(x > 40 && x < 280 && y > 4 && y < 244);
+    }
+  }
+  const svg = artSvg();
+  assert.match(svg, /viewBox="0 0 320 248"/);
+  assert.match(svg, /stroke-dasharray="4 10"/);
+  assert.match(svg, /mask="url\(#tr-bands\)"/);
+  assert.doesNotMatch(svg, /<script|on\w+=/i);
+});
