@@ -2909,7 +2909,9 @@ tab-group:not([split-view-group]) > .tab-group-label-container[tranduil-renaming
       background: transparent !important;
     }
     #zen-main-app-wrapper {
-      background: color-mix(in srgb, var(--tr-frame) 15.5%, transparent) !important;
+      /* Light: Windows' acrylic is mid-grey where the Mac's is near-white, so the frame's white
+       * goes on at 70% to read as Search's light glass (Tom, 18 Dec). Dark: Search's 15.5%. */
+      background: light-dark(rgb(244 244 244 / 0.7), rgb(19 19 19 / 0.155)) !important;
     }
   }
 }
