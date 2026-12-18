@@ -2737,3 +2737,67 @@ zen-workspace {
     }
   }
 }
+
+/* The bookmarks bar in the column (BookmarksBar.swift:328-560; tranduil-sidemarks.js): under the
+ * pins, a row's height each, 2 apart, the chevron's 8 then the icon's 15 and the title in the tab
+ * rows' size and grey, 70% ink under the pointer on the hover grey; a folder's chevron turns down
+ * when open. A hairline under them, 6 above and below, 10 in from the column's sides. The bar across
+ * the top goes while they're here. */
+:root[tranduil-sidemarks] #PersonalToolbar {
+  display: none !important;
+}
+#tranduil-sidemarks {
+  gap: 2px;
+  margin: 0 10px;
+}
+.tranduil-sidemark {
+  height: var(--tr-row);
+  min-height: var(--tr-row);
+  gap: 8px;
+  padding-inline-end: 10px;
+  margin-inline: -10px;
+  border-radius: var(--tr-row-radius);
+  color: var(--tr-muted);
+  cursor: default;
+}
+.tranduil-sidemark:hover {
+  background: var(--tr-hover);
+  color: color-mix(in srgb, var(--tr-ink) 70%, transparent);
+}
+.tranduil-sidemark-chevron {
+  width: 8px;
+  height: 8px;
+  margin-inline-end: -4px;
+  flex: none;
+  background-color: var(--tr-muted);
+  mask: url("chrome://global/skin/icons/arrow-right-12.svg") center / 8px 8px no-repeat;
+  visibility: hidden;
+  transition: rotate var(--tr-quick);
+}
+.tranduil-sidemark[folder] > .tranduil-sidemark-chevron {
+  visibility: visible;
+}
+.tranduil-sidemark[open] > .tranduil-sidemark-chevron {
+  rotate: 90deg;
+}
+.tranduil-sidemark-icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  border-radius: 3.3px;
+}
+.tranduil-sidemark[folder] > .tranduil-sidemark-icon {
+  background-color: var(--tr-muted);
+  mask: url("chrome://global/skin/icons/folder.svg") center / 15px 15px no-repeat;
+}
+.tranduil-sidemark-title {
+  margin: 0;
+  font-size: var(--tr-title);
+  flex: 1;
+  min-width: 0;
+}
+.tranduil-sidemarks-line {
+  height: 1px;
+  margin: 6px 0;
+  background: var(--tr-hairline);
+}

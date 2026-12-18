@@ -29,6 +29,7 @@
   const isPrivate = () => PrivateBrowsingUtils.isWindowPrivate(window);
   const split = () => window.TranduilSplit;
   const panel = () => window.TranduilSidePanel;
+  const ARCHIVE = "chrome://browser/content/zen-styles/tranduil-archive.xhtml";
 
   function copy(text) {
     Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(text);
@@ -339,6 +340,10 @@
       SEP,
       item("Show History…", "Browser:ShowAllHistory"),
       item("Downloads…", "Tools:Downloads"),
+      // Only while tabs close by themselves (Settings › Tabs; Archive.swift:12-17).
+      item("Archived Tabs…", () => switchToTabHavingURI(ARCHIVE, true), {
+        when: () => Services.prefs.getIntPref("tranduil.tabs.closeAfter.hours", 0) > 0,
+      }),
       SEP,
       item("Clear Browsing Data…", "Tools:Sanitize"),
       item("Clear History…", "Tools:Sanitize", { key: "" }),

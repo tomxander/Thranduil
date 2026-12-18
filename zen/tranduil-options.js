@@ -86,6 +86,30 @@
     return !tab.pinned && !tab.hasAttribute("zen-essential") && !tab.group && !tab.closest?.("zen-folder, tab-group");
   }
 
+  // A tab closed by itself goes into History › Archived Tabs… first: its page as the tab knows it,
+  // asleep or not. Never a private window's (Archive.swift:150-158).
+  function archive(tab) {
+    if (PrivateBrowsingUtils.isWindowPrivate(window)) {
+      return;
+    }
+    let url = tab.linkedBrowser?.currentURI?.spec;
+    let title = tab.label;
+    try {
+      const state = JSON.parse(SessionStore.getTabState(tab));
+      const entry = state.entries?.[(state.index || state.entries.length) - 1];
+      if (entry?.url) {
+        url = entry.url;
+        title = entry.title || title;
+      }
+    } catch (e) {}
+    lazyArchive().add(url, title).catch(console.error);
+  }
+  let archiveModule = null;
+  function lazyArchive() {
+    archiveModule ??= ChromeUtils.importESModule("chrome://browser/content/zen-styles/tranduil-archive.sys.mjs").TranduilArchive;
+    return archiveModule;
+  }
+
   function tidy() {
     const sleepAfter = Services.prefs.getIntPref("tranduil.tabs.sleep.minutes", 30) * MINUTE;
     const closeAfter = Services.prefs.getIntPref("tranduil.tabs.closeAfter.hours", 0) * 60 * MINUTE;
@@ -97,6 +121,7 @@
       }
       try {
         if (closeAfter && idle > closeAfter && mayClose(tab)) {
+          archive(tab);
           gBrowser.removeTab(tab, { animate: false });
         } else if (sleepAfter && idle > sleepAfter && tab.linkedPanel) {
           // A paused tab's sound keeps it awake for two hours (Sleep.swift).
