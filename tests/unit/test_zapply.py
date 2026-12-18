@@ -1367,3 +1367,18 @@ def test_remote_settings_lists_replace_an_older_copy(tmp_path):
     assert text.count("const TRANDUIL_SECURITY_LISTS") == 1
     assert '"main/translations-models-v2"' in text
     assert text.endswith("\nmore();\n")
+
+
+def test_a_pref_zen_sets_only_sometimes_is_set_always(tmp_path):
+    # Zen defines app.update.checkInstallTime.days only "defined(MOZILLA_OFFICIAL)"; changing its
+    # value in place kept the condition, so a dev build had no such pref and Firefox's startup threw.
+    z = zen_tree(tmp_path)
+    f = z / "prefs" / "firefox" / "browser.yaml"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text("- name: app.update.checkInstallTime.days\n  value: 63\n"
+                 "  condition: \"defined(MOZILLA_OFFICIAL)\"\n\n- name: other\n  value: 1\n"
+                 "  condition: \"defined(X)\"\n", encoding="utf-8")
+    zapply.set_prefs(z, {"app.update.checkInstallTime.days": 63})
+    text = f.read_text(encoding="utf-8")
+    assert text.startswith("- name: app.update.checkInstallTime.days\n  value: 63\n\n")
+    assert '  condition: "defined(X)"' in text  # others keep theirs
