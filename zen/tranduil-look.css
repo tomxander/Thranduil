@@ -3154,3 +3154,36 @@ tab-group:not([split-view-group]) > .tab-group-label-container[tranduil-renaming
 :root[tranduil-wall-behind] .zen-browser-generic-background::after {
   background: transparent !important;
 }
+
+/* The profile badge (ProfileBadge, Profiles.swift:314-344; tranduil-profiles.js): first in the
+ * foot, once there is a second profile. The profile's first letter, 10.5 semibold, muted, in a
+ * 17 ring of 1.2 in the muted grey at 60%; under the pointer the letter in ink, the ring ink at 50%,
+ * on the door's hover grey. */
+#tranduil-profile-button {
+  order: -2 !important;
+}
+/* With it there, the foot's doors stand together from the column's start, as Search's HStack, not
+ * spread to both ends as Zen's foot is; one button per space keeps its centred row. */
+#zen-sidebar-foot-buttons:not([tranduil-spacebar="buttons"]):has(> #tranduil-profile-button:not([hidden])) {
+  justify-content: flex-start !important;
+}
+#tranduil-profile-button > .toolbarbutton-icon,
+#tranduil-profile-button > .toolbarbutton-text {
+  display: none !important;
+}
+.tranduil-profile-letter {
+  margin: 0 !important;
+  width: 17px;
+  height: 17px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1.2px solid color-mix(in srgb, var(--tr-muted) 60%, transparent);
+  font: 600 10.5px/14.6px system-ui, sans-serif;
+  text-align: center;
+  color: var(--tr-muted);
+  transition: color var(--tr-quick), border-color var(--tr-quick);
+}
+#tranduil-profile-button:hover .tranduil-profile-letter {
+  color: var(--tr-ink);
+  border-color: color-mix(in srgb, var(--tr-ink) 50%, transparent);
+}
