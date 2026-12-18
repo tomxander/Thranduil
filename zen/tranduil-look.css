@@ -2806,10 +2806,10 @@ tab-group:not([split-view-group]) > .tab-group-label-container[tranduil-renaming
      * the tab you're on, once the pointer has rested on it 0.5, wears one, in its mark's place: the
      * 15 disc of ink at 7% and the 8 pt cross in the muted grey, reaching 22 across. Before then a
      * click there is a click on the tab, so it is not there to be hit. */
-    #tabbrowser-tabs#tabbrowser-tabs .tabbrowser-tab:not([zen-essential], [pinned], [tranduil-numbered]) .tab-content {
+    #tabbrowser-tabs#tabbrowser-tabs .tabbrowser-tab:not([zen-essential], [pinned], [tranduil-numbered], [split-view]) .tab-content {
       position: relative;
     }
-    #tabbrowser-tabs#tabbrowser-tabs .tabbrowser-tab:not([zen-essential], [pinned], [tranduil-numbered])[selected] .tab-close-button {
+    #tabbrowser-tabs#tabbrowser-tabs .tabbrowser-tab:not([zen-essential], [pinned], [tranduil-numbered], [split-view])[selected] .tab-close-button {
       display: flex !important;
       position: absolute !important;
       top: 50% !important;
@@ -2828,12 +2828,12 @@ tab-group:not([split-view-group]) > .tab-group-label-container[tranduil-renaming
       visibility: hidden !important;
       transition: opacity var(--tr-quick), visibility 0s linear 0.14s !important;
     }
-    #tabbrowser-tabs#tabbrowser-tabs .tabbrowser-tab:not([zen-essential], [pinned], [tranduil-numbered])[selected]:hover .tab-close-button {
+    #tabbrowser-tabs#tabbrowser-tabs .tabbrowser-tab:not([zen-essential], [pinned], [tranduil-numbered], [split-view])[selected]:hover .tab-close-button {
       opacity: 1 !important;
       visibility: visible !important;
       transition: opacity var(--tr-quick) 0.5s, visibility 0s linear 0.5s !important;
     }
-    #tabbrowser-tabs#tabbrowser-tabs .tabbrowser-tab:not([zen-essential], [pinned], [tranduil-numbered])[selected]:hover .tab-icon-stack {
+    #tabbrowser-tabs#tabbrowser-tabs .tabbrowser-tab:not([zen-essential], [pinned], [tranduil-numbered], [split-view])[selected]:hover .tab-icon-stack {
       opacity: 0;
       transition: opacity var(--tr-quick) 0.5s;
     }
@@ -3595,5 +3595,130 @@ tab-group:not([split-view-group]) > .tab-group-label-container > .tranduil-numbe
 @media (prefers-reduced-motion: reduce) {
   #tranduil-card {
     transition: none;
+  }
+}
+
+/* A split across the top (TabBar.swift:530-560, 749-771; SplitTabItem.swift:23-400): one item, half
+   again as wide as a tab and a little more, 136 to 210 for two pages, giving way with the tabs; 28 high
+   on the tile grey, radius 9, a hairline round it. Each page is a half: 9 in, its 13 mark, 5, its title
+   at 12, 4 from its end; a line 1 wide between two halves, gone beside a lit one. The page in focus
+   lies on the wash over the tile, one under the pointer a step lighter, its title in ink (70% under
+   the pointer, else muted); the half under the pointer has its cross at its end (Design.swift:116). */
+@media not -moz-pref("zen.tabs.vertical") {
+  #tabbrowser-tabs#tabbrowser-tabs tab-group[split-view-group] {
+    flex: 0 1 210px !important;
+    width: 210px !important;
+    min-width: 136px !important;
+    max-width: 210px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  #tabbrowser-tabs#tabbrowser-tabs tab-group[split-view-group] > .tab-group-container {
+    flex-direction: row !important;
+    width: 100% !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    outline: none !important;
+    border-radius: 9px !important;
+    background: var(--tr-tile) !important;
+    box-shadow: inset 0 0 0 1px var(--tr-hairline) !important;
+    overflow: hidden;
+  }
+  #tabbrowser-tabs#tabbrowser-tabs tab-group[split-view-group] > .tab-group-container > .tabbrowser-tab {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 28px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    translate: none;
+  }
+  #tabbrowser-tabs#tabbrowser-tabs tab-group[split-view-group] .tabbrowser-tab .tab-stack {
+    height: 28px !important;
+    min-height: 28px !important;
+  }
+  #tabbrowser-tabs#tabbrowser-tabs tab-group[split-view-group] .tabbrowser-tab .tab-background {
+    margin: 0 !important;
+    border-radius: 9px !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+  #tabbrowser-tabs#tabbrowser-tabs tab-group[split-view-group] .tabbrowser-tab:hover .tab-background {
+    background: light-dark(rgba(0, 0, 0, 0.0108), rgba(255, 255, 255, 0.0169)) !important;
+  }
+  #tabbrowser-tabs#tabbrowser-tabs tab-group[split-view-group] .tabbrowser-tab[selected] .tab-background {
+    background: light-dark(rgba(0, 0, 0, 0.0324), rgba(255, 255, 255, 0.0452)) !important;
+  }
+  /* Square where a lit half meets a lit neighbour. */
+  #tabbrowser-tabs#tabbrowser-tabs tab-group[split-view-group] .tabbrowser-tab:is([selected], :hover):has(+ .tabbrowser-tab:is([selected], :hover)) .tab-background {
+    border-start-end-radius: 0 !important;
+    border-end-end-radius: 0 !important;
+  }
+  #tabbrowser-tabs#tabbrowser-tabs tab-group[split-view-group] .tabbrowser-tab:is([selected], :hover) + .tabbrowser-tab:is([selected], :hover) .tab-background {
+    border-start-start-radius: 0 !important;
+    border-end-start-radius: 0 !important;
+  }
+  #tabbrowser-tabs#tabbrowser-tabs tab-group[split-view-group] .tabbrowser-tab .tab-content {
+    justify-content: flex-start !important;
+    padding-inline: 9px 4px !important;
+  }
+  #tabbrowser-tabs#tabbrowser-tabs tab-group[split-view-group] .tabbrowser-tab .tab-icon-stack {
+    width: 13px !important;
+    min-width: 13px !important;
+    height: 13px !important;
+    margin-inline: 0 5px !important;
+    opacity: 1 !important;
+  }
+  #tabbrowser-tabs#tabbrowser-tabs tab-group[split-view-group] .tabbrowser-tab .tab-icon-image {
+    width: 13px !important;
+    height: 13px !important;
+  }
+  #tabbrowser-tabs#tabbrowser-tabs tab-group[split-view-group] .tabbrowser-tab .tab-label-container {
+    display: flex !important;
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+  }
+  #tabbrowser-tabs#tabbrowser-tabs tab-group[split-view-group] .tabbrowser-tab .tab-label {
+    font-size: 12px !important;
+    color: light-dark(#8c8c8c, #949494) !important;
+  }
+  #tabbrowser-tabs#tabbrowser-tabs tab-group[split-view-group] .tabbrowser-tab:hover .tab-label {
+    color: color-mix(in srgb, var(--tr-ink) 70%, transparent) !important;
+  }
+  #tabbrowser-tabs#tabbrowser-tabs tab-group[split-view-group] .tabbrowser-tab[selected] .tab-label {
+    color: var(--tr-ink) !important;
+  }
+  #tabbrowser-tabs#tabbrowser-tabs tab-group[split-view-group] .tabbrowser-tab .tab-close-button {
+    display: flex !important;
+    position: static !important;
+    margin-inline: 4px 0 !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+  }
+  #tabbrowser-tabs#tabbrowser-tabs tab-group[split-view-group] .tabbrowser-tab:not(:hover) .tab-close-button {
+    display: none !important;
+  }
+  #tabbrowser-tabs#tabbrowser-tabs tab-group[split-view-group] .tabbrowser-tab:hover .tab-close-button {
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+  /* The line between two halves, 16 high, gone beside a lit one. */
+  #tabbrowser-tabs#tabbrowser-tabs tab-group[split-view-group] .tabbrowser-tab:not(:last-child)::after {
+    width: 1px !important;
+    height: 16px !important;
+    top: 6px !important;
+    bottom: auto !important;
+    right: -0.5px !important;
+    transform: none !important;
+    background: var(--tr-hairline) !important;
+    display: block !important;
+  }
+  #tabbrowser-tabs#tabbrowser-tabs tab-group[split-view-group] .tabbrowser-tab:is([selected], :hover):not(:last-child)::after,
+  #tabbrowser-tabs#tabbrowser-tabs tab-group[split-view-group] .tabbrowser-tab:has(+ .tabbrowser-tab:is([selected], :hover))::after {
+    display: none !important;
   }
 }

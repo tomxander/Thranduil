@@ -1702,3 +1702,18 @@ def test_a_carried_tab_let_go_over_another_window_goes_into_it_as_searchs():
         assert part in column, part
     let_go = column[column.index("function letGo("):column.index("function escape(")]
     assert let_go.index("windowAt(") < let_go.index("replaceTabWithWindow")
+
+
+def test_a_split_across_the_top_is_one_wider_item_as_searchs():
+    # TabBar.swift:530-560 and 749-771, SplitTabItem.swift:23-175 and 176-400, Design.swift:116: across the top a
+    # split is one item, half again as wide as a tab and a little more (136 to 210 for two pages), 28 high on the
+    # tile grey with radius 9 and a hairline round it; each page a half with its 13 mark and 12 title, 9 in, a
+    # line between halves; the page in focus on the wash over the tile, one under the pointer a step lighter,
+    # its cross at its end.
+    look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
+    block = look[look.index("/* A split across the top"):]
+    for part in ("tab-group[split-view-group]", "210px", "136px", "var(--tr-tile)", "var(--tr-hairline)",
+                 "[selected]", ":hover", ".tab-label-container", "12px", "13px"):
+        assert part in block, part
+    narrow = look[look.index("/* A narrow tab's cross"):]
+    assert "[split-view]" in narrow[:narrow.index("transition")]
