@@ -713,7 +713,9 @@ def _yaml_value(value: object) -> str:
 
 
 def _entry_pattern(name: str) -> re.Pattern:
-    return re.compile(r"^- name: " + re.escape(name) + r"\n  value: [^\n]*\n", re.M)
+    # A condition Zen gives the pref (e.g. official builds only) goes with the old value: Tranduil's
+    # value holds in every build (app.update.checkInstallTime.days was missing in dev builds).
+    return re.compile(r"^- name: " + re.escape(name) + r"\n  value: [^\n]*\n(?:  condition: [^\n]*\n)?", re.M)
 
 
 def set_prefs(zen: Path, prefs: dict[str, object]) -> None:
