@@ -3187,3 +3187,87 @@ tab-group:not([split-view-group]) > .tab-group-label-container[tranduil-renaming
   color: var(--tr-ink);
   border-color: color-mix(in srgb, var(--tr-ink) 50%, transparent);
 }
+
+/* ---------- Tab numbers while Ctrl is held (TabShortcutHint.swift, Side.swift:3181-3184,
+ * TabBar.swift:1235 and 1307, SideIcons.swift:252, TabGroups.swift:208-212) ---------- */
+/* 11 medium, figures of one width, ink at 65%, in a 15 square. */
+.tranduil-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--tr-ink) 65%, transparent);
+  pointer-events: none;
+}
+/* The cross gives way to the number. */
+#tabbrowser-tabs .tabbrowser-tab[tranduil-numbered] .tab-close-button {
+  display: none !important;
+}
+/* A row in the column: 28 in from its end. */
+#tabbrowser-tabs .tabbrowser-tab[tranduil-numbered]:not([zen-essential]) .tab-content {
+  position: relative;
+}
+#tabbrowser-tabs .tabbrowser-tab[tranduil-numbered]:not([zen-essential]) .tranduil-number {
+  position: absolute;
+  inset-inline-end: 28px;
+  top: calc(50% - 7.5px);
+}
+/* A pin square, and a tab down to its mark in the icons column: the number in place of the mark. */
+#tabbrowser-tabs .tabbrowser-tab[zen-essential][tranduil-numbered] .tab-icon-stack,
+:root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs .tabbrowser-tab[tranduil-numbered] .tab-icon-stack {
+  display: none !important;
+}
+:root:not([zen-sidebar-expanded="true"]) #tabbrowser-tabs .tabbrowser-tab[tranduil-numbered] .tranduil-number {
+  position: static;
+}
+/* A folded group's name: before the chevron's place. */
+tab-group:not([split-view-group]) > .tab-group-label-container > .tranduil-number {
+  position: absolute;
+  inset-inline-end: 27px;
+  top: calc(50% - 7.5px);
+}
+/* In the column the title and a group's name stop short of the number, as the row's spacer lets them. */
+@media -moz-pref("zen.tabs.vertical") {
+  :root[zen-sidebar-expanded="true"] #tabbrowser-tabs .tabbrowser-tab[tranduil-numbered]:not([zen-essential]) .tab-label-container {
+    margin-inline-end: 39px !important;
+  }
+  tab-group:not([split-view-group]) > .tab-group-label-container[tranduil-numbered] .tab-group-label {
+    padding-inline-end: 46px !important;
+  }
+}
+@media not -moz-pref("zen.tabs.vertical") {
+  /* Across the top, a tab at the end of its pill, after its title. */
+  #tabbrowser-tabs .tabbrowser-tab[tranduil-numbered]:not([zen-essential]) .tranduil-number {
+    position: static;
+  }
+  /* A pin across the top, a square: the number in place of its mark (TabBar.swift:1114). */
+  #tabbrowser-tabs .tabbrowser-tab[pinned][tranduil-numbered] .tab-icon-stack {
+    display: none !important;
+  }
+  #tabbrowser-tabs .tabbrowser-tab[pinned][tranduil-numbered] .tab-content {
+    justify-content: center !important;
+  }
+  /* Down to its mark: the number in place of the mark. */
+  @container (width < 104px) {
+    #tabbrowser-tabs .tabbrowser-tab[tranduil-numbered]:not([zen-essential]) .tab-icon-stack {
+      display: none !important;
+    }
+  }
+  /* A folded group's name keeps a number's room after it while the numbers are on, so the row doesn't
+   * shift as Ctrl is held. */
+  tab-group:not([split-view-group])[collapsed] > .tab-group-label-container > .tranduil-number {
+    inset-inline-end: 10px;
+  }
+}
+@media not -moz-pref("zen.tabs.vertical") {
+  @media -moz-pref("tranduil.tabs.numbers") {
+    #tabbrowser-tabs tab-group:not([split-view-group])[collapsed] .tab-group-label {
+      padding-inline-end: 31px !important;
+    }
+  }
+}
