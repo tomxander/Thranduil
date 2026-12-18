@@ -58,7 +58,7 @@ carries. Nothing is downloaded, and blocked requests are stopped before they lea
 | What | Host | Notes |
 |---|---|---|
 | Pages you open, searches after you press Enter | The sites themselves | |
-| Translating a page | Mozilla's translation model servers | Models download only when you ask to translate |
+| Translating a page | `firefox.settings.services.mozilla.com`, `firefox-settings-attachments.cdn.mozilla.net` | Only with Settings › Offer to translate pages on (off by default): the list of languages (Remote Settings `main/translations-models-v2`, `main/translations-wasm-v2`) when a page asks, and each language's model the first time it's used. Not measured yet |
 | DNS over HTTPS | Your chosen provider | Off unless you turn it on |
 | Safe Browsing | Google | Off unless you turn it on |
 

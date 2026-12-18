@@ -106,6 +106,13 @@ PREFS: dict[str, object] = {
     "media.eme.enabled": True,
     "media.gmp-widevinecdm.enabled": True,
     # Search's look: a flat frame, no Mica, no acrylic, the page as a card.
+    # Firefox's branding sets this and BrowserGlue reads it with no fallback; without it a
+    # startup step threw and took the content blocking switcher with it (Settings > Strict).
+    "app.update.checkInstallTime.days": 63,
+    # Settings > Remove click trackers: Firefox's list comes only over Remote Settings, which the
+    # network rule keeps closed. Search's own list (CleanLink.swift:12-15).
+    "privacy.query_stripping.strip_list": "fbclid gclid dclid gbraid wbraid msclkid yclid twclid "
+                                          "ttclid mc_eid igshid igsh _hsenc _hsmi mkt_tok",
     "widget.windows.mica": False,
     # Settings › Glass: when it is on, a blur of what is behind the window, as Search's glass
     # (Glass.swift:19): acrylic (2), not Mica's wallpaper tint.
@@ -193,6 +200,21 @@ SOURCE_EDITS: tuple[tuple, ...] = (
     # The column's least width is Search's 120 (Metrics.sideMin, Design.swift:343). Zen measured its
     # caption buttons for it before Tranduil's sheet shrank them and wrote 254 inline, which the edge
     # drag obeys: any drag snapped the column to 254, wider than its own 232.
+    # Settings > Tabs: Right. With Search's buttons (not Windows'), Zen moves the window's buttons into
+    # the bar above the page, which Tranduil keeps 8 high: they vanished. Search keeps them in the
+    # column, at its own left (App.swift:1821-1825).
+    ("src/zen/common/modules/ZenVerticalTabsManager.mjs",
+     """      if (shouldHide) {
+        appContentNavbarContaienr.append(windowButtons);
+      }
+""",
+     """      // Tranduil: on the right the window's buttons stay in the column, at its left, as Search's.
+      if (isRightSide && isSingleToolbar && !isCompactMode && !this.isWindowsStyledButtons) {
+        topButtons.prepend(windowButtons);
+      } else if (shouldHide) {
+        appContentNavbarContaienr.append(windowButtons);
+      }
+"""),
     ("src/zen/common/modules/ZenVerticalTabsManager.mjs",
      """  getSidebarMinWidth() {
     if (AppConstants.platform === "macosx") {""",
@@ -456,6 +478,24 @@ SOURCE_EDITS: tuple[tuple, ...] = (
 # Edits to Firefox's own files, which Zen doesn't carry in src/: surfer's import writes them fresh, so
 # they are made after every import (zbrand.py --after-import) and by apply().
 ENGINE_EDITS: tuple[tuple, ...] = (
+    # Settings > Show the bookmarks bar: On new tabs. Tranduil's new tab is about:blank, which Firefox
+    # doesn't count as a new-tab page (a link opening in a new tab passes through it too). A blank
+    # tab that has stopped loading is one.
+    ("browser/base/content/browser-places.js",
+     """  isOnNewTabPage(uri) {
+    if (!uri) {
+      return false;
+    }
+""",
+     """  isOnNewTabPage(uri) {
+    if (!uri) {
+      return false;
+    }
+    // Tranduil: the blank tab is the new tab, once it has stopped loading.
+    if (uri.spec == "about:blank" && !gBrowser?.selectedBrowser?.webProgress?.isLoadingDocument) {
+      return true;
+    }
+"""),
     # Search's find colours on every page (PageFind.swift:709): Firefox swaps a highlight whose colour
     # is close to the page's background (yellow on white turned black), unless the selection carries
     # its own colours and the same ones for the swap.
@@ -499,6 +539,10 @@ const TRANDUIL_SECURITY_LISTS = new Set([
   "security-state/cert-revocations",
   "blocklists/addons",
   "blocklists/addons-bloomfilters",
+  // Translation's language list and engine, fetched only once you turn translation on and a page
+  // asks (Settings > Offer to translate pages): the copy built into Firefox is too old to use.
+  "main/translations-models-v2",
+  "main/translations-wasm-v2",
 ]);
 function tranduilSecurityList(client) {
   return TRANDUIL_SECURITY_LISTS.has(`${client.bucketName}/${client.collectionName}`);

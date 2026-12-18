@@ -13,8 +13,13 @@
 (() => {
   const { readTuning, wallLayers } = ChromeUtils.importESModule(
     "chrome://browser/content/zen-styles/tranduil-wall.sys.mjs");
-  const PREFS = ["tranduil.home.theme", "tranduil.home.tuning", "tranduil.home.image"];
+  const PREFS = ["tranduil.home.theme", "tranduil.home.tuning", "tranduil.home.image", "zen.view.window.scheme"];
   const dark = window.matchMedia("(prefers-color-scheme: dark)");
+  // Tranduil's own Appearance decides (zen.view.window.scheme: 0 dark, 1 light, 2 as Windows).
+  const isDark = () => {
+    const scheme = Services.prefs.getIntPref("zen.view.window.scheme", 2);
+    return scheme == 0 || (scheme == 2 && dark.matches);
+  };
 
   /** The picture as a file: URL, or null when it isn't there any more (a missing one is Off). */
   function imageURL() {
@@ -40,7 +45,7 @@
       imageURL());
     const root = document.documentElement;
     if (layers) {
-      root.style.setProperty("--tr-wall", dark.matches ? layers.dark : layers.light);
+      root.style.setProperty("--tr-wall", isDark() ? layers.dark : layers.light);
       root.style.setProperty("--tr-wall-veil", String(layers.veil));
     } else {
       root.style.removeProperty("--tr-wall");

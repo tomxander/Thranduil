@@ -199,8 +199,9 @@ const SECTIONS = [
             icon: G + "link.svg",
             detail: () => isDefault() ? "Tranduil opens your links." : "Another browser opens links from other apps.",
           }),
+          // Opened from here with this page's own window, Firefox's wizard threw; on its own it opens.
           button("Bring things over", "Bring Things Over…", () => {
-            lazy.MigrationUtils.showMigrationWizard(window, {
+            lazy.MigrationUtils.showMigrationWizard(null, {
               entrypoint: lazy.MigrationUtils.MIGRATION_ENTRYPOINTS.PREFERENCES,
             });
           }, { icon: B + "import.svg", detail: "Bookmarks, history and passwords from another browser." }),
@@ -311,8 +312,20 @@ const SECTIONS = [
           }),
           sw("Glass", "widget.windows.mica", { detail: "The frame lets the desktop show through. Takes effect after a restart." }),
           sw("High contrast text", "tranduil.tabs.highContrast", { detail: "Tab titles in full ink." }),
+          // Set through Firefox's own setToolbarVisibility, so every window shows it at once.
           pick("Show the bookmarks bar", "browser.toolbars.bookmarks.visibility",
-            [["Never", "never"], ["On new tabs", "newtab"], ["Always", "always"]], { def: "never" }),
+            [["Never", "never"], ["On new tabs", "newtab"], ["Always", "always"]], {
+              def: "never",
+              set: v => {
+                setPref("browser.toolbars.bookmarks.visibility", v);
+                for (const win of Services.wm.getEnumerator("navigator:browser")) {
+                  const bar = win.document.getElementById("PersonalToolbar");
+                  if (bar && typeof win.setToolbarVisibility == "function") {
+                    win.setToolbarVisibility(bar, v, false);
+                  }
+                }
+              },
+            }),
           // Search's bookmarks.side (SettingsIndex.swift:476-480).
           sw("Show the bookmarks bar in the sidebar", "tranduil.bookmarks.side", {
             detail: "At the top of the sidebar in every space, its folders opening inline",
@@ -373,7 +386,15 @@ const SECTIONS = [
       {
         rows: [
           pick("New tab position", "browser.tabs.insertAfterCurrent", [["After current", true], ["Bottom", false]], { def: false }),
-          sw("Closing a tab goes back to the one before", "browser.tabs.selectOwnerOnClose", { def: true }),
+          // Zen's own choice is checked before Firefox's (Tabbrowser.sys.mjs:7572), so both are set.
+          sw("Closing a tab goes back to the one before", "zen.tabs.select-recently-used-on-close", {
+            def: true,
+            prefs: ["browser.tabs.selectOwnerOnClose"],
+            set: v => {
+              setPref("zen.tabs.select-recently-used-on-close", v);
+              setPref("browser.tabs.selectOwnerOnClose", v);
+            },
+          }),
           pick("Sleep tabs you aren't using", "tranduil.tabs.sleep.minutes",
             [["Never", 0], ["Later", 120], ["Normal", 30], ["Sooner", 10]], { seg: true, def: 30,
               detail: "A sleeping tab keeps its place and wakes when you go back to it." }),
@@ -455,7 +476,7 @@ const SECTIONS = [
             detail: "For the site you're on: darken it, hide parts of it, or give it your own style.",
           }),
           sw("Offer to translate pages", "browser.translations.enable",
-            { def: true, detail: "Translation runs on your PC; a language is downloaded the first time you use it." }),
+            { def: true, detail: "Translation runs on your PC. The list of languages, and each language the first time you use it, come from Mozilla." }),
           {
             type: "stepper",
             label: "Page zoom",
@@ -508,7 +529,7 @@ const SECTIONS = [
             },
           },
           button("Bring Arc's spaces and pins over", "Bring Over…", () => {
-            lazy.MigrationUtils.showMigrationWizard(window, {
+            lazy.MigrationUtils.showMigrationWizard(null, {
               entrypoint: lazy.MigrationUtils.MIGRATION_ENTRYPOINTS.PREFERENCES,
               migratorKey: "arc",
             });
@@ -519,7 +540,7 @@ const SECTIONS = [
         rows: [
           // Search's Spaces switch (SettingsIndex.swift:818); Tranduil's spaces are Zen's.
           sw("Spaces", "tranduil.spaces.on", {
-            detail: "Separate sets of tabs, switched from the foot of the column or with a swipe",
+            detail: "Separate sets of tabs, switched from the foot of the column or with a swipe. While you have more than one space, they stay shown.",
           }),
         ],
       },
@@ -627,7 +648,7 @@ const SECTIONS = [
         rows: [
           pick("Send everything through a proxy", "network.proxy.type",
             [["Off", 0], ["Windows' own", 5], ["Manual", 1], ["Automatic", 4]], { def: 5 }),
-          button("Proxy details", "Settings…", () => openInBrowser("about:preferences#general"),
+          button("Proxy details", "Settings…", () => openInBrowser("about:preferences#connectionSecurity"),
             { detail: "Host, port and the rest, in the full connection settings." }),
         ],
       },
@@ -649,7 +670,7 @@ const SECTIONS = [
     advanced: [
       sw("Alt-click a link opens it in Split View", "zen.splitView.link-activation-method",
         { on: "alt", off: "none", def: "alt" }),
-      sw("Drop a tab onto another to split them", "zen.splitView.enable-tab-drop", { def: true }),
+      sw("Drop a tab onto another to split them", "zen.splitView.enable-tab-drop", { def: true, detail: "Takes effect after a restart." }),
       sw("Backspace goes back", "browser.backspace_action", { on: 0, off: 2, def: 2 }),
       sw("Scroll with the middle button", "general.autoScroll", { def: true }),
       sw("Smooth scrolling", "general.smoothScroll", { def: true }),
@@ -688,7 +709,7 @@ const SECTIONS = [
     advanced: [
       button("Every setting", "Open…", () => openInBrowser("about:preferences"),
         { detail: "Settings Tranduil doesn't show itself." }),
-      button("Developer Tools", "Open…", () => browserWindow()?.gDevToolsBrowser?.toggleToolboxCommand?.(browserWindow().gBrowser)),
+      button("Developer Tools", "Open…", () => browserWindow()?.document.getElementById("key_toggleToolbox")?.doCommand()),
     ],
   },
 ];
