@@ -1592,3 +1592,13 @@ def test_every_pin_across_the_top_is_a_square_as_searchs():
                  ".zen-workspace-pinned-tabs-section:has(> .tabbrowser-tab:not([hidden]))::after"):
         assert part in block, part
     assert "#tabbrowser-tabs .zen-workspace-pinned-tabs-section .tabbrowser-tab:not([zen-essential]) {\n    flex: 0 0 var(--tr-tab-width)" not in look.replace("\r\n", "\n")
+
+
+def test_reading_mode_draws_a_pages_own_markdown_as_searchs():
+    """Search's reading mode (Reader.swift's twin): a page's own Markdown first, else Reader View."""
+    script = (ROOT / "zen" / "tranduil-markdown.js").read_text(encoding="utf-8")
+    assert 'event.target?.id != "View:ReaderView"' in script
+    assert 'sendQuery("Markdown:Twin")' in script
+    assert "AboutReaderParent.toggleReaderMode(" in script
+    child = (ROOT / "zen" / "markdown" / "tranduil-markdown-child.sys.mjs").read_text(encoding="utf-8")
+    assert 'credentials: "same-origin"' in child

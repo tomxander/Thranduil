@@ -275,3 +275,57 @@ function draw(text, fileName) {
   const title = heading ? heading[1].replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"") : fileName;
   return { title, html };
 }
+
+const MARKDOWN_TYPES = ["text/markdown", "text/x-markdown"];
+
+function kind(type) {
+  return String(type ?? "").toLowerCase().split(";")[0].trim();
+}
+
+/** Where reading mode looks for a page's own Markdown, in order (Reader.swift's `twin`): the first
+ *  link the page names as its Markdown alternate, then the same address with .md on the end, which
+ *  llms.txt proposed and docs sites took up. Only the page's own origin is asked. */
+export function twinPlaces(pageUrl, links) {
+  let page;
+  try {
+    page = new URL(pageUrl);
+  } catch (e) {
+    return [];
+  }
+  if (page.protocol != "http:" && page.protocol != "https:") {
+    return [];
+  }
+  const places = [];
+  for (const link of links ?? []) {
+    if (!MARKDOWN_TYPES.includes(kind(link.type))) {
+      continue;
+    }
+    let url;
+    try {
+      url = new URL(link.href, page);
+    } catch (e) {
+      continue;
+    }
+    if (url.origin == page.origin && /^https?:$/.test(url.protocol)) {
+      places.push({ url: url.href, named: true, patience: 5000 });
+      break;
+    }
+  }
+  // Most sites have none, so the guess is kept short: the reader shouldn't wait on an address
+  // that was only ever a guess.
+  const guess = new URL(page);
+  guess.hash = "";
+  if (!/\.(md|markdown)$/i.test(guess.pathname)) {
+    guess.pathname += guess.pathname.endsWith("/") ? "index.html.md" : ".md";
+    places.push({ url: guess.href, named: false, patience: 1500 });
+  }
+  return places;
+}
+
+/** Whether an answer is the page's Markdown: OK, saying it is Markdown (plain text will do for a
+ *  link the page named), not an HTML page, and not too long to draw. */
+export function twinFits({ ok, type, text }, named) {
+  const t = kind(type);
+  const fits = MARKDOWN_TYPES.includes(t) || (named && t == "text/plain");
+  return !!ok && fits && typeof text == "string" && text.length <= 4000000 && !/^\s*<(!doctype|html)/i.test(text);
+}
