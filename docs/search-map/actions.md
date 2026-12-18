@@ -136,6 +136,23 @@ in the column and across the top, through the real menus.
 Not done: Move Group to Space, dragging a group by its heading, the group's tabs' shortcut numbers,
 the group bracket in the column of icons, and FolderPeek.
 
+## The bookmarks bar
+
+Search's bar (BookmarksBar.swift; `tranduil-bar.js`), on Firefox's own in Zen's row above the page:
+above the card with the column, under the strip with the tabs across the top. Bookmarks › Show
+Bookmarks Bar turns it on and off at once. It stays in view; Zen folded that row away until the
+pointer came to it. 30 high; each bookmark 22 high, radius 6, 2 apart, 10 in from the ends; its icon
+13 then the title at 12 in ink, up to 150 wide; the hover grey. A folder wears its mark in the muted
+grey and a faint chevron. What doesn't fit goes in the » at the end. With the column it is on the
+window's grey and the card keeps its gap under it; across the top it is on the page's white with a
+hairline under it. A right-click on the bar itself gives Search's menu: New Folder…, Show Icons Only,
+Show Bookmarks…, Hide Bookmarks Bar; on a bookmark, Firefox's bookmark menu. Show Icons Only (also in
+Settings › Appearance › Advanced): each bookmark its icon alone, its name on hover; folders keep
+their names. Checked headless 18 Dec 2026, both layouts.
+
+Not done: the letter tile for a site whose icon isn't kept (Firefox shows its globe), Search's own
+menu on a bookmark (BookmarkActions), and the » drawn as Search's double chevron.
+
 ## Right-click menus
 
 | Menu | State |

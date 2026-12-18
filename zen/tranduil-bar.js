@@ -13,8 +13,18 @@
   const ICONS = "tranduil.bookmarks.iconsOnly";
 
   const shown = () => Services.prefs.getCharPref(SHOWN, "never") != "never";
+  // The pref alone waits for a restart: every window's bar is told at once, as Settings does.
+  function show(value) {
+    Services.prefs.setCharPref(SHOWN, value);
+    for (const win of Services.wm.getEnumerator("navigator:browser")) {
+      const bar = win.document.getElementById("PersonalToolbar");
+      if (bar && typeof win.setToolbarVisibility == "function") {
+        win.setToolbarVisibility(bar, value, false);
+      }
+    }
+  }
   // On asks for the bar always; Search's "only on new tabs" is its own setting in Settings.
-  const toggle = () => Services.prefs.setCharPref(SHOWN, shown() ? "never" : "always");
+  const toggle = () => show(shown() ? "never" : "always");
   const iconsOnly = () => Services.prefs.getBoolPref(ICONS, false);
 
   function markIcons() {
@@ -55,7 +65,7 @@
           type: "checkbox", checked: String(iconsOnly()),
         }),
         item("Show Bookmarks…", () => document.getElementById("Browser:ShowAllBookmarks")?.doCommand()),
-        item("Hide Bookmarks Bar", () => Services.prefs.setCharPref(SHOWN, "never")),
+        item("Hide Bookmarks Bar", () => show("never")),
       );
     });
     document.getElementById("mainPopupSet").append(popup);
