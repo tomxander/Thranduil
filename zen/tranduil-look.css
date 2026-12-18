@@ -2802,6 +2802,41 @@ tab-group:not([split-view-group]) > .tab-group-label-container[tranduil-renaming
     #tabbrowser-tabs .tabbrowser-tab:not([zen-essential]):not([selected], :hover) .tab-background {
       background: color-mix(in srgb, var(--tr-ink) 3.5%, transparent) !important;
     }
+    /* A narrow tab's cross (TabBar.swift:1034-1061, 1195-1201, 1224-1253; SideIcons.swift:236): only
+     * the tab you're on, once the pointer has rested on it 0.5, wears one, in its mark's place: the
+     * 15 disc of ink at 7% and the 8 pt cross in the muted grey, reaching 22 across. Before then a
+     * click there is a click on the tab, so it is not there to be hit. */
+    #tabbrowser-tabs#tabbrowser-tabs .tabbrowser-tab:not([zen-essential], [pinned], [tranduil-numbered]) .tab-content {
+      position: relative;
+    }
+    #tabbrowser-tabs#tabbrowser-tabs .tabbrowser-tab:not([zen-essential], [pinned], [tranduil-numbered])[selected] .tab-close-button {
+      display: flex !important;
+      position: absolute !important;
+      top: 50% !important;
+      left: 50% !important;
+      inset-inline-start: 50% !important;
+      translate: -50% -50% !important;
+      width: 22px !important;
+      min-width: 22px !important;
+      height: 22px !important;
+      margin: 0 !important;
+      border-radius: 50% !important;
+      box-shadow: none !important;
+      --zen-tab-button-line-length: 8px !important;
+      background: radial-gradient(circle, color-mix(in srgb, var(--tr-ink) 7%, transparent) 7.5px, transparent 7.5px) !important;
+      opacity: 0 !important;
+      visibility: hidden !important;
+      transition: opacity var(--tr-quick), visibility 0s linear 0.14s !important;
+    }
+    #tabbrowser-tabs#tabbrowser-tabs .tabbrowser-tab:not([zen-essential], [pinned], [tranduil-numbered])[selected]:hover .tab-close-button {
+      opacity: 1 !important;
+      visibility: visible !important;
+      transition: opacity var(--tr-quick) 0.5s, visibility 0s linear 0.5s !important;
+    }
+    #tabbrowser-tabs#tabbrowser-tabs .tabbrowser-tab:not([zen-essential], [pinned], [tranduil-numbered])[selected]:hover .tab-icon-stack {
+      opacity: 0;
+      transition: opacity var(--tr-quick) 0.5s;
+    }
   }
 
   /* The plus: a 30 square right after the tabs, there only while the pointer is in the strip. */

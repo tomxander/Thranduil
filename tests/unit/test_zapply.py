@@ -1679,3 +1679,26 @@ def test_a_hover_card_shows_a_tabs_page_as_searchs():
     # Onto a tab that shows none, from one that does: the card still goes (the grace is kept).
     on = card[card.index("function hover("):card.index("function capture(")]
     assert on.index("refusal(tab, anchor)") < on.index("clearTimeout(leaving);\n    leaving = null;")
+
+
+def test_a_narrow_live_tab_across_the_top_shows_its_cross_after_a_rest_as_searchs():
+    # TabBar.swift:1034-1061, 1195-1201 and 1224-1253, SideIcons.swift:236: a tab across the top too narrow for a
+    # title is its mark alone; the tab you're on, once the pointer has rested 0.5 on it, shows the 15 cross in
+    # the mark's place, its 22 wide reach armed only then. Other narrow tabs never show one.
+    look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8").replace("\r\n", "\n")
+    block = look[look.index("/* A narrow tab's cross"):]
+    block = block[:block.index("\n  }\n\n") + 4]
+    for part in ("[selected]:hover .tab-close-button", "0.5s", "width: 22px", "var(--tr-ink) 7%", ".tab-icon-stack"):
+        assert part in block, part
+
+
+def test_a_carried_tab_let_go_over_another_window_goes_into_it_as_searchs():
+    # Browser.swift:7596-7679 and 7809-7820 (dragOut, moveToWindow, receive): a tab carried out of the row and let
+    # go over another window goes into that window, picked there, and that window comes to the front; over this
+    # window's own page, or over no window, it becomes a window of its own as before. Never a pin; never between
+    # a private window and one that isn't.
+    column = (ROOT / "zen" / "tranduil-column.js").read_text(encoding="utf-8")
+    for part in ("function windowAt(", "BrowserWindowTracker", "adoptTab(", "isWindowPrivate", "screenX", "outerWidth"):
+        assert part in column, part
+    let_go = column[column.index("function letGo("):column.index("function escape(")]
+    assert let_go.index("windowAt(") < let_go.index("replaceTabWithWindow")

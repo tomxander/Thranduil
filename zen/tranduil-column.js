@@ -409,6 +409,21 @@
     carry = null;
   }
 
+  /** The other window a carried tab let go at this point on the screen goes into (Browser.dragOut):
+   * over this window's own page none, so it becomes a window of its own; elsewhere the window there
+   * nearest the front that can take it (not a popup, and private only with private). */
+  function windowAt(x, y) {
+    const inside = win => x >= win.screenX && x < win.screenX + win.outerWidth && y >= win.screenY && y < win.screenY + win.outerHeight;
+    if (inside(window)) {
+      return null;
+    }
+    const { BrowserWindowTracker } = ChromeUtils.importESModule("resource:///modules/BrowserWindowTracker.sys.mjs");
+    const { PrivateBrowsingUtils } = ChromeUtils.importESModule("resource://gre/modules/PrivateBrowsingUtils.sys.mjs");
+    const shy = PrivateBrowsingUtils.isWindowPrivate(window);
+    return BrowserWindowTracker.orderedWindows.find(win => win !== window && !win.closed && win.toolbar?.visible &&
+      PrivateBrowsingUtils.isWindowPrivate(win) == shy && inside(win)) ?? null;
+  }
+
   function letGo(event) {
     if (!carry) {
       return;
@@ -422,6 +437,15 @@
     event.stopPropagation();
     settle();
     if (lifted) {
+      // Over another window: into it, picked there, in the space it shows (Browser.receive).
+      const over = windowAt(event.screenX, event.screenY);
+      if (over) {
+        const moved = over.gBrowser.adoptTab(tab, { selectTab: true, spaceId: over.gZenWorkspaces?.activeWorkspace ?? null });
+        if (moved) {
+          over.focus();
+        }
+        return;
+      }
       if (gBrowser.visibleTabs.length > 1) {
         gBrowser.replaceTabWithWindow(tab);
       }
