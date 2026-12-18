@@ -433,6 +433,7 @@
       settle();
       return;
     }
+    carriedAt = Date.now();
     event.preventDefault();
     event.stopPropagation();
     settle();
@@ -462,6 +463,70 @@
     }
   }
 
+  /* ---------- The address in the tab you're on (TabBar.swift:1166-1176, 1262-1266; Browser.swift:3136-3165) ----------
+   * Across the top a click on the tab you're on puts its address in a field in the tab itself, the tab
+   * growing to 340 or the room there is, the field's list under it: Firefox's own field, its float
+   * turned off and laid over the tab. Not the click whose press picked the tab, not a pin, not the end
+   * of a carry. A split's page in focus edits in its half. The tab is as before once the field closes. */
+  let wasLive = null; // the tab under the press, when it was already the one you're on
+  let carriedAt = 0;
+
+  function notePress(event) {
+    const tab = event.target.closest?.(".tabbrowser-tab");
+    wasLive = event.button == 0 && tab?.selected ? tab : null;
+  }
+
+  function clickTab(event) {
+    const tab = event.target.closest?.(".tabbrowser-tab");
+    if (!across() || event.button != 0 || !tab || tab !== wasLive || !tab.selected || tab.pinned ||
+        tab.hasAttribute("zen-essential") || event.target.closest(".tab-close-button") ||
+        event.ctrlKey || event.shiftKey || event.metaKey || event.altKey || Date.now() - carriedAt < 400) {
+      return;
+    }
+    editInTab(tab);
+  }
+
+  function editInTab(tab) {
+    const bar = document.getElementById("urlbar");
+    if (!bar || bar.hasAttribute("tranduil-in-tab")) {
+      return;
+    }
+    tab.setAttribute("tranduil-editing", "true");
+    bar.setAttribute("tranduil-in-tab", "true");
+    const place = () => {
+      const r = tab.getBoundingClientRect();
+      bar.style.setProperty("--tr-intab-left", `${r.left}px`);
+      bar.style.setProperty("--tr-intab-top", `${r.top}px`);
+      bar.style.setProperty("--tr-intab-width", `${r.width}px`);
+    };
+    place();
+    const grown = new ResizeObserver(place);
+    grown.observe(tab);
+    let opened = false;
+    const done = () => {
+      watch.disconnect();
+      grown.disconnect();
+      tab.removeAttribute("tranduil-editing");
+      bar.removeAttribute("tranduil-in-tab");
+    };
+    // Zen floats the field over the page as it opens: in the tab it does not float.
+    const watch = new MutationObserver(() => {
+      if (bar.hasAttribute("zen-floating-urlbar")) {
+        bar.removeAttribute("zen-floating-urlbar");
+      }
+      if (opened && !bar.hasAttribute("open")) {
+        done();
+      }
+    });
+    watch.observe(bar, { attributes: true, attributeFilter: ["zen-floating-urlbar", "open"] });
+    document.getElementById("Browser:OpenLocation").doCommand();
+    opened = bar.hasAttribute("open");
+    bar.removeAttribute("zen-floating-urlbar");
+    if (!opened) {
+      done();
+    }
+  }
+
   // Firefox's own drag of a tab would start too: not while this one carries it.
   function noNativeDrag(event) {
     if (carry && event.target.closest?.(".tabbrowser-tab") == carry.tab) {
@@ -473,6 +538,8 @@
   function start() {
     turn();
     tabs().addEventListener("mousedown", press);
+    tabs().addEventListener("mousedown", notePress, true);
+    tabs().addEventListener("click", clickTab);
     tabs().addEventListener("dragstart", noNativeDrag, true);
     tabs().addEventListener("mousedown", closingByHand, true);
     tabs().addEventListener("TabClose", hold);

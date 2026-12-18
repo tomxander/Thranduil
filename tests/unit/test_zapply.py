@@ -1717,3 +1717,18 @@ def test_a_split_across_the_top_is_one_wider_item_as_searchs():
         assert part in block, part
     narrow = look[look.index("/* A narrow tab's cross"):]
     assert "[split-view]" in narrow[:narrow.index("transition")]
+
+
+def test_the_address_is_edited_in_the_live_tab_across_the_top_as_searchs():
+    # TabBar.swift:1166-1176, 1084-1088 and 1262-1266, Browser.swift:3136-3165, SplitTabItem.swift:236-242: across the
+    # top a click on the tab you're on (not one the press just picked, not a pin, not a carry) puts its address
+    # in a field in the tab itself, the tab growing to 340 (or the room there is); the field's list opens under
+    # it. Enter goes, Escape leaves it; the tab is as before once the field closes. A split's page in focus the same.
+    column = (ROOT / "zen" / "tranduil-column.js").read_text(encoding="utf-8")
+    for part in ("function editInTab(", '"tranduil-in-tab"', '"tranduil-editing"', "Browser:OpenLocation",
+                 "zen-floating-urlbar", "wasLive"):
+        assert part in column, part
+    look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
+    block = look[look.index("/* The address in the tab you're on"):]
+    for part in ("#urlbar[tranduil-in-tab]", "[tranduil-editing]", "340px", "12.5px", "--tr-intab-left"):
+        assert part in block, part

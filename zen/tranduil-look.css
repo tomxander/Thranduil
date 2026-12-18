@@ -3722,3 +3722,69 @@ tab-group:not([split-view-group]) > .tab-group-label-container > .tranduil-numbe
     display: none !important;
   }
 }
+
+/* The address in the tab you're on, across the top (TabBar.swift:1084-1088, 1262-1266, 1904-1946): the tab
+   grows to 340, or the room there is, and its title gives way to the address in a field at 12.5 in ink,
+   11 in from the tab's start, on the tab's own live grey; the field's list hangs under it on the ground.
+   A split's half keeps its width. Firefox's field, laid over the tab (tranduil-column.js, editInTab). */
+@media not -moz-pref("zen.tabs.vertical") {
+  #tabbrowser-tabs#tabbrowser-tabs .tabbrowser-tab[tranduil-editing]:not([split-view]) {
+    flex: 0 0 340px !important;
+    width: 340px !important;
+    max-width: 340px !important;
+    min-width: min(340px, 50vw) !important;
+  }
+  #tabbrowser-tabs#tabbrowser-tabs .tabbrowser-tab[tranduil-editing] .tab-content {
+    visibility: hidden !important;
+  }
+  #urlbar#urlbar[tranduil-in-tab][open] {
+    position: fixed !important;
+    top: var(--tr-intab-top) !important;
+    left: var(--tr-intab-left) !important;
+    inset-inline-start: var(--tr-intab-left) !important;
+    width: max(var(--tr-intab-width), 420px) !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    --urlbar-height: 28px !important;
+    --urlbar-container-height: 28px !important;
+    --urlbar-min-height: 28px !important;
+    --urlbar-margin-inline: 0px !important;
+  }
+  #urlbar#urlbar[tranduil-in-tab] .urlbar-background {
+    background: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+    border: none !important;
+  }
+  #urlbar#urlbar[tranduil-in-tab] .urlbar-input-container {
+    width: var(--tr-intab-width) !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    box-sizing: border-box !important;
+    padding: 0 7px 0 11px !important;
+    border-radius: 9px !important;
+    background: var(--tr-live) !important;
+  }
+  #urlbar#urlbar[tranduil-in-tab] #urlbar-input {
+    font-size: 12.5px !important;
+    color: var(--tr-ink) !important;
+  }
+  #urlbar#urlbar[tranduil-in-tab] :is(#identity-box, #tracking-protection-icon-container, #page-action-buttons,
+    #urlbar-searchmode-switcher, .urlbar-go-button, #urlbar-revert-button-container, #urlbar-zoom-button) {
+    display: none !important;
+  }
+  #urlbar#urlbar[tranduil-in-tab] .urlbarView {
+    width: max(var(--tr-intab-width), 420px) !important;
+    margin: 6px 0 0 !important;
+    background: var(--tr-ground) !important;
+    border: 1px solid var(--tr-line) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16) !important;
+  }
+  #urlbar#urlbar[tranduil-in-tab] .urlbarView:not(:has(.urlbarView-row:not([hidden]))) {
+    display: none !important;
+  }
+}
