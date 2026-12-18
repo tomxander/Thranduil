@@ -1402,3 +1402,24 @@ def test_soundcloud_ads_are_stopped_as_searchs():
     pages only, its empty banner box."""
     shield = (ROOT / "zen" / "shield" / "tranduil-shield.sys.mjs").read_text(encoding="utf-8")
     assert "siteBlocked(host, channel.URI.filePath, topHost(channel))" in shield
+
+
+def test_the_bookmarks_bar_is_searchs():
+    # BookmarksBar.swift, Shortcuts.swift:399, SettingsIndex.swift:422-432: Bookmarks › Show Bookmarks
+    # Bar turns the bar on and off; the bar is 30 high, its bookmarks 22 high, radius 6, 2 apart, 10 in
+    # from its ends, titles at 12 up to 150 wide, a folder with its muted mark and a faint chevron;
+    # what doesn't fit goes in a » menu; a right-click on the bar gives New Folder…, Show Icons Only,
+    # Show Bookmarks… and Hide Bookmarks Bar; Settings › Appearance › Advanced has Show icons only.
+    menu = (ROOT / "zen" / "tranduil-menu.js").read_text(encoding="utf-8")
+    assert '"Show Bookmarks Bar"' in menu
+    assert "tranduil-bar.js" in zapply.WINDOW_SCRIPTS
+    bar = (ROOT / "zen" / "tranduil-bar.js").read_text(encoding="utf-8")
+    for part in ('"New Folder…"', '"Show Icons Only"', '"Show Bookmarks…"', '"Hide Bookmarks Bar"',
+                 '"tranduil.bookmarks.iconsOnly"', "window.TranduilBar = ", '"browser.toolbars.bookmarks.visibility"'):
+        assert part in bar, part
+    look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
+    for part in ("#PersonalToolbar", "--tr-bar: 30px", "#PlacesChevron", ':root[tranduil-bar-icons]'):
+        assert part in look, part
+    assert ':root[tranduil-sidemarks] #PersonalToolbar' in look
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'sw("Show icons only on the bookmarks bar", "tranduil.bookmarks.iconsOnly"' in settings
