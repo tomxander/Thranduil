@@ -1157,7 +1157,9 @@ def test_glass_lets_the_desktop_through_as_searchs_does():
     # The frame stops painting solid grey: the glass wears it at (1 - clear 0.5) * mostTint 0.31
     # (Glass.swift:112-129, Prefs.swift:2115), and the page's card stays opaque.
     assert "#zen-main-app-wrapper" in glass
-    assert "color-mix(in srgb, var(--tr-frame) 15.5%, transparent)" in glass
+    # Dark: Search's tint, the frame at 15.5%. Light: Windows' acrylic is mid-grey where the Mac's
+    # light glass is near-white, so the frame's white goes on at 70% to read as Search's (Tom, 18 Dec).
+    assert "light-dark(rgb(244 244 244 / 0.7), rgb(19 19 19 / 0.155))" in glass
 
 
 def test_a_tab_is_carried_along_the_strip_as_searchs():
@@ -1318,7 +1320,7 @@ def test_glass_tints_the_frame_once():
     look = zapply.LOOK.read_text(encoding="utf-8")
     glass = look[look.index("@media (-moz-windows-mica)"):]
     glass = glass[:glass.index("\n}\n") + 3] if "\n}\n" in glass else glass
-    assert glass.count("15.5%") == 1
+    assert glass.count("light-dark(rgb(244 244 244 / 0.7)") == 1
     assert "background: transparent !important" in glass
 
 
