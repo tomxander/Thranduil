@@ -106,6 +106,41 @@
     }
   }
 
+  // Move Group to Space (TabGroups.swift:303-313): the whole group into another space, still a group,
+  // at the end of its tabs, as Zen moves a split view. You stay where you are: if the tab you're on
+  // goes with it, another of this space's is picked first.
+  function moveToSpace(group, uuid) {
+    const target = gZenWorkspaces.workspaceElement(uuid)?.tabsContainer;
+    if (!target || target.contains(group)) {
+      return;
+    }
+    if (group.tabs.includes(gBrowser.selectedTab)) {
+      const other = gBrowser.visibleTabs.find(t => !group.tabs.includes(t) && !t.hasAttribute("zen-empty-tab") && !t.closing);
+      if (other) {
+        gBrowser.selectedTab = other;
+      } else {
+        gZenWorkspaces.selectEmptyTab();
+      }
+    }
+    gBrowser.zenHandleTabMove(group, () => {
+      for (const tab of group.tabs) {
+        tab.setAttribute("zen-workspace-id", uuid);
+      }
+      target.insertBefore(group, target.lastChild);
+    });
+    gBrowser.tabContainer._invalidateCachedTabs();
+    keepAbove();
+  }
+
+  // The spaces a group can go to: shown only with spaces on and more than one (Browser.usesSpaces).
+  function otherSpaces() {
+    if (!Services.prefs.getBoolPref("tranduil.spaces.on", false) || !window.gZenWorkspaces) {
+      return [];
+    }
+    const all = gZenWorkspaces.getWorkspaces();
+    return all.length > 1 ? all.filter(w => w.uuid != gZenWorkspaces.activeWorkspace) : [];
+  }
+
   // Search's New Tab in Group: a blank tab at the group's end, in front.
   function newTabInGroup(group) {
     group.collapsed = false;
@@ -246,16 +281,28 @@
         }));
       }
       colours.append(swatches);
-      popup.replaceChildren(
+      const spaces = otherSpaces();
+      let toSpace = null;
+      if (spaces.length) {
+        toSpace = document.createXULElement("menu");
+        toSpace.setAttribute("label", "Move Group to Space");
+        const list = document.createXULElement("menupopup");
+        for (const space of spaces) {
+          list.append(item(space.name || "Space", () => moveToSpace(group, space.uuid)));
+        }
+        toSpace.append(list);
+      }
+      popup.replaceChildren(...[
         item("New Tab in Group", () => newTabInGroup(group)),
         document.createXULElement("menuseparator"),
         item("Rename Group", () => rename(group)),
         item(group.collapsed ? "Expand Group" : "Collapse Group", () => (group.collapsed = !group.collapsed)),
         colours,
+        toSpace,
         document.createXULElement("menuseparator"),
         item("Ungroup Tabs", () => ungroup(group)),
         item("Close Group", () => gBrowser.removeTabGroup(group)),
-      );
+      ].filter(Boolean));
     });
     document.getElementById("mainPopupSet").append(popup);
     return popup;
@@ -319,7 +366,7 @@
     });
   }
 
-  window.TranduilGroups = { newGroup, moveToGroup, removeFromGroup, ungroup, newTabInGroup, foldAll, rename, groups, keepAbove };
+  window.TranduilGroups = { newGroup, moveToGroup, removeFromGroup, ungroup, moveToSpace, newTabInGroup, foldAll, rename, groups, keepAbove };
 
   if (document.readyState == "complete") {
     start();
