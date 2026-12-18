@@ -31,16 +31,19 @@
     return [...(section?.children ?? [])].find(el => el.localName == "tab" && !el.hidden && !el.group);
   }
 
-  function newGroup(tabs) {
+  // NAME given (a bookmarks folder opened as a group): the group takes it and isn't renamed.
+  function newGroup(tabs, name = null) {
     tabs = tabs.filter(groupable);
     if (!tabs.length) {
       return null;
     }
     const before = firstLoose() ?? tabs[0];
-    const group = gBrowser.addTabGroup(tabs, { label: `Group ${groups().length + 1}`, color: "gray", insertBefore: before });
+    const group = gBrowser.addTabGroup(tabs, { label: name || `Group ${groups().length + 1}`, color: "gray", insertBefore: before });
     if (group) {
       keepAbove();
-      requestAnimationFrame(() => rename(group));
+      if (!name) {
+        requestAnimationFrame(() => rename(group));
+      }
     }
     return group;
   }
