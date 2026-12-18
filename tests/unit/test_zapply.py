@@ -1580,3 +1580,15 @@ def test_a_sites_own_markdown_is_shown_as_searchs():
     child = (ROOT / "zen" / "markdown" / "tranduil-markdown-child.sys.mjs").read_text(encoding="utf-8")
     assert 'matches: ["file:///*", "http://*/*", "https://*/*"]' in child
     assert "isMarkdown(protocol, doc.contentType, path)" in child
+
+
+def test_every_pin_across_the_top_is_a_square_as_searchs():
+    # TabBar.swift:131-137, 1101-1105 and 794-806: across the top every pin is a 30 square (Metrics.pinWidth),
+    # a pinned tab in a space as much as one kept in every space, all in one run 2 apart, with one line
+    # after the last of them.
+    look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
+    block = look[look.index("/* Every pin a square"):]
+    for part in (".zen-workspace-pinned-tabs-section > .tabbrowser-tab", "var(--tr-pin-width)", "var(--tr-pin-live)",
+                 ".zen-workspace-pinned-tabs-section:has(> .tabbrowser-tab:not([hidden]))::after"):
+        assert part in block, part
+    assert "#tabbrowser-tabs .zen-workspace-pinned-tabs-section .tabbrowser-tab:not([zen-essential]) {\n    flex: 0 0 var(--tr-tab-width)" not in look.replace("\r\n", "\n")

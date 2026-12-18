@@ -118,6 +118,9 @@ group's name, or a folded or empty group, it joins it at its end; among a group'
 there; along its own group's run it stays in it; elsewhere it leaves its group and lands among the
 tabs in none. Checked headless with real drags, 18 Dec 2026.
 
+Every pin across the top is a 30 by 28 square, a space's pinned tabs as much as the ones kept in every
+space, with its letter when it has no icon, the darker grey live, and one line after the last pin.
+
 Not done yet: dropping a carried tab into another window, the wider split view item, editing the address inside the
 live tab, and the cross on a narrow live tab after a rest.
 
