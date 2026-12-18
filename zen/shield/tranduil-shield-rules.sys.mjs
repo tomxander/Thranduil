@@ -53,7 +53,22 @@ export const SLOTS_BY_SITE = Object.freeze([
     sites: ["reddit.com"],
     selector: "shreddit-ad-post, shreddit-comments-page-ad, shreddit-sidebar-ad, shreddit-dynamic-ad-link, comment-tree-ad, .promotedlink",
   },
+  // SoundCloud's box round an ad slot, its "Go ad-free" line over nothing (SoundCloudAds.swift:28).
+  { sites: ["soundcloud.com"], selector: ".bannerAd" },
 ]);
+
+/** SoundCloud's own ads, which the third-party list never reaches (SoundCloudAds.swift): the audio
+ * ads between tracks come from its own API, so that one address is stopped wherever it's asked
+ * from, and the player plays the track at once. Aditude's and AdsWizz's scripts, loaded only for ads,
+ * are stopped on SoundCloud's pages alone: podcast players elsewhere fetch episodes through AdsWizz. */
+export function siteBlocked(host, path, top) {
+  const h = clean(host);
+  if (h == "api-v2.soundcloud.com" && /^\/audio-ads(\/|\?|$)/.test(path ?? "")) {
+    return true;
+  }
+  const t = clean(top);
+  return !!t && under("soundcloud.com", t) && (under("adswizz.com", h) || under("htlbid.com", h));
+}
 
 function clean(host) {
   return String(host ?? "").toLowerCase().replace(/^\.+|\.+$/g, "");
