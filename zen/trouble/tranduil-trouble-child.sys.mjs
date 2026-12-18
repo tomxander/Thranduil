@@ -1,5 +1,5 @@
 /* Tranduil: the page side of what a page says when it doesn't load (tranduil-trouble.sys.mjs).
- * Firefox's network error page is left loaded underneath, its parts hidden, and Tranduil's drawn over
+ * Firefox's network error page is left loaded underneath, its body hidden, and Tranduil's drawn beside
  * it, as Search's Trouble (Trouble.swift): the brand, the two-tone heading, the sentence, Try again,
  * and Go back when there is a page to go back to. A failed lookup is tried again on its own.
  * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
@@ -11,8 +11,8 @@ const tries = new Map();
 
 const SHEET = `
 :root { color-scheme: light dark; }
-body > :not(#tranduil-trouble) { display: none !important; }
-body { margin: 0 !important; padding: 0 !important; background: light-dark(#ffffff, #1c1c1c) !important; }
+body { display: none !important; }
+html { background: light-dark(#ffffff, #1c1c1c) !important; }
 #tranduil-trouble {
   --ink: light-dark(#171717, #ededed);
   --muted: light-dark(rgba(0, 0, 0, 0.4241), rgba(255, 255, 255, 0.5459));
@@ -72,7 +72,7 @@ export class TranduilTroubleChild extends JSWindowActorChild {
   draw() {
     const doc = this.document;
     const win = this.contentWindow;
-    if (!doc?.body || doc.getElementById("tranduil-trouble")) {
+    if (!doc?.documentElement || doc.getElementById("tranduil-trouble")) {
       return;
     }
     const query = new URLSearchParams(doc.documentURI.split("?")[1] ?? "");
@@ -130,7 +130,9 @@ export class TranduilTroubleChild extends JSWindowActorChild {
     }
     column.append(brand, h1, p, actions);
     root.append(column);
-    doc.body.append(root);
+    // Beside the page's body, not in it: Firefox draws its error page into the body after it
+    // loads, which took anything put there with it. The body is hidden; this stays.
+    doc.documentElement.append(root);
     doc.title = `${words.lead} ${words.tail}`.trim();
 
     if (wait == null) {
