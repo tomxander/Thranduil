@@ -1126,3 +1126,16 @@ def test_tabs_across_the_top_are_searchs_strip():
     column = (ROOT / "zen" / "tranduil-column.js").read_text(encoding="utf-8")
     assert ".workspace-arrowscrollbox" in column and 'setAttribute("orient", orient)' in column
     assert "ensureElementIsVisible" in column
+
+
+def test_glass_lets_the_desktop_through_as_searchs_does():
+    # Settings › Glass turns on Windows' backdrop. Search's glass is a blur of what is behind the
+    # window (Glass.swift:19, BehindWindow), which on Windows is acrylic, not Mica (backdrop 2).
+    assert zapply.PREFS["widget.windows.mica"] is False  # off unless asked for
+    assert zapply.PREFS["widget.windows.mica.toplevel-backdrop"] == 2
+    look = zapply.LOOK.read_text(encoding="utf-8")
+    glass = look[look.index("@media (-moz-windows-mica)"):]
+    # The frame stops painting solid grey: the glass wears it at (1 - clear 0.5) * mostTint 0.31
+    # (Glass.swift:112-129, Prefs.swift:2115), and the page's card stays opaque.
+    assert "#zen-main-app-wrapper" in glass
+    assert "color-mix(in srgb, var(--tr-frame) 15.5%, transparent)" in glass

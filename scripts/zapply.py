@@ -107,6 +107,9 @@ PREFS: dict[str, object] = {
     "media.gmp-widevinecdm.enabled": True,
     # Search's look: a flat frame, no Mica, no acrylic, the page as a card.
     "widget.windows.mica": False,
+    # Settings › Glass: when it is on, a blur of what is behind the window, as Search's glass
+    # (Glass.swift:19): acrylic (2), not Mica's wallpaper tint.
+    "widget.windows.mica.toplevel-backdrop": 2,
     "zen.view.grey-out-inactive-windows": False,
     "zen.theme.border-radius": 16,
     "zen.theme.acrylic-urlbar": False,
