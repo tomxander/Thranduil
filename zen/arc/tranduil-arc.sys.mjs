@@ -4,7 +4,7 @@
  *
  * Search's list, as far as Tranduil has the pieces: tabs on the left, Spaces, pins keep their site (a link
  * to another site opens in a peek over the pin), the floating new tab, tabs that close after 12
- * hours, Shift-click peeks at a link. Search's pinned rows, the video that floats on its own and
+ * hours, the video that floats on its own, Shift-click peeks at a link. Search's pinned rows and
  * swipe back closing a link's tab aren't in Tranduil yet, so they are left out, not claimed.
  *
  * Pure, over a plain state object, so node can test it (tests/js/arc.test.mjs).
@@ -16,6 +16,7 @@ const STEPS = [
   { key: "pinsKeep", off: s => !s.pinsKeep, on: () => true, said: "pins keep their site" },
   { key: "floating", off: s => !s.floating, on: () => true, said: "the floating new tab" },
   { key: "closeAfter", off: s => !s.closeAfter, on: () => 12, said: "tabs close after 12 hours" },
+  { key: "float", off: s => !s.float, on: () => true, said: "the video floats on its own" },
   { key: "peek", off: s => !s.peek || s.peek == "none", on: () => "shift", said: "Shift-click peeks at a link" },
 ];
 

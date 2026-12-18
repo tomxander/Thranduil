@@ -55,6 +55,9 @@ PREFS: dict[str, object] = {
     "browser.newtabpage.enabled": False,
     # Ctrl+Tab is Search's recent-tabs switcher with pictures of the pages (Shortcuts.swift:318).
     "browser.ctrlTab.sortByRecentlyUsed": True,
+    # Saved passwords are offered under a sign-in box when it is clicked, never filled in as the
+    # page opens (Search's Vault: "never filling anything on its own"). A switch in Settings.
+    "signon.autofillForms": False,
     # Ctrl+Return opens what is typed in a new tab behind, Ctrl+Shift+Return in front, as Search's
     # Cmd+Return (App.swift:2550-2556); Firefox added .com with it.
     "browser.urlbar.ctrlCanonizesURLs": False,
@@ -118,7 +121,7 @@ PREFS: dict[str, object] = {
     # Search's "+ New tab" row sits under the tabs.
     "zen.view.show-newtab-button-top": False,
     # Zen extras Search doesn't have.
-    "zen.mediacontrols.enabled": False,
+    "zen.mediacontrols.enabled": False,  # Search's own rows stand there (tranduil-player.js)
     "zen.view.show-clear-tabs-button": False,
     "zen.view.show-scroll-to-selected-tab": False,
     # Search's timings (docs/search-map/interactions.md): the peek on the settle spring (0.30 s); the
@@ -755,7 +758,8 @@ WINDOW_SCRIPTS = ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js", "
                   "tranduil-tabmenu.js", "tranduil-pagemenu.js", "tranduil-dusk.js",
                   "tranduil-veil.js", "tranduil-split.js", "tranduil-menu.js", "tranduil-spacebar.js",
                   "tranduil-wall.js", "tranduil-shield.js", "tranduil-welcome.js",
-                  "tranduil-splitpick.js")
+                  "tranduil-splitpick.js", "tranduil-undoclose.js",
+                  "tranduil-player.js")
 SETTINGS_FILES = ("tranduil-settings.xhtml", "tranduil-settings.css", "tranduil-settings.mjs")
 SYNC_FILES = ("tranduil-sync-merge.sys.mjs", "tranduil-sync.sys.mjs")
 DUSK_FILES = ("tranduil-dusk-page.sys.mjs", "tranduil-dusk-child.sys.mjs", "tranduil-dusk.sys.mjs")

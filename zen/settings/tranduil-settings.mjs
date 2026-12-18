@@ -369,6 +369,11 @@ const SECTIONS = [
       },
     ],
     advanced: [
+      // Search's tabs.undoReopens (SettingsIndex.swift:581).
+      sw("Ctrl+Z reopens a closed tab", "tranduil.tabs.undoReopens", {
+        def: true,
+        detail: "Right after closing it, as Ctrl+Shift+T would",
+      }),
       sw("Ctrl+Tab goes through recent tabs", "browser.ctrlTab.sortByRecentlyUsed"),
       sw("Warn before closing several tabs", "browser.tabs.warnOnClose"),
     ],
@@ -415,6 +420,14 @@ const SECTIONS = [
               lazy.gZenSpaceRoutingManager.saveRoutes();
             },
           },
+          // Search's Float the video on its own (SettingsIndex.swift:745), on Firefox's own
+          // picture in picture. Search's third choice, leaving the app too, Firefox doesn't have.
+          pick("Float the video on its own", "media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled",
+            [["Never", false], ["Switching tabs", true]], {
+              seg: true,
+              def: false,
+              detail: "A playing video comes out when you leave its tab, and goes back when you return",
+            }),
           pick("Auto-play", "media.autoplay.default",
             [["Allow All Auto-Play", 0], ["Stop Media with Sound", 1], ["Never Auto-Play", 5]], { def: 1 }),
           button("Change how a site looks", "Open…", boostCurrentSite, {
@@ -463,8 +476,8 @@ const SECTIONS = [
           {
             type: "button",
             label: "Set Up Like Arc",
-            detail: "Tabs on the left, spaces, a floating field for new tabs, Shift-click to peek, and tabs that close after 12 hours",
-            prefs: ["tranduil.arc.before", "tranduil.spaces.on", "zen.tabs.vertical", "zen.tabs.vertical.right-side", "zen.view.sidebar-expanded",
+            detail: "Tabs on the left, spaces, a floating field for new tabs, Shift-click to peek, the video that floats on its own, and tabs that close after 12 hours",
+            prefs: ["tranduil.arc.before", "tranduil.spaces.on", "media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled", "zen.tabs.vertical", "zen.tabs.vertical.right-side", "zen.view.sidebar-expanded",
               "zen.urlbar.replace-newtab", "tranduil.tabs.closeAfter.hours", "zen.glance.activation-modifiers",
               "zen.glance.open-essential-external-links"],
             text: () => likeArc().undoable ? "Undo" : likeArc().set ? "Set up" : "Set Up",
@@ -523,7 +536,12 @@ const SECTIONS = [
         rows: [
           button("Your passwords", "Open…", () => openInBrowser("about:logins"), { icon: B + "login.svg" }),
           sw("Offer to save passwords", "signon.rememberSignons", { def: true }),
-          sw("Fill in sign-ins", "signon.autofillForms", { def: true }),
+          // Search's Fill in sign-ins is the list under the field, which Firefox always offers; filling
+          // in on its own as the page opens is Firefox's, off as Search never does it.
+          sw("Fill in sign-ins as the page opens", "signon.autofillForms", {
+            def: false,
+            detail: "Off, a click on a sign-in box shows your accounts for the site under it",
+          }),
           sw("Fill in your contact details", "extensions.formautofill.addresses.enabled"),
           sw("Cards saved in Tranduil", "extensions.formautofill.creditCards.enabled"),
         ],

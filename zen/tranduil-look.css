@@ -1985,3 +1985,78 @@ zen-workspace {
   --tr-room-left: var(--tr-pane-left) !important;
   --tr-room: var(--tr-pane-width) !important;
 }
+
+/* What plays in another tab (PlayerRow, Player.swift; tranduil-player.js): rows at the column's
+ * foot, 28 high, radius 9, a hairline; a 15 icon, the title muted (ink at 70% under the pointer);
+ * its buttons 15 discs with an 8 pt glyph, a faint disc under the pointer. Titles only. */
+#tranduil-player {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 6px;
+}
+#tranduil-player[hidden],
+:root:not([zen-sidebar-expanded="true"]) #tranduil-player,
+:root[tranduil-narrowed] #tranduil-player {
+  display: none !important;
+}
+.tranduil-player-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--tr-row);
+  padding: 0 7px 0 10px;
+  border-radius: var(--tr-row-radius);
+  box-shadow: inset 0 0 0 1px var(--tr-hairline);
+  font-size: var(--tr-title);
+  color: var(--tr-muted);
+  transition: background-color var(--tr-quick), color var(--tr-quick);
+}
+.tranduil-player-row:hover {
+  background: var(--tr-hover);
+  color: color-mix(in srgb, var(--tr-ink) 70%, transparent);
+}
+.tranduil-player-icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.tranduil-player-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tranduil-player-button {
+  appearance: none !important;
+  width: 15px !important;
+  min-width: 15px !important;
+  height: 15px !important;
+  min-height: 15px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  position: relative;
+  flex: none;
+  color: var(--tr-muted);
+  border: 0 !important;
+  cursor: default;
+}
+.tranduil-player-button:hover {
+  background: color-mix(in srgb, var(--tr-ink) 7%, transparent) !important;
+}
+.tranduil-player-button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: currentColor;
+  mask: var(--tr-glyph) center / 8px 8px no-repeat;
+}
+.tranduil-player-button.pause { --tr-glyph: url("resource://content-accessible/media/pause-fill.svg"); }
+.tranduil-player-button.play { --tr-glyph: url("resource://content-accessible/media/play-fill.svg"); }
+.tranduil-player-button.put-away { --tr-glyph: url("chrome://global/skin/icons/close.svg"); }
+.tranduil-player-row:not(:hover) .tranduil-player-button.put-away {
+  display: none;
+}
