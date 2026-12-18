@@ -195,6 +195,8 @@
 
   const FILE = () => [
     item("New Window", "cmd_newNavigator"),
+    // The profiles, once there is more than one (App.swift:106-118; tranduil-profiles.js).
+    { label: "Profile", items: [], profiles: true, when: () => !!window.TranduilProfiles?.several() },
     item("New Tab", "cmd_newNavigatorTab", { key: "key_newNavigatorTab" }),
     item("New Private Tab", "Tools:PrivateBrowsing"),
     item("Reopen Closed Tab", "History:RestoreLastClosedTabOrWindowOrSession", {
@@ -422,7 +424,11 @@
         const sub = document.createXULElement("menu");
         sub.setAttribute("label", entry.label);
         const inner = document.createXULElement("menupopup");
-        build(inner, entry.items);
+        if (entry.profiles) {
+          window.TranduilProfiles.fill(inner);
+        } else {
+          build(inner, entry.items);
+        }
         sub.append(inner);
         made.push(sub);
         continue;

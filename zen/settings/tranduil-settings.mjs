@@ -95,6 +95,12 @@ function button(label, text, action, opts = {}) {
   return { type: "button", label, text, action, ...opts };
 }
 
+/** A profile command, run in the browser window in front (Firefox's gProfiles answers it there). */
+function profileCommand(id) {
+  const { BrowserWindowTracker } = ChromeUtils.importESModule("resource:///modules/BrowserWindowTracker.sys.mjs");
+  BrowserWindowTracker.getTopWindow()?.document.getElementById(id)?.doCommand();
+}
+
 function likeArc() {
   return ChromeUtils.importESModule("chrome://browser/content/zen-styles/tranduil-arc-prefs.sys.mjs").LikeArc;
 }
@@ -566,6 +572,13 @@ const SECTIONS = [
               render();
             },
           },
+          // Search's Profiles (SettingsIndex.swift:865-868), on Firefox's own profiles.
+          button("Profiles", "New Profile…", () => profileCommand("Profiles:CreateProfile"), {
+            detail: "Spaces with their own sign-ins, history and bookmarks, each in windows of its own",
+          }),
+          button("Manage profiles", "Manage…", () => profileCommand("Profiles:ManageProfiles"), {
+            detail: "Rename, change the look of, or delete a profile",
+          }),
           button("Bring Arc's spaces and pins over", "Bring Over…", () => {
             lazy.MigrationUtils.showMigrationWizard(null, {
               entrypoint: lazy.MigrationUtils.MIGRATION_ENTRYPOINTS.PREFERENCES,
