@@ -1174,3 +1174,29 @@ def test_a_tab_is_carried_along_the_strip_as_searchs():
     for part in ("[tranduil-carrying]", "[tranduil-carried]", "[tranduil-lifted]", "0 4px 12px rgba(0, 0, 0, 0.14)",
                  "opacity: 0.4"):
         assert part in block, part
+
+
+def test_tab_groups_are_searchs():
+    # TabGroup.swift, TabGroups.swift, Side.swift, TabBar.swift:2091-2113, Browser.swift:7824-7860:
+    # ordinary tabs gather in named groups, above the tabs in none. A new group is "Group N", without
+    # a colour, its name ready to type. Its heading folds it; its menu: New Tab in Group, Rename
+    # Group, Expand or Collapse Group, Colour, Ungroup Tabs, Close Group. A tab's menu: Move to Group,
+    # with New Group, the groups, Remove from Group. Colours None, Blue, Green, Orange, Red, Violet,
+    # at 7% (11% dark). Ctrl+Alt+[ and ] fold and unfold them all. Firefox's own tab groups carry them.
+    assert zapply.PREFS["browser.tabs.groups.enabled"] is True
+    assert "tranduil-groups.js" in zapply.WINDOW_SCRIPTS
+    groups = (ROOT / "zen" / "tranduil-groups.js").read_text(encoding="utf-8")
+    for part in ('"Move to Group"', '"New Group"', '"Remove from Group"', '"New Tab in Group"', '"Rename Group"',
+                 '"Expand Group"', '"Collapse Group"', '"Colour"', '"Ungroup Tabs"', '"Close Group"',
+                 "`Group ${", '["None", "gray"]', '["Violet", "purple"]', "window.TranduilGroups = ", "split-view-group"):
+        assert part in groups, part
+    keys = (ROOT / "zen" / "tranduil-keys.js").read_text(encoding="utf-8")
+    assert '"Tranduil:FoldAllGroups"' in keys and '"Tranduil:UnfoldAllGroups"' in keys
+    tabmenu = (ROOT / "zen" / "tranduil-tabmenu.js").read_text(encoding="utf-8")
+    assert '"tranduil-tab-group"' in tabmenu and '"context_moveTabToGroup"' in tabmenu
+    menu = (ROOT / "zen" / "tranduil-menu.js").read_text(encoding="utf-8")
+    assert '"Fold All Groups"' in menu and '"Unfold All Groups"' in menu
+    look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
+    assert "tab-group:not([split-view-group])" in look
+    strip = look.split('@media not -moz-pref("zen.tabs.vertical")', 1)[1]
+    assert "tab-group:not([split-view-group])" in strip

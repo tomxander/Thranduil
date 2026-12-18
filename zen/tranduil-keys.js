@@ -48,6 +48,9 @@
     ["N", "accel,alt", "Tranduil:SplitPage", () => window.TranduilSplit?.key()],
     // Paste and Go (Tabs › Paste and Go, App.swift:2624-2637).
     ["V", "accel,shift", "Tranduil:PasteAndGo", () => pasteAndGo()],
+    // Fold All Groups and Unfold All Groups (Shortcuts.swift:278-279, Option+Cmd+[ and ]).
+    ["[", "accel,alt", "Tranduil:FoldAllGroups", () => window.TranduilGroups?.foldAll(true)],
+    ["]", "accel,alt", "Tranduil:UnfoldAllGroups", () => window.TranduilGroups?.foldAll(false)],
   ];
   const COMMANDS = {
     // Tabs down the side, or across the top (View › Show Tabs in Sidebar).
