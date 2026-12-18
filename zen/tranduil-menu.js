@@ -240,6 +240,9 @@
       item("Show Tabs in Sidebar", "Tranduil:TabsInSidebar", { check: sidebar }),
       item(foldTitle, fold, { key: "zen-compact-mode-toggle" }),
       SEP,
+      // Every group of the space at once (Shortcuts.swift:278-279).
+      item("Fold All Groups", "Tranduil:FoldAllGroups", { off: () => !window.TranduilGroups?.groups().length }),
+      item("Unfold All Groups", "Tranduil:UnfoldAllGroups", { off: () => !window.TranduilGroups?.groups().length }),
       item("Reload Page", "Browser:Reload", { key: "key_reload" }),
       item("Reload Page From Origin", "Browser:ReloadSkipCache"),
       item("Reading Mode", "View:ReaderView"),

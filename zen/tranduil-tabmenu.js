@@ -1,6 +1,6 @@
 /* Tranduil: Search's tab right-click menu (TabBar.swift:2212-2428), on Firefox's and Zen's.
  *
- *   [Move to Folder] · Pin / Unpin · [pin: Keep in Every Space or Only in This Space, Back to Pinned
+ *   [Move to Group] · [Move to Folder] · Pin / Unpin · [pin: Keep in Every Space or Only in This Space, Back to Pinned
  *   Page, Edit Pinned URL] · Open in Split View ·
  *   Move to New Window
  *   ———
@@ -24,7 +24,9 @@
   const HIDE = ["context_reloadTab",
     "context_zen-edit-tab-icon", "context_bookmarkTab", "context_reopenInContainer", "context_selectAllTabs",
     "context_closeDuplicateTabs", "context_closeTabOptions", "context_moveTabOptions",
-    "context_zen-add-domain-to-routing", "context_zenShareSplitView"];
+    "context_zen-add-domain-to-routing", "context_zenShareSplitView",
+    // Firefox's group items: Search's Move to Group takes their place (tranduil-groups.js).
+    "context_moveTabToNewGroup", "context_moveTabToGroup", "context_ungroupTab"];
   // Search's words for Firefox's and Zen's items, with one tab.
   const WORDS = {
     "context_pinTab": "Pin",
@@ -45,7 +47,7 @@
   };
   // The order, top to bottom; "-" is a divider of ours. Missing ids are skipped.
   const ORDER = [
-    "context_zenMoveToFolder", "context_pinTab", "context_unpinTab", "context_zen-add-essential",
+    "tranduil-tab-group", "context_zenMoveToFolder", "context_pinTab", "context_unpinTab", "context_zen-add-essential",
     "context_zen-remove-essential", "context_zen-reset-pinned-tab",
     "context_zen-edit-pinned-page", "context_zenSplitTabs", "context_openTabInWindow", "-",
     "context_zen-edit-tab-title", "context_duplicateTab", "tranduil-tab-info", "tranduil-tab-shield", "tranduil-tab-awake", "tranduil-tab-copy",

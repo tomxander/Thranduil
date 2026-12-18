@@ -2325,6 +2325,130 @@ zen-workspace {
   display: none !important;
 }
 
+/* ---------- Tab groups (TabGroups.swift, Side.swift; tranduil-groups.js) ----------
+ * Firefox's tab groups in Search's look: a quiet heading 24 high, the name at 12.5 medium in the muted
+ * grey, 10 in, the hover grey under the pointer and a chevron at its end that shows then; the group's
+ * tabs set in 14 under it. A group with a colour sits on that colour at 7% (11% dark), radius 9, its
+ * tabs 4 in from its right. Search's colours: Blue, Green, Orange, Red, Violet; gray is None. Zen's
+ * split views are groups too and keep their own look. */
+tab-group:not([split-view-group]) {
+  --tr-group-colour: transparent;
+  --tr-group-wash: transparent;
+}
+tab-group:not([split-view-group])[tranduil-colour="blue"] { --tr-group-colour: rgb(66, 133, 245); }
+tab-group:not([split-view-group])[tranduil-colour="green"] { --tr-group-colour: rgb(51, 168, 115); }
+tab-group:not([split-view-group])[tranduil-colour="orange"] { --tr-group-colour: rgb(245, 158, 51); }
+tab-group:not([split-view-group])[tranduil-colour="red"] { --tr-group-colour: rgb(230, 84, 102); }
+tab-group:not([split-view-group])[tranduil-colour="purple"] { --tr-group-colour: rgb(158, 102, 230); }
+tab-group:not([split-view-group]):is([tranduil-colour="blue"], [tranduil-colour="green"], [tranduil-colour="orange"], [tranduil-colour="red"], [tranduil-colour="purple"]) {
+  --tr-group-wash: light-dark(color-mix(in srgb, var(--tr-group-colour) 7%, transparent),
+                              color-mix(in srgb, var(--tr-group-colour) 11%, transparent));
+}
+tab-group:not([split-view-group]) > :is(.tab-group-label-container, .tab-group-container) {
+  margin-inline: 0 !important;
+  background: var(--tr-group-wash);
+}
+tab-group:not([split-view-group]) > .tab-group-label-container {
+  position: relative;
+  flex-direction: row !important;
+  align-items: center !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  padding: 0 !important;
+  border-radius: 9px 9px 0 0;
+}
+tab-group:not([split-view-group])[collapsed] > .tab-group-label-container,
+tab-group:not([split-view-group]) > .tab-group-label-container:has(+ .tab-group-container:empty) {
+  border-radius: 9px;
+}
+/* Folded: only the tab you're on stays, if it is the group's (Browser.swift:8069-8072). */
+:root #tabbrowser-tabs#tabbrowser-tabs tab-group:not([split-view-group])[collapsed] > .tab-group-container > .tabbrowser-tab:not([selected], [multiselected]) {
+  display: none !important;
+}
+tab-group:not([split-view-group]) > .tab-group-container {
+  padding-inline: 14px 0 !important;
+  padding-bottom: 0 !important;
+  border-radius: 0 0 9px 9px;
+}
+tab-group:not([split-view-group]):is([tranduil-colour="blue"], [tranduil-colour="green"], [tranduil-colour="orange"], [tranduil-colour="red"], [tranduil-colour="purple"]) > .tab-group-container {
+  padding-inline-end: 4px !important;
+}
+tab-group:not([split-view-group]) .tab-group-label {
+  flex: 1;
+  height: 24px !important;
+  line-height: 24px !important;
+  margin: 0 !important;
+  padding: 0 24px 0 10px !important;
+  border: none !important;
+  border-radius: 9px !important;
+  outline: none !important;
+  background: transparent !important;
+  color: var(--tr-muted) !important;
+  font-size: var(--tr-title) !important;
+  font-weight: 500 !important;
+  text-align: start !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+tab-group:not([split-view-group]) .tab-group-label:hover {
+  background: var(--tr-hover) !important;
+}
+:root[tranduil-high-contrast] tab-group:not([split-view-group]) .tab-group-label {
+  color: var(--tr-ink) !important;
+}
+/* The chevron, shown under the pointer, turned when the group is folded. */
+tab-group:not([split-view-group]) > .tab-group-label-container::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 9px;
+  top: 7.5px;
+  width: 9px;
+  height: 9px;
+  background: var(--tr-muted);
+  mask: url("chrome://global/skin/icons/arrow-down-12.svg") center / contain no-repeat;
+  opacity: 0;
+  pointer-events: none;
+}
+tab-group:not([split-view-group]) > .tab-group-label-container:hover::after {
+  opacity: 1;
+}
+tab-group:not([split-view-group])[collapsed] > .tab-group-label-container::after {
+  rotate: -90deg;
+}
+/* Its name, being typed (Rename Group). */
+tab-group:not([split-view-group]) > .tab-group-label-container[tranduil-renaming] .tab-group-label {
+  visibility: hidden;
+}
+.tranduil-group-field {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: none;
+  border-radius: 9px;
+  outline: none;
+  background: var(--tr-hover);
+  color: var(--tr-ink);
+  font: inherit;
+  font-size: var(--tr-title);
+  font-weight: 500;
+}
+/* The colour menu's swatches. */
+.tranduil-group-swatch[tranduil-colour]::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  margin-inline-end: 8px;
+  border-radius: 50%;
+}
+.tranduil-group-swatch[tranduil-colour="gray"]::before { background: rgb(115, 120, 133); }
+.tranduil-group-swatch[tranduil-colour="blue"]::before { background: rgb(66, 133, 245); }
+.tranduil-group-swatch[tranduil-colour="green"]::before { background: rgb(51, 168, 115); }
+.tranduil-group-swatch[tranduil-colour="orange"]::before { background: rgb(245, 158, 51); }
+.tranduil-group-swatch[tranduil-colour="red"]::before { background: rgb(230, 84, 102); }
+.tranduil-group-swatch[tranduil-colour="purple"]::before { background: rgb(158, 102, 230); }
+
 /* ---------- Tabs across the top (TabBar.swift; Design.swift, Metrics; Fold.swift) ----------
  * View › Show Tabs in Sidebar off (zen.tabs.vertical false). Zen no longer lays tabs out on top
  * itself: left alone the tab list was 0 wide and the window empty. So the column's parts are laid
@@ -2677,6 +2801,54 @@ zen-workspace {
   }
   #tabbrowser-tabs #tabs-newtab-button:hover {
     background: var(--tr-hover) !important;
+  }
+
+  /* Tab groups across the top (GroupHeading horizontal, GroupBand, TabBar.swift:130-165): a group is
+   * its name, then its tabs, which take their width as every tab does. Behind them one band 28 high,
+   * drawn a piece behind each, every piece reaching over the 2 of gap after it, round only at its ends
+   * (GroupBand): the group's colour at the wash, or the tile grey without one. The name at 12.5
+   * medium, muted, 10 either side, the hover grey under the pointer. Eight of air after a band. */
+  #tabbrowser-tabs tab-group:not([split-view-group]),
+  #tabbrowser-tabs tab-group:not([split-view-group]) > .tab-group-container {
+    display: contents !important;
+  }
+  #tabbrowser-tabs tab-group:not([split-view-group]) {
+    --tr-band: var(--tr-group-wash);
+  }
+  #tabbrowser-tabs tab-group:not([split-view-group]):not([tranduil-colour="blue"], [tranduil-colour="green"], [tranduil-colour="orange"], [tranduil-colour="red"], [tranduil-colour="purple"]) {
+    --tr-band: color-mix(in srgb, var(--tr-ink) 3.5%, transparent);
+  }
+  #tabbrowser-tabs tab-group:not([split-view-group]) > .tab-group-label-container {
+    flex: none !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    background: var(--tr-band) !important;
+    box-shadow: 2px 0 0 var(--tr-band);
+    border-radius: 9px 0 0 9px !important;
+  }
+  #tabbrowser-tabs tab-group:not([split-view-group]) .tab-group-label {
+    height: 28px !important;
+    line-height: 28px !important;
+    padding: 0 10px !important;
+  }
+  #tabbrowser-tabs tab-group:not([split-view-group]) > .tab-group-label-container::after {
+    display: none;
+  }
+  #tabbrowser-tabs tab-group:not([split-view-group]) > .tab-group-container > .tabbrowser-tab {
+    background: var(--tr-band) !important;
+    box-shadow: 2px 0 0 var(--tr-band);
+  }
+  /* The band's far end: the group's last tab, or the one tab a folded group shows, or its name alone. */
+  #tabbrowser-tabs tab-group:not([split-view-group]):not([collapsed]) > .tab-group-container > .tabbrowser-tab:not(:has(~ .tabbrowser-tab)),
+  #tabbrowser-tabs tab-group:not([split-view-group])[collapsed] > .tab-group-container > .tabbrowser-tab[selected] {
+    box-shadow: none;
+    border-radius: 0 9px 9px 0;
+    margin-inline-end: 6px !important;
+  }
+  #tabbrowser-tabs tab-group:not([split-view-group])[collapsed]:not(:has(.tabbrowser-tab[selected])) > .tab-group-label-container {
+    box-shadow: none;
+    border-radius: 9px !important;
+    margin-inline-end: 6px !important;
   }
 
   /* A tab carried along the row (Carried, tranduil-column.js): it follows the hand, raised with a
