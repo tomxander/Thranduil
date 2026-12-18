@@ -34,7 +34,9 @@ way again.
 rows. A site without an icon shows its first letter instead.
 
 **Keep work and life apart with spaces.** Each space has its own tabs. Give a space a colour and
-the frame around the page takes on a faint tint of it, so you always know where you are.
+the frame around the page takes on a faint tint of it, so you always know where you are. The spaces
+sit at the foot of the column. Spaces is off until you turn it on in Settings, Spaces & Pins. A pin
+can stay in every space or only in the one you're in.
 
 **Peek at links without leaving the page.** Shift-click a link and it opens in a panel over the
 page you're reading. Close it and you're exactly where you were.
@@ -58,7 +60,14 @@ away under About.
 
 **Tabs you leave alone go to sleep** after half an hour, so a pile of tabs doesn't slow your PC. They keep
 their place and wake when you go back. You can also have Tranduil close tabs you haven't looked at in a day,
-a week or a month.
+a week or a month. Right-click a tab and choose Keep This Site Awake, and that site is never slept or
+closed on its own.
+
+**Closed a tab by mistake?** Press **Ctrl+Z** straight away and it comes back. Ctrl+Shift+T works too.
+
+**See what's playing.** A tab playing sound out of sight shows at the foot of the column, with a
+pause button. Click it to go to the tab. If you like, a video can float in its own small window when
+you leave its tab (Settings, Browsing).
 
 **Your spaces, pins and bookmarks on every PC, without an account.** Turn on "Sync through a folder"
 (Settings, General, Advanced) and pick a folder your computers already share, in OneDrive or Dropbox for
@@ -76,6 +85,8 @@ passwords and open tabs stay on each PC.
 - **No telemetry.** Tranduil doesn't collect usage data, run studies, or report back, and these
   settings are locked off.
 - **No accounts.** There's nothing to sign in to.
+- **Passwords wait to be asked for.** A saved password is offered when you click a sign-in box, not
+  filled in as the page opens.
 - **Nothing on first start.** No welcome page from a website, no analytics, no location lookup.
 - **Quiet in the background.** No connectivity checks, no captive-portal pings, no push service.
   Secure DNS is off unless you turn it on.
@@ -93,7 +104,7 @@ protected video and video calls work, and Tranduil's own update check. Nothing e
 | Open the address field | Ctrl+L |
 | New tab | Ctrl+T |
 | Close tab | Ctrl+W |
-| Reopen a closed tab | Ctrl+Shift+T |
+| Reopen a closed tab | Ctrl+Z (just after closing it) or Ctrl+Shift+T |
 | Peek at a link | Shift-click it |
 | Hide or show the column | Ctrl+S |
 | Open a page beside this one | Ctrl+Alt+N |
@@ -125,9 +136,10 @@ Search's makers.
 | Z1 | Zen built as Tranduil: build, branding, privacy prefs, signed installer, signed updates, a rehearsed update, the network audit | Done; Remote Settings fetches only the security lists (17 Dec 2026) |
 | Z2 | Search's window: the column, the floating field, pins, spaces' tint, peek, motion, find on page, menus | Done, measured against Search's own sizes, spacing and colours; every icon centred to within half a pixel |
 | Z3 | Search's settings and interactions: the Settings panel, column dragging and narrowing, tab sleeping and closing, keys; Zen extras Search lacks hidden | Done; see [the plan](docs/plans/2026-12-16-finish-z2-to-z5.md) for the rest |
-| Z4 | Search's page features: blocking, reader view, capture, and per-site darkening, hiding and styling (Zen's Boosts) | Mostly from Firefox and Zen; a list-based ad blocker waits on the network rule |
+| Z4 | Search's page features: blocking, reader view, capture, and per-site darkening, hiding and styling (Zen's Boosts) | Done. The ad blocker uses Search's own built-in list, so nothing is downloaded |
 | Sync | Search's "Sync through a folder": spaces, pins, pin folders, bookmarks and settings, through a folder you choose | Done; tested with two profiles sharing one folder |
 | Z5 | Release: importing, a real signing certificate, downloads from Tom's site, a [name check](docs/trademark-check.md) | Importing is in Settings; the rest needs Tom |
+| Z6 | Closing the gap with Search's latest version: welcome, the wall, spaces at the column's foot, Ctrl+Z, what's playing, Keep This Site Awake, the Bookmarks menu | In progress; what's still missing is in [the gap list](docs/search-map/gaps-2026-12-18.md) |
 
 Builds so far are signed with a test certificate only. The design is in
 [docs/specs/2026-12-15-tranduil-on-zen-design.md](docs/specs/2026-12-15-tranduil-on-zen-design.md).
