@@ -1507,3 +1507,12 @@ def test_a_tab_is_carried_into_and_out_of_groups_along_the_strip():
     for part in ("function frames(", "function resolve(", "TranduilGroups?.moveToGroup", "TranduilGroups?.removeFromGroup",
                  "labelContainerElement", "collapsed"):
         assert part in column, part
+
+
+def test_a_group_moves_to_another_space_as_searchs():
+    # TabGroups.swift:303-313 (Move Group to Space): with spaces on and more than one, a heading's menu
+    # lists the other spaces; the whole group goes there, still a group.
+    groups = (ROOT / "zen" / "tranduil-groups.js").read_text(encoding="utf-8")
+    for part in ('"Move Group to Space"', "gZenWorkspaces.getWorkspaces()", "zenHandleTabMove", '"tranduil.spaces.on"',
+                 "function moveToSpace("):
+        assert part in groups, part
