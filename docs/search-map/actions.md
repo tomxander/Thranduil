@@ -113,8 +113,12 @@ shadow, the others make way, and it lands where it is let go; Escape puts it bac
 out of the strip it fades to 40%, and let go there it becomes a window of its own. Pins stay put.
 Zen's own dragging still serves the column.
 
-Not done yet: carrying a tab into or out of a group along the strip, dropping a carried tab into
-another window, the wider split view item, editing the address inside the
+A tab carried along the strip goes into and out of groups as Search's (GroupDropFrames): let go on a
+group's name, or a folded or empty group, it joins it at its end; among a group's tabs it joins it
+there; along its own group's run it stays in it; elsewhere it leaves its group and lands among the
+tabs in none. Checked headless with real drags, 18 Dec 2026.
+
+Not done yet: dropping a carried tab into another window, the wider split view item, editing the address inside the
 live tab, and the cross on a narrow live tab after a rest.
 
 ## Tab groups

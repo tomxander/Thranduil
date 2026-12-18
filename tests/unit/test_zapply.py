@@ -1484,3 +1484,14 @@ def test_a_bookmark_on_the_bar_has_searchs_menu():
         assert words in bar, words
     look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
     assert "#PersonalToolbar #PlacesChevron" in look and "tranduil-double-chevron" in look
+
+
+def test_a_tab_is_carried_into_and_out_of_groups_along_the_strip():
+    # TabGroups.swift:18-97 (GroupDropFrames.resolve, leaving): let go on a group's name, or a folded
+    # or empty group, a tab joins it at its end; among its tabs, it joins it there; let go along its own
+    # group's run it stays in it; elsewhere in the row it leaves its group and lands among the tabs in
+    # none, before the one it is let go before.
+    column = (ROOT / "zen" / "tranduil-column.js").read_text(encoding="utf-8")
+    for part in ("function frames(", "function resolve(", "TranduilGroups?.moveToGroup", "TranduilGroups?.removeFromGroup",
+                 "labelContainerElement", "collapsed"):
+        assert part in column, part

@@ -262,12 +262,75 @@
    * follows the hand exactly, the others make way on settle as it passes half of a step, and every
    * tab wears the tile grey meanwhile (the look). Escape puts it back. More than SLACK above or below
    * the strip, or out of the window, lifts it; let go there and it becomes a window of its own. Pins
-   * and pinned tabs stay where they are. */
+   * and pinned tabs stay where they are. Groups (TabGroups.swift:18-97, GroupDropFrames): let go on a
+   * group's name, or a folded or empty one, a tab joins it at its end; among its tabs it joins it
+   * there; along its own group's run it stays in it; elsewhere it leaves its group for the tabs in
+   * none, before the one it is let go before. Where things were drawn as it was picked up decides. */
   const TRAVEL = 5;
   const SLACK = 8;
   let carry = null;
 
-  const loose = () => [...document.querySelectorAll("zen-workspace[active] .zen-workspace-normal-tabs-section > .tabbrowser-tab:not([hidden])")];
+  const section = () => document.querySelector("zen-workspace[active] .zen-workspace-normal-tabs-section");
+  const isGroup = el => el?.localName == "tab-group" && !el.hasAttribute("split-view-group");
+  const shown = el => el.getClientRects().length > 0;
+  // Every tab drawn in the row, in its order: in no group or in one.
+  const drawnTabs = () => [...(section()?.querySelectorAll(".tabbrowser-tab:not([hidden])") ?? [])]
+    .filter(t => shown(t) && !t.pinned && !t.hasAttribute("zen-essential") && (!t.group || isGroup(t.group)));
+
+  // Where each group's name and tabs, and each tab in none, were drawn.
+  function frames(carried) {
+    const groups = [...(section()?.children ?? [])].filter(isGroup).map(group => {
+      const heading = group.labelContainerElement?.getBoundingClientRect();
+      const members = group.tabs.filter(t => shown(t) && t != carried).map(t => ({ tab: t, rect: t.getBoundingClientRect() }));
+      const own = carried.group == group ? [carried.getBoundingClientRect()] : [];
+      const rects = [heading, ...members.map(m => m.rect), ...own].filter(r => r && r.width);
+      const left = Math.min(...rects.map(r => r.left));
+      const right = Math.max(...rects.map(r => r.right));
+      return { group, heading, members, left, right };
+    });
+    const loose = drawnTabs().filter(t => !t.group && t != carried).map(t => ({ tab: t, rect: t.getBoundingClientRect() }));
+    return { groups, loose };
+  }
+
+  // Where a tab let go at X lands (GroupDropFrames.resolve, then leaving).
+  function resolve(x, carried, drawn) {
+    for (const g of drawn.groups) {
+      if (x < g.left || x > g.right) {
+        continue;
+      }
+      const onName = g.heading && x >= g.heading.left && x <= g.heading.right;
+      if (onName || g.group.collapsed || !g.members.length) {
+        return { group: g.group };
+      }
+      const next = g.members.find(m => x < m.rect.left + m.rect.width / 2);
+      return next ? { group: g.group, before: next.tab } : { group: g.group, after: g.members.at(-1).tab };
+    }
+    const next = drawn.loose.find(m => x < m.rect.left + m.rect.width / 2);
+    return next ? { before: next.tab } : { after: drawn.loose.at(-1)?.tab };
+  }
+
+  function land(tab, where) {
+    if (where.group) {
+      if (tab.group != where.group) {
+        window.TranduilGroups?.moveToGroup([tab], where.group);
+      }
+      if (where.before) {
+        gBrowser.moveTabBefore(tab, where.before);
+      } else if (where.after) {
+        gBrowser.moveTabAfter(tab, where.after);
+      }
+      return;
+    }
+    if (tab.group) {
+      window.TranduilGroups?.removeFromGroup([tab]);
+    }
+    if (where.before) {
+      gBrowser.moveTabBefore(tab, where.before);
+    } else if (where.after) {
+      gBrowser.moveTabAfter(tab, where.after);
+    }
+    window.TranduilGroups?.keepAbove();
+  }
 
   function press(event) {
     const tab = event.target.closest?.(".tabbrowser-tab");
@@ -275,12 +338,12 @@
         event.target.closest(".tab-close-button") || event.ctrlKey || event.shiftKey || event.metaKey || event.altKey) {
       return;
     }
-    const row = loose();
+    const row = drawnTabs();
     const index = row.indexOf(tab);
     if (index < 0) {
       return;
     }
-    carry = { tab, row, index, to: index, x: event.screenX, y: event.screenY, on: false, lifted: false,
+    carry = { tab, row, index, to: index, x: event.screenX, y: event.screenY, on: false, lifted: false, drawn: frames(tab),
       step: tab.getBoundingClientRect().width + 2, strip: document.getElementById("navigator-toolbox").getBoundingClientRect() };
     window.addEventListener("mousemove", move, true);
     window.addEventListener("mouseup", letGo, true);
@@ -350,7 +413,7 @@
     if (!carry) {
       return;
     }
-    const { tab, row, index, to, on, lifted } = carry;
+    const { tab, on, lifted, drawn } = carry;
     if (!on) {
       settle();
       return;
@@ -364,11 +427,7 @@
       }
       return;
     }
-    if (to > index) {
-      gBrowser.moveTabAfter(tab, row[to]);
-    } else if (to < index) {
-      gBrowser.moveTabBefore(tab, row[to]);
-    }
+    land(tab, resolve(event.clientX, tab, drawn));
   }
 
   function escape(event) {
