@@ -13,11 +13,18 @@ function unescape(text) {
   return String(text).replace(/&quot;/g, "\"").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 }
 
-/** An address a link or a picture may have: the web, mail, an anchor, or a file beside this one. */
-export function safeUrl(url) {
+/** Whether the page being drawn came from the web: set by render() for the length of one draw. */
+let onWeb = false;
+
+/** An address a link or a picture may have: the web, mail, an anchor, or a file beside this one.
+ *  On a web page (`web`), any address on its own site too, as Search's Markdown.address(base:). */
+export function safeUrl(url, web = onWeb) {
   const u = String(url ?? "").trim();
   if (/^(https?:|mailto:)/i.test(u) || u.startsWith("#")) {
     return u;
+  }
+  if (web) {
+    return /^[a-z][a-z0-9+.-]*:/i.test(u) || u.startsWith("\\") ? null : u;
   }
   // No scheme at all, and not climbing out of the folder: a file beside this one.
   if (!/^[a-z][a-z0-9+.-]*:/i.test(u) && !u.startsWith("/") && !u.startsWith("\\") && !u.split(/[\\/]/).includes("..")) {
@@ -231,7 +238,31 @@ export function blocks(lines) {
 
 /** A Markdown file as a page: its body's HTML and its title, the first heading or the file's name.
  * Front matter (--- … --- at the top) is left out. */
-export function render(text, fileName = "") {
+export function render(text, fileName = "", { web = false } = {}) {
+  onWeb = !!web;
+  try {
+    return draw(text, fileName);
+  } finally {
+    onWeb = false;
+  }
+}
+
+/** Whether a page is drawn as Markdown (Search's RemoteMarkdown.accepts, LocalMarkdown.accepts): on
+ *  the web, an answer that says it is Markdown, or plain text whose address ends .md or .markdown;
+ *  from this PC, a text file so named. */
+export function isMarkdown(protocol, contentType, path) {
+  const type = String(contentType ?? "").toLowerCase().split(";")[0].trim();
+  const named = /\.(md|markdown)$/i.test(String(path ?? ""));
+  if (protocol == "file:") {
+    return named && type.startsWith("text/");
+  }
+  if (protocol != "http:" && protocol != "https:") {
+    return false;
+  }
+  return type == "text/markdown" || type == "text/x-markdown" || (type == "text/plain" && named);
+}
+
+function draw(text, fileName) {
   let lines = String(text).replace(/\r\n?/g, "\n").replace(/\t/g, "    ").split("\n");
   if (lines[0]?.trim() == "---") {
     const end = lines.indexOf("---", 1);
