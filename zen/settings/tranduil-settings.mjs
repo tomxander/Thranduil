@@ -99,6 +99,14 @@ function likeArc() {
   return ChromeUtils.importESModule("chrome://browser/content/zen-styles/tranduil-arc-prefs.sys.mjs").LikeArc;
 }
 
+/** "12 rules" and how many lines it couldn't follow, as Search's count under My filters. */
+function filtersCount() {
+  const { parse } = ChromeUtils.importESModule("chrome://browser/content/zen-styles/tranduil-filters.sys.mjs");
+  const { count, skipped } = parse(getPref("tranduil.shield.myFilters", ""));
+  const rules = count == 1 ? "1 rule" : `${count} rules`;
+  return skipped ? `${rules}, ${skipped} skipped. Open pages change when reloaded.` : `${rules}. Open pages change when reloaded.`;
+}
+
 function shieldPaused() {
   try {
     const list = JSON.parse(getPref("tranduil.shield.paused", "[]"));
@@ -131,6 +139,19 @@ function colour(label, key, opts = {}) {
     prefs: ["tranduil.home.tuning"],
     get: () => tuning()[key],
     set: v => setTuning(key, v.toUpperCase()),
+  };
+}
+
+/** A choice of the wall's tuning, as a segmented row. */
+function tuned(label, key, options) {
+  return {
+    type: "seg",
+    label,
+    options,
+    when: () => homeTheme() != "off",
+    prefs: ["tranduil.home.tuning", "tranduil.home.theme"],
+    get: () => tuning()[key],
+    set: v => setTuning(key, v),
   };
 }
 
@@ -376,6 +397,16 @@ const SECTIONS = [
             detail: () => getPref("tranduil.home.image", "") ? "A copy is kept inside Tranduil." : "None chosen yet.",
           }),
           slider("Intensity", "intensity", 0, 100, "%", { scale: 100, when: () => homeTheme() != "off" }),
+          // Search's Field line (ThemesPage.swift:290-320): where the field stands over the wall, its
+          // size, and how much of the wall shows through it.
+          tuned("Field position", "fieldPosition", [["Centre", "centre"], ["Upper", "upper"]]),
+          tuned("Field size", "fieldSize", [["S", "small"], ["M", "medium"], ["L", "large"]]),
+          slider("Field transparency", "fieldClarity", 0, 100, "%", { scale: 100, when: () => homeTheme() != "off" }),
+          // Search's home.theme.behindSidebar (ThemesPage.swift:324-335).
+          sw("Show behind the tabs", "tranduil.home.behindTabs", {
+            when: () => homeTheme() != "off",
+            detail: "Extends the background behind the sidebar or tab bar on a blank tab.",
+          }),
         ],
       },
     ],
@@ -617,6 +648,22 @@ const SECTIONS = [
             when: () => getPref("tranduil.shield.on", true),
             get: () => shieldPaused(),
             set: list => setPref("tranduil.shield.paused", JSON.stringify([...new Set(list)].sort())),
+          },
+          // Search's custom filters (CustomFilters.swift, ShieldSettings.swift): your own rules, in the
+          // language every ad blocker reads. Lists from the web aren't here: nothing is downloaded.
+          sw("Your own filters", "tranduil.shield.custom", {
+            when: () => getPref("tranduil.shield.on", true),
+            detail: "Rules you write, as in any ad blocker: ||example.com^ to block a site, ##.box to hide a box",
+          }),
+          {
+            type: "text",
+            label: "My filters",
+            placeholder: "! A comment\n||ads.example.com^\nexample.com##.promo",
+            prefs: ["tranduil.shield.myFilters", "tranduil.shield.custom"],
+            when: () => getPref("tranduil.shield.on", true) && getPref("tranduil.shield.custom", false),
+            detail: () => filtersCount(),
+            get: () => getPref("tranduil.shield.myFilters", ""),
+            set: text => setPref("tranduil.shield.myFilters", text),
           },
           pick("Block trackers", "browser.contentblocking.category",
             [["Standard", "standard"], ["Strict", "strict"]], { seg: true, def: "standard",
@@ -957,6 +1004,14 @@ function control(row) {
         h("div", { class: "site-add" }, field, add),
         v.map(host => h("div", { class: "site" }, h("span", {}, host),
           h("button", { class: "pill", onclick: () => change(v.filter(x => x != host)) }, "Remove"))));
+    }
+    case "text": {
+      // Typed freely, kept when the box is left.
+      const area = h("textarea", { class: "filters", rows: "8", spellcheck: "false", placeholder: row.placeholder ?? "",
+        "aria-label": row.label });
+      area.value = v;
+      area.addEventListener("change", () => change(area.value));
+      return area;
     }
     case "colour": {
       const input = h("input", { type: "color", class: "colour", "aria-label": row.label });

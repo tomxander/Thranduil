@@ -13,7 +13,14 @@ export const DEFAULT_TUNING = Object.freeze({
   gradientA: "#E9B8A0",
   gradientB: "#8E86B8",
   angle: 150,
+  // The blank tab's field over the wall (HomeTuning.fieldPosition, fieldSize, fieldClarity).
+  fieldPosition: "centre",
+  fieldSize: "medium",
+  fieldClarity: 0,
 });
+
+const POSITIONS = ["centre", "upper"];
+const SIZES = { small: 0.85, medium: 1, large: 1.25 };
 
 /** One line of JSON, read as far as it goes: a knob that's missing or the wrong kind is the default. */
 export function readTuning(text) {
@@ -29,7 +36,24 @@ export function readTuning(text) {
       out[key] = raw[key];
     }
   }
+  if (!POSITIONS.includes(out.fieldPosition)) {
+    out.fieldPosition = DEFAULT_TUNING.fieldPosition;
+  }
+  if (!(out.fieldSize in SIZES)) {
+    out.fieldSize = DEFAULT_TUNING.fieldSize;
+  }
+  out.fieldClarity = Math.min(1, Math.max(0, out.fieldClarity));
   return out;
+}
+
+/** The field over the wall: a quarter of the way down the page when upper, its size, and how much of
+ *  the ground is left in its box (1 − 0.7 × transparency, ThemesPage.swift:104; Omnibox.swift:96-98). */
+export function fieldLook(tuning) {
+  return {
+    upper: tuning.fieldPosition == "upper",
+    scale: SIZES[tuning.fieldSize] ?? 1,
+    ground: Math.round((1 - tuning.fieldClarity * 0.7) * 1000) / 1000,
+  };
 }
 
 /** Which family a stored name is: "off", "solid", "gradient" or "image" (HomeTheme.family). */

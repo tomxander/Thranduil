@@ -7,6 +7,7 @@ import { readTuning, family, pen, cssAngle, wallLayers, DEFAULT_TUNING } from ".
 test("Search's defaults (HomeTuning)", () => {
   assert.deepEqual(DEFAULT_TUNING, {
     intensity: 1, solid: "#E8DFD0", gradientA: "#E9B8A0", gradientB: "#8E86B8", angle: 150,
+    fieldPosition: "centre", fieldSize: "medium", fieldClarity: 0,
   });
 });
 
@@ -59,4 +60,17 @@ test("the layers for each family, the ground laid over by 1 − intensity", () =
   });
   // A picture that isn't there is off.
   assert.equal(wallLayers("custom", t, null), null);
+});
+
+test("the field over the wall: where it stands, its size, how much of the wall shows through", async () => {
+  const { readTuning, fieldLook } = await import("../../zen/wall/tranduil-wall.sys.mjs");
+  const t = readTuning("");
+  assert.deepEqual([t.fieldPosition, t.fieldSize, t.fieldClarity], ["centre", "medium", 0]);
+  assert.deepEqual(fieldLook(t), { upper: false, scale: 1, ground: 1 });
+  assert.deepEqual(fieldLook(readTuning('{"fieldPosition":"upper","fieldSize":"small","fieldClarity":1}')), { upper: true, scale: 0.85, ground: 0.3 });
+  assert.equal(fieldLook(readTuning('{"fieldSize":"large"}')).scale, 1.25);
+  // A value from another build that isn't one of these is the default.
+  assert.deepEqual(readTuning('{"fieldPosition":"lower","fieldSize":"huge","fieldClarity":7}').fieldPosition, "centre");
+  assert.equal(readTuning('{"fieldSize":"huge"}').fieldSize, "medium");
+  assert.equal(readTuning('{"fieldClarity":7}').fieldClarity, 1);
 });

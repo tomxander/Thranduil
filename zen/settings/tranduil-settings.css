@@ -338,3 +338,19 @@ body {
 .site-add { display: inline-flex; gap: 8px; }
 .site-field { width: 145px; height: 22px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: none; color: var(--ink); font: inherit; font-size: 12px; }
 .site { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; }
+
+/* My filters (ShieldSettings.swift): a box of rules in mono, the wash, the line round it. */
+.filters {
+  width: 100%;
+  min-width: 320px;
+  box-sizing: border-box;
+  font: 12px/1.5 "Cascadia Mono", Consolas, monospace;
+  color: var(--ink);
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  resize: vertical;
+  -moz-user-select: text;
+  user-select: text;
+}

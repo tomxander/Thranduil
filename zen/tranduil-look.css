@@ -3089,3 +3089,54 @@ tab-group:not([split-view-group]) > .tab-group-label-container[tranduil-renaming
     box-shadow: inset 0 -1px var(--tr-hairline) !important;
   }
 }
+
+/* The field over the wall (Settings › Themes › Field; Omnibox.swift:89-130, 196; ThemesPage.swift:
+ * 99-104). Only while the tab in front shows the wall (tranduil-wall.js): a quarter of the way down
+ * the page when Upper; Small, Medium or Large at 0.85, 1 or 1.25 of its size; its box keeping
+ * 1 − 0.7 × Transparency of the ground. The breath under it is left out over a wall. */
+:root[tranduil-wall-here] #urlbar {
+  --zen-urlbar-width: min(calc(560px * var(--tr-field-scale, 1)), calc(var(--tr-room) - 28px)) !important;
+}
+:root[tranduil-wall-here] #urlbar#urlbar[open][zen-floating-urlbar="true"] {
+  --urlbar-container-height: calc(50px * var(--tr-field-scale, 1)) !important;
+  --urlbar-height: calc(50px * var(--tr-field-scale, 1)) !important;
+  --urlbar-min-height: calc(50px * var(--tr-field-scale, 1)) !important;
+  font-size: calc(15.5px * var(--tr-field-scale, 1)) !important;
+}
+:root[tranduil-wall-here][tranduil-field-upper] #urlbar#urlbar[open][zen-floating-urlbar="true"] {
+  top: calc(var(--zen-element-separation, 8px) + 0.24 * (100vh - 2 * var(--zen-element-separation, 8px))) !important;
+}
+:root[tranduil-wall-here] #urlbar[open][zen-floating-urlbar="true"] .urlbar-input-container {
+  height: calc(50px * var(--tr-field-scale, 1)) !important;
+  min-height: calc(50px * var(--tr-field-scale, 1)) !important;
+  padding: calc(14px * var(--tr-field-scale, 1)) calc(22px * var(--tr-field-scale, 1)) !important;
+}
+:root[tranduil-wall-here] #urlbar[open][zen-floating-urlbar="true"] #urlbar-input {
+  height: calc(22px * var(--tr-field-scale, 1)) !important;
+}
+:root[tranduil-wall-here] #urlbar#urlbar[zen-floating-urlbar="true"] .urlbar-background {
+  height: calc(50px * var(--tr-field-scale, 1)) !important;
+  background: color-mix(in srgb, var(--tr-ground) var(--tr-field-ground, 100%), transparent) !important;
+}
+:root[tranduil-wall-here] #urlbar[open][zen-floating-urlbar="true"] .urlbar-input-container::before {
+  display: none !important;
+}
+
+/* Search covers the page under a floating field, never a blank tab: there is nothing to put out of
+ * the way (Omnibox.swift:118-135, `over`). */
+:root:has(.tabbrowser-tab[selected]:is([zen-empty-tab], [tranduil-blank])) #tabbrowser-tabbox::after {
+  opacity: 0 !important;
+}
+
+/* Show behind the tabs (home.theme.behindSidebar, HomeTheme.swift): on a blank tab showing the wall,
+ * the wall fills the window behind the column and the gaps too, the plain frame over it by
+ * 1 − Intensity, as on the page. */
+:root[tranduil-wall-behind] #zen-main-app-wrapper {
+  background: linear-gradient(color-mix(in srgb, var(--tr-frame) calc(var(--tr-wall-veil, 0) * 100%), transparent),
+    color-mix(in srgb, var(--tr-frame) calc(var(--tr-wall-veil, 0) * 100%), transparent)),
+    var(--tr-wall) center / cover no-repeat, var(--tr-frame) !important;
+}
+:root[tranduil-wall-behind] .zen-browser-generic-background::before,
+:root[tranduil-wall-behind] .zen-browser-generic-background::after {
+  background: transparent !important;
+}

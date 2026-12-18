@@ -934,7 +934,7 @@ def test_the_ad_blocker_is_searchs_with_its_own_list():
     """Search's Shield (Shield.swift): its own list, part of the browser, nothing downloaded; third
     parties stopped before a request goes; off per site from the tab menu and Settings."""
     assert "tranduil-shield.js" in zapply.WINDOW_SCRIPTS
-    assert set(zapply.SHIELD_FILES) == {"tranduil-shield-rules.sys.mjs", "tranduil-shield-child.sys.mjs",
+    assert set(zapply.SHIELD_FILES) == {"tranduil-filters.sys.mjs", "tranduil-shield-rules.sys.mjs", "tranduil-shield-child.sys.mjs",
                                         "tranduil-shield.sys.mjs"}
     parent = (ROOT / "zen" / "shield" / "tranduil-shield.sys.mjs").read_text(encoding="utf-8")
     assert '"http-on-modify-request"' in parent
@@ -1442,3 +1442,31 @@ def test_markdown_files_are_shown_as_pages_as_searchs():
     child = (ROOT / "zen" / "markdown" / "tranduil-markdown-child.sys.mjs").read_text(encoding="utf-8")
     assert 'matches: ["file:///*"],' in child
     assert 'doc.location?.protocol != "file:"' in child
+
+
+def test_your_own_filters_as_searchs_custom_filters():
+    """Search's custom filters (CustomFilters.swift, FilterRules.swift): your rules, off unless turned
+    on, applied by the blocker's request watcher and the page's hiding sheet; nothing downloaded."""
+    assert "tranduil-filters.sys.mjs" in zapply.SHIELD_FILES
+    shield = (ROOT / "zen" / "shield" / "tranduil-shield.sys.mjs").read_text(encoding="utf-8")
+    assert 'Services.prefs.getBoolPref(CUSTOM, false) ? parse(' in shield
+    assert "decide(custom.network" in shield
+    child = (ROOT / "zen" / "shield" / "tranduil-shield-child.sys.mjs").read_text(encoding="utf-8")
+    assert "hidingSheet(shared.cosmetic, location.hostname)" in child
+    filters = (ROOT / "zen" / "shield" / "tranduil-filters.sys.mjs").read_text(encoding="utf-8")
+    assert "fetch(" not in filters and "XMLHttpRequest" not in filters
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'sw("Your own filters", "tranduil.shield.custom"' in settings
+
+
+def test_the_field_over_the_wall_and_behind_the_tabs_as_searchs():
+    """Search's Field line and Show behind the tabs (ThemesPage.swift:290-335; Omnibox.swift:89-135)."""
+    wall = (ROOT / "zen" / "tranduil-wall.js").read_text(encoding="utf-8")
+    assert 'root.toggleAttribute("tranduil-wall-here", shown);' in wall
+    assert '"tranduil.home.behindTabs"' in wall
+    look = zapply.LOOK.read_text(encoding="utf-8")
+    assert ":root[tranduil-wall-here][tranduil-field-upper] #urlbar#urlbar[open]" in look
+    assert ":root[tranduil-wall-behind] #zen-main-app-wrapper {" in look
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'tuned("Field position", "fieldPosition"' in settings
+    assert 'sw("Show behind the tabs", "tranduil.home.behindTabs"' in settings
