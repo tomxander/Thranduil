@@ -484,6 +484,30 @@ SOURCE_EDITS: tuple[tuple, ...] = (
 # Edits to Firefox's own files, which Zen doesn't carry in src/: surfer's import writes them fresh, so
 # they are made after every import (zbrand.py --after-import) and by apply().
 ENGINE_EDITS: tuple[tuple, ...] = (
+    # Search's Ask for Touch ID before filling (Vault.FillProof): a saved password picked from the list
+    # goes into the page only once Windows Hello says yes (zen/passwords/tranduil-fillproof.sys.mjs).
+    ("toolkit/components/passwordmgr/LoginManagerParent.sys.mjs",
+     """      case "PasswordManager:FillGeneratedPassword":
+      case "PasswordManager:OnFieldAutoComplete": {
+        this.sendAsyncMessage(message, data);
+        break;
+      }
+""",
+     """      case "PasswordManager:FillGeneratedPassword": {
+        this.sendAsyncMessage(message, data);
+        break;
+      }
+      case "PasswordManager:OnFieldAutoComplete": {
+        // Tranduil: Settings › Passwords › Ask for Windows Hello before filling.
+        const { TranduilFillProof } = ChromeUtils.importESModule(
+          "chrome://browser/content/zen-styles/tranduil-fillproof.sys.mjs"
+        );
+        if (await TranduilFillProof.allow(this.browsingContext)) {
+          this.sendAsyncMessage(message, data);
+        }
+        break;
+      }
+"""),
     # Settings > Show the bookmarks bar: On new tabs. Tranduil's new tab is about:blank, which Firefox
     # doesn't count as a new-tab page (a link opening in a new tab passes through it too). A blank
     # tab that has stopped loading is one.
@@ -883,8 +907,10 @@ VEIL_FILES = ("tranduil-veil-page.sys.mjs", "tranduil-veil-child.sys.mjs", "tran
 SPACEBAR_FILES = ("tranduil-spacebar.sys.mjs",)
 WALL_FILES = ("tranduil-wall.sys.mjs",)
 SHIELD_FILES = ("tranduil-shield-rules.sys.mjs", "tranduil-filters.sys.mjs", "tranduil-shield-child.sys.mjs",
-                "tranduil-shield.sys.mjs", "tranduil-youtube.sys.mjs", "tranduil-youtube-child.sys.mjs")
+                "tranduil-shield.sys.mjs", "tranduil-youtube.sys.mjs", "tranduil-youtube-child.sys.mjs",
+                "tranduil-lists.sys.mjs")
 ARC_FILES = ("tranduil-arc.sys.mjs", "tranduil-arc-prefs.sys.mjs")
+PASSWORD_FILES = ("tranduil-fillproof.sys.mjs",)
 WELCOME_FILES = ("tranduil-welcome.xhtml", "tranduil-welcome.css", "tranduil-welcome.mjs")
 SPLITPICK_FILES = ("tranduil-splitpick.sys.mjs",)
 UNREAD_FILES = ("tranduil-unread.sys.mjs",)
@@ -928,6 +954,8 @@ def apply(zen: Path = ZEN) -> None:
         add_content_file(zen, name, (ROOT / "zen" / "shield" / name).read_text(encoding="utf-8"))
     for name in ARC_FILES:
         add_content_file(zen, name, (ROOT / "zen" / "arc" / name).read_text(encoding="utf-8"))
+    for name in PASSWORD_FILES:
+        add_content_file(zen, name, (ROOT / "zen" / "passwords" / name).read_text(encoding="utf-8"))
     for name in WELCOME_FILES:
         add_content_file(zen, name, (ROOT / "zen" / "welcome" / name).read_text(encoding="utf-8"))
     for name in SPLITPICK_FILES:

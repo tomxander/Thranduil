@@ -29,7 +29,7 @@ Tranduil had Zen's one collapsed mode for both. Now `tranduil.sidebar.narrowed` 
 | Ctrl+S | hides or shows the column | Zen's compact mode, which does that | ok |
 | Column right-click menu | New Tab, Reopen Closed Tab, New Folder, New Live Folder…, Paste and Go (with an address on the clipboard), Hide or Show Sidebar, Sidebar Settings… | the same; Zen's Live Folder is a submenu of kinds | fixed |
 | Unfolding icons only | Settings only (no edge; "Show Sidebar Titles" only with ⌘S set to make icons) | the edge pulls out of icons only too, and the column menu offers "Show Sidebar Titles" whenever the column is narrow: Tom couldn't find the way back (17 Dec 2026) | changed |
-| Fold button | optional, off by default | none | gap |
+| Fold button | optional, off by default | the same: Settings › Appearance › Sidebar button, a 26 door between the lights and Back; needs a column 238 wide, as Tranduil's row also holds the menu door | fixed |
 | Foot doors | one 26 box each, glyph centred | the same (was: Library's hover painted two boxes off each other) | fixed |
 
 ## Icons-only tiles

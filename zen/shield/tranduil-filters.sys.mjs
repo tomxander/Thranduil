@@ -8,8 +8,10 @@
  *   @@…                     an exception: those requests go through
  *   ##.selector             hidden on every site; a.com,~b.a.com##.selector on those sites only
  * A rule in any other form (#?#, #$#, #@#, a $ option it doesn't know, a regex) is counted as
- * skipped, never half-applied. Comments start with !. Nothing is downloaded: subscribing to lists
- * from the web isn't here.
+ * skipped, never half-applied. Comments start with !. The lists you subscribe to are read the same
+ * way (tranduil-lists.sys.mjs fetches them); with tens of thousands of rules, a request is checked
+ * only against the rules that could match it (match: each rule filed under a word of its own that
+ * any address it matches must hold whole, as every ad blocker does).
  * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
 
 const TYPES = {
@@ -132,7 +134,101 @@ function network(line) {
     return null;
   }
   rule.regex = new RegExp(source, rule.matchCase ? "" : "i");
+  rule.token = tokenOf(filter);
   return rule;
+}
+
+/** The word a rule is filed under: the longest run of three or more letters, digits or % that any
+ *  address it matches holds whole, so not up against a * or an unanchored end. Null when it has
+ *  none; it is then checked against every request. */
+function tokenOf(filter) {
+  let f = filter.toLowerCase();
+  let fromStart = false;
+  let toEnd = false;
+  if (f.startsWith("||")) {
+    f = f.slice(2);
+    fromStart = true;
+  } else if (f.startsWith("|")) {
+    f = f.slice(1);
+    fromStart = true;
+  }
+  if (f.endsWith("|")) {
+    f = f.slice(0, -1);
+    toEnd = true;
+  }
+  let best = null;
+  for (const m of f.matchAll(/[a-z0-9%]{3,}/g)) {
+    const at = m.index;
+    const after = at + m[0].length;
+    const before = at == 0 ? fromStart : f[at - 1] != "*";
+    const beyond = after == f.length ? toEnd : f[after] != "*";
+    if (before && beyond && (!best || m[0].length > best.length)) {
+      best = m[0];
+    }
+  }
+  return best;
+}
+
+/** Filed by word, for match. */
+function index(rules) {
+  const byToken = new Map();
+  const everywhere = [];
+  for (const rule of rules) {
+    if (!rule.token) {
+      everywhere.push(rule);
+      continue;
+    }
+    let list = byToken.get(rule.token);
+    if (!list) {
+      byToken.set(rule.token, (list = []));
+    }
+    list.push(rule);
+  }
+  return { byToken, everywhere };
+}
+
+/** What a parsed set of filters says of a request, as decide does, reading only the rules filed under
+ *  the address's own words and those filed under none. */
+export function match(parsed, request) {
+  parsed.index ??= index(parsed.network);
+  const { byToken, everywhere } = parsed.index;
+  const candidates = everywhere.slice();
+  const seen = new Set();
+  for (const word of String(request.url).toLowerCase().match(/[a-z0-9%]{3,}/g) ?? []) {
+    if (seen.has(word)) {
+      continue;
+    }
+    seen.add(word);
+    const filed = byToken.get(word);
+    if (filed) {
+      candidates.push(...filed);
+    }
+  }
+  return candidates.length ? decide(candidates, request) : null;
+}
+
+/** A day, as Search refreshes a list once a day. */
+export const DAY = 24 * 60 * 60 * 1000;
+
+/** A filter list's address as Search takes it (CustomFilters.subscriptionURL): https only, no name or
+ *  password, the host in lower case, no fragment, no :443, a / for an empty path. Null otherwise. */
+export function subscriptionURL(text) {
+  let url;
+  try {
+    url = new URL(String(text ?? "").trim());
+  } catch (e) {
+    return null;
+  }
+  if (url.protocol != "https:" || !url.hostname || url.username || url.password) {
+    return null;
+  }
+  url.hash = "";
+  return url.href;
+}
+
+/** The lists to fetch now: each tried more than a day ago, or never; every one when asked to. */
+export function dueLists(lists, attempts, now, force = false) {
+  return lists.filter(list => force || !((attempts?.[list] ?? 0) > now - DAY));
 }
 
 /** Your filters, read: the network rules, the hiding rules, and how many lines were rules or were

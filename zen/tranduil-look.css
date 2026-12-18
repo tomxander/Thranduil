@@ -194,6 +194,44 @@
 #zen-sidebar-top-buttons .titlebar-min::before { background-color: #995700; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.8 7h6.4' stroke='black' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E"); }
 #zen-sidebar-top-buttons :is(.titlebar-max, .titlebar-restore)::before { background-color: #006500; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M4.2 4.2h3.6L4.2 7.8zM9.8 9.8H6.2l3.6-3.6z' fill='black'/%3E%3C/svg%3E"); }
 
+/* Search's Sidebar button (FoldDoor, Side.swift:303-318, 4176-4191; tranduil-column.js): a 26 door
+ * between the window's buttons and Back, 4 of air after it, drawn as SF Symbols' sidebar.left
+ * (mirrored for a column on the right). Only with titles in the column, the tabs down the side,
+ * and room for it: tranduil-column.js marks the window. */
+#tranduil-fold-door {
+  position: relative;
+  margin-inline-end: 4px !important;
+}
+/* The glyph in the door's own colour (muted, 70% ink under the pointer): a mask over its box, as a
+ * data: picture can't take the door's fill. */
+#tranduil-fold-door::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  pointer-events: none;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='black' stroke-width='1.1'%3E%3Crect x='1.05' y='2.05' width='11.9' height='9.9' rx='2'/%3E%3Cpath d='M5.1 2.05v9.9'/%3E%3Cpath d='M2.7 4.6h1.1M2.7 6.4h1.1M2.7 8.2h1.1' stroke-linecap='round'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
+}
+@media -moz-pref("zen.tabs.vertical.right-side") {
+  #tranduil-fold-door::after {
+    transform: scaleX(-1);
+  }
+}
+:root:not([tranduil-fold-door]) #tranduil-fold-door,
+:root:not([zen-sidebar-expanded="true"]) #tranduil-fold-door,
+:root[tranduil-helm-below] #tranduil-fold-door {
+  display: none !important;
+}
+/* Short of 246 the lights give back what they must, down to 72 (3 clear of the door). */
+:root[tranduil-fold-tight][zen-sidebar-expanded="true"] #zen-sidebar-top-buttons .titlebar-buttonbox-container {
+  margin-inline-end: 3px !important;
+}
+@media not -moz-pref("zen.tabs.vertical") {
+  #tranduil-fold-door {
+    display: none !important;
+  }
+}
+
 /* The column's least width: Search's 120 (Metrics.sideMin, Design.swift:343). Zen measures the
  * caption buttons for it once at startup, before this sheet shrinks them, and writes a stale 254 px
  * inline. Under 216 the row no longer fits (10 + 80 to the helm, three doors and gaps 86, 4 + the

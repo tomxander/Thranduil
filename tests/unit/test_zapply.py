@@ -935,7 +935,8 @@ def test_the_ad_blocker_is_searchs_with_its_own_list():
     parties stopped before a request goes; off per site from the tab menu and Settings."""
     assert "tranduil-shield.js" in zapply.WINDOW_SCRIPTS
     assert set(zapply.SHIELD_FILES) == {"tranduil-filters.sys.mjs", "tranduil-shield-rules.sys.mjs", "tranduil-shield-child.sys.mjs",
-                                        "tranduil-shield.sys.mjs", "tranduil-youtube.sys.mjs", "tranduil-youtube-child.sys.mjs"}
+                                        "tranduil-shield.sys.mjs", "tranduil-youtube.sys.mjs", "tranduil-youtube-child.sys.mjs",
+                                        "tranduil-lists.sys.mjs"}
     parent = (ROOT / "zen" / "shield" / "tranduil-shield.sys.mjs").read_text(encoding="utf-8")
     assert '"http-on-modify-request"' in parent
     # The network rule: the blocker never fetches a list.
@@ -1388,12 +1389,15 @@ def test_a_pref_zen_sets_only_sometimes_is_set_always(tmp_path):
 
 def test_a_page_that_does_not_load_says_so_as_searchs():
     """Search's Trouble and DNSRetry (Trouble.swift; DNSRetry.swift): Tranduil's page over Firefox's
-    network error page, a failed lookup tried again on its own; the certificate warning page stays."""
+    network error page, a failed lookup tried again on its own; over the certificate warning page,
+    Search's question (Dialogs.untrusted): Go Back or Continue Anyway, a temporary exception only, never
+    where Firefox forbids one, and this PC's own addresses let through."""
     assert "tranduil-trouble.js" in zapply.WINDOW_SCRIPTS
     assert zapply.TROUBLE_FILES == ("tranduil-trouble.sys.mjs", "tranduil-trouble-child.sys.mjs")
     child = (ROOT / "zen" / "trouble" / "tranduil-trouble-child.sys.mjs").read_text(encoding="utf-8")
-    assert 'matches: ["about:neterror?*"],' in child
-    assert "about:certerror" not in child
+    assert 'matches: ["about:neterror?*", "about:certerror?*"],' in child
+    assert "doc.addCertException(true)" in child and "addCertException(false)" not in child
+    assert 'query.get("s") != "badStsCert"' in child and "errorIsOverridable" in child
     assert "safeForUntrustedWebProcess: true," in child
 
 
@@ -1445,11 +1449,18 @@ def test_markdown_files_are_shown_as_pages_as_searchs():
 
 def test_your_own_filters_as_searchs_custom_filters():
     """Search's custom filters (CustomFilters.swift, FilterRules.swift): your rules, off unless turned
-    on, applied by the blocker's request watcher and the page's hiding sheet; nothing downloaded."""
-    assert "tranduil-filters.sys.mjs" in zapply.SHIELD_FILES
+    on, applied by the blocker's request watcher and the page's hiding sheet, with the lists you
+    subscribe to; only those lists are fetched, without cookies, and none is there to begin with."""
+    assert "tranduil-filters.sys.mjs" in zapply.SHIELD_FILES and "tranduil-lists.sys.mjs" in zapply.SHIELD_FILES
     shield = (ROOT / "zen" / "shield" / "tranduil-shield.sys.mjs").read_text(encoding="utf-8")
-    assert 'Services.prefs.getBoolPref(CUSTOM, false) ? parse(' in shield
-    assert "decide(custom.network" in shield
+    assert 'Services.prefs.getStringPref(MINE, "") + "\\n" + TranduilLists.text()' in shield
+    assert "match(custom, {" in shield
+    lists = (ROOT / "zen" / "shield" / "tranduil-lists.sys.mjs").read_text(encoding="utf-8")
+    assert 'fetch(list, { credentials: "omit", cache: "no-store"' in lists
+    assert "SIZE_LIMIT = 50_000_000" in lists
+    assert "tranduil.shield.lists" not in (ROOT / "scripts" / "zapply.py").read_text(encoding="utf-8")
+    settings_text = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'label: "Filter subscriptions"' in settings_text and '"Update now"' in settings_text
     child = (ROOT / "zen" / "shield" / "tranduil-shield-child.sys.mjs").read_text(encoding="utf-8")
     assert "hidingSheet(shared.cosmetic, location.hostname)" in child
     filters = (ROOT / "zen" / "shield" / "tranduil-filters.sys.mjs").read_text(encoding="utf-8")
@@ -1816,6 +1827,37 @@ def test_an_agent_takes_pictures_with_secrets_blacked_out_as_searchs():
                  'case "Agent:find"'):
         assert part in child, part
 
+def test_the_sidebar_button_folds_the_column_as_searchs():
+    """Search's Sidebar button (Prefs.foldButton, SettingsIndex.swift:434-437; Side.swift:295-318,
+    4176-4191): off unless asked for; a 26 door between the window's buttons and Back that hides
+    the sidebar as the key does, only with titles, and gone where the row has no room for it."""
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'sw("Sidebar button", "tranduil.sidebar.foldButton"' in settings
+    assert "Beside the window's buttons, to hide the sidebar" in settings
+    column = (ROOT / "zen" / "tranduil-column.js").read_text(encoding="utf-8")
+    assert 'door.id = "tranduil-fold-door"' in column
+    assert '"cmd_toggleCompactModeIgnoreHover"' in column
+    assert '"Keep the Sidebar Out"' in column and '"Hide Sidebar"' in column
+    assert "FOLD_ROOM = 238" in column and "FOLD_EASY = 246" in column
+    look = zapply.LOOK.read_text(encoding="utf-8")
+    assert "#tranduil-fold-door" in look
+    assert ':root:not([tranduil-fold-door]) #tranduil-fold-door' in look
+
+def test_windows_hello_is_asked_before_a_password_fills_as_searchs():
+    """Search's Ask for Touch ID before filling (Vault.FillProof, SettingsIndex.swift:1019-1022): off
+    unless turned on; a saved password picked from the list goes into the page only after Windows
+    Hello (or the PIN or password) says yes, which holds a minute for that site; never on page load."""
+    edits = [e for e in zapply.ENGINE_EDITS if e[0] == "toolkit/components/passwordmgr/LoginManagerParent.sys.mjs"]
+    assert len(edits) == 1
+    _, old, new = edits[0][:3]
+    assert 'case "PasswordManager:OnFieldAutoComplete": {\n        this.sendAsyncMessage(message, data);' in old
+    assert "await TranduilFillProof.allow(this.browsingContext)" in new
+    assert "tranduil-fillproof.sys.mjs" in zapply.PASSWORD_FILES
+    proof = (ROOT / "zen" / "passwords" / "tranduil-fillproof.sys.mjs").read_text(encoding="utf-8")
+    assert "GRACE = 60 * 1000" in proof and "ensureLoggedIn(" in proof
+    assert '"sleep_notification"' in proof
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'sw("Ask for Windows Hello before filling", "tranduil.passwords.askBeforeFill"' in settings
 
 def test_an_agent_can_be_always_allowed_by_the_program_that_started_it_as_searchs():
     """AgentTrust.swift, AgentBanner.swift and Settings.swift RememberedAgents: offered only for Claude Code's own

@@ -29,6 +29,7 @@ export function readState() {
     float: P.getBoolPref("media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled", false),
     peek: P.getStringPref("zen.glance.activation-modifiers", "shift"),
     pinsKeep: P.getBoolPref("zen.glance.open-essential-external-links", true),
+    swipeCloses: P.getBoolPref("tranduil.tabs.swipeBackCloses", true),
   };
 }
 
@@ -54,6 +55,9 @@ function write(changes) {
   }
   if ("peek" in changes) {
     P.setStringPref("zen.glance.activation-modifiers", changes.peek);
+  }
+  if ("swipeCloses" in changes) {
+    P.setBoolPref("tranduil.tabs.swipeBackCloses", changes.swipeCloses);
   }
   if ("pinsKeep" in changes) {
     P.setBoolPref("zen.glance.open-essential-external-links", changes.pinsKeep);

@@ -2,7 +2,9 @@
  * failure in two tones (what failed in grey, what became of it in ink), a sentence with the site's
  * address in mono, Try again and Go back. A site whose name couldn't be found is asked for again by
  * itself after 1, 3 and 8 seconds while its tab is on screen, and at once when the network comes
- * back. Firefox's certificate warning page stays as it is.
+ * back. A certificate Windows can't hold up is Search's question instead of Firefox's warning: the
+ * site can't prove who it is, Go Back or Continue Anyway, a yes kept only until Tranduil quits; this
+ * PC's own addresses are taken on trust (Dialogs.untrusted, Dialogs.swift:305-400).
  * As Search's Trouble and DNSRetry (Trouble.swift; DNSRetry.swift).
  * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
 
@@ -177,4 +179,29 @@ export function artSvg() {
     `<path d="${hatch}" fill="none" stroke="currentColor" stroke-opacity="0.20" stroke-width="1" mask="url(#tr-bands)"/>` +
     `<g transform="${mark}" fill="none" stroke="currentColor" stroke-opacity="0.33" stroke-width="1.25" vector-effect="non-scaling-stroke">${edges}</g>` +
     `</svg>`;
+}
+
+/** This PC itself, which nothing on the network can stand in for (Dialogs.isLoopback): localhost,
+ *  ::1 and 127.x.x.x. A .local name or a private address on the same network is not. */
+export function loopback(host) {
+  const h = String(host ?? "").toLowerCase();
+  if (h == "localhost" || h == "::1" || h == "[::1]") {
+    return true;
+  }
+  const parts = h.split(".");
+  return parts.length == 4 && parts.every(p => /^\d{1,3}$/.test(p) && Number(p) <= 255) && parts[0] == "127";
+}
+
+/** Search's question for a certificate it can't hold up (Dialogs.untrusted), with this PC for this
+ *  Mac. `canContinue` false: Firefox won't let the site be opened this way (it asked to only ever be
+ *  reached securely, or the error can't be passed over), so there is only Go Back. */
+export function certWording(host, canContinue) {
+  return {
+    lead: host,
+    tail: "can't prove who it is",
+    detail: canContinue
+      ? "Its certificate isn't trusted by this PC. Someone could be reading what you send. Continue only if you know why it looks like this."
+      : "Its certificate isn't trusted by this PC, and the site has asked to only ever be reached securely, so it can't be opened like this.",
+    buttons: canContinue ? ["Go Back", "Continue Anyway"] : ["Go Back"],
+  };
 }

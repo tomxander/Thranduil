@@ -136,6 +136,20 @@ function filtersCount() {
   return skipped ? `${rules}, ${skipped} skipped. Open pages change when reloaded.` : `${rules}. Open pages change when reloaded.`;
 }
 
+/** The filter subscriptions (tranduil-lists.sys.mjs). */
+function filterLists() {
+  return ChromeUtils.importESModule("chrome://browser/content/zen-styles/tranduil-lists.sys.mjs").TranduilLists;
+}
+
+/** Search's line under the subscriptions: every rule in use, your own and the lists', and what the
+ *  lists are doing (ShieldSettings.customSettings). */
+function allFiltersCount() {
+  const { TranduilShield } = ChromeUtils.importESModule("chrome://browser/content/zen-styles/tranduil-shield.sys.mjs");
+  const { count = 0, skipped = 0 } = TranduilShield.custom ?? {};
+  const line = `${count == 1 ? "1 rule" : `${count} rules`}, ${skipped} skipped`;
+  return filterLists().refreshing ? `${line}. Updating subscriptions…` : line;
+}
+
 function shieldPaused() {
   try {
     const list = JSON.parse(getPref("tranduil.shield.paused", "[]"));
@@ -385,6 +399,10 @@ const SECTIONS = [
     ],
     advanced: [
       sw("Narrow to icons", "tranduil.sidebar.narrowIcons", { def: true, detail: "Dragging the column narrower than 96 turns it into icons." }),
+      // Search's sidebar.foldButton (SettingsIndex.swift:434-437).
+      sw("Sidebar button", "tranduil.sidebar.foldButton", {
+        detail: "Beside the window's buttons, to hide the sidebar as the key does. Only with titles in the column.",
+      }),
       sw("Back button", "tranduil.helm.back.hidden", { on: false, off: true, def: false }),
       sw("Forward button", "tranduil.helm.forward.hidden", { on: false, off: true, def: false }),
       sw("Reload button", "tranduil.helm.reload.hidden", { on: false, off: true, def: false }),
@@ -669,6 +687,19 @@ const SECTIONS = [
           sw("Fill in sign-ins as the page opens", "signon.autofillForms", {
             def: false,
             detail: "Off, a click on a sign-in box shows your accounts for the site under it",
+            // Never with Windows Hello asked first: a page that fills itself is asked nothing.
+            prefs: ["tranduil.passwords.askBeforeFill"],
+            when: () => !getPref("tranduil.passwords.askBeforeFill", false),
+          }),
+          // Search's passwords.fill.prove (SettingsIndex.swift:1019-1022; tranduil-fillproof.sys.mjs).
+          sw("Ask for Windows Hello before filling", "tranduil.passwords.askBeforeFill", {
+            detail: "Or your PIN or password, before a saved password goes into a page. A yes holds a minute for the site.",
+            set: v => {
+              setPref("tranduil.passwords.askBeforeFill", v);
+              if (v) {
+                setPref("signon.autofillForms", false);
+              }
+            },
           }),
           sw("Fill in your contact details", "extensions.formautofill.addresses.enabled"),
           sw("Cards saved in Tranduil", "extensions.formautofill.creditCards.enabled"),
@@ -714,6 +745,26 @@ const SECTIONS = [
             get: () => getPref("tranduil.shield.myFilters", ""),
             set: text => setPref("tranduil.shield.myFilters", text),
           },
+          // Search's filter subscriptions (CustomFilters.swift, ShieldSettings.swift): https lists you
+          // add, fetched when added and once a day after. None is there to begin with.
+          {
+            type: "lists",
+            label: "Filter subscriptions",
+            detail: "Add an HTTPS filter list URL.",
+            prefs: ["tranduil.shield.lists", "tranduil.shield.custom", "tranduil.shield.on"],
+            when: () => getPref("tranduil.shield.on", true) && getPref("tranduil.shield.custom", false),
+            get: () => filterLists().lists,
+            set: () => {},
+            add: text => filterLists().add(text),
+            remove: list => filterLists().remove(list),
+            status: list => filterLists().status(list),
+          },
+          button("Filters in use", "Update now", () => filterLists().updateNow(), {
+            prefs: ["tranduil.shield.lists", "tranduil.shield.custom", "tranduil.shield.myFilters"],
+            when: () => getPref("tranduil.shield.on", true) && getPref("tranduil.shield.custom", false),
+            detail: () => allFiltersCount(),
+            disabled: () => !filterLists().lists.length || filterLists().refreshing,
+          }),
           pick("Block trackers", "browser.contentblocking.category",
             [["Standard", "standard"], ["Strict", "strict"]], { seg: true, def: "standard",
               detail: "Strict also blocks trackers inside pages and fingerprinting. A few sites may break." }),
@@ -1062,6 +1113,39 @@ function control(row) {
         v.map(host => h("div", { class: "site" }, h("span", {}, host),
           h("button", { class: "pill", onclick: () => change(v.filter(x => x != host)) }, "Remove"))));
     }
+    case "lists": {
+      // Search's Filter subscriptions: an address typed and added, each list with how it last came
+      // in and Remove.
+      const { subscriptionURL } = ChromeUtils.importESModule("chrome://browser/content/zen-styles/tranduil-filters.sys.mjs");
+      const field = h("input", { type: "url", class: "site-field list-field", placeholder: "https://example.com/filters.txt",
+        "aria-label": "Filter list URL" });
+      const add = h("button", { class: "pill" }, "Add");
+      const adding = () => {
+        const list = subscriptionURL(field.value);
+        add.disabled = !list || v.includes(list);
+        return add.disabled ? null : list;
+      };
+      field.addEventListener("input", adding);
+      const commit = () => {
+        if (adding()) {
+          row.add(field.value);
+          render();
+        }
+      };
+      field.addEventListener("keydown", e => e.key == "Enter" && commit());
+      add.addEventListener("click", commit);
+      add.disabled = true;
+      return h("div", { class: "sites" },
+        h("div", { class: "site-add" }, field, add),
+        v.map(list => {
+          const status = row.status(list);
+          return h("div", { class: "site list" },
+            h("span", { class: "list-words" }, h("span", { class: "list-url" }, list),
+              status ? h("span", { class: "list-status" }, status) : null),
+            h("button", { class: "pill", "aria-label": `Remove subscription ${list}`,
+              onclick: async () => { await row.remove(list); render(); } }, "Remove"));
+        }));
+    }
     case "text": {
       // Typed freely, kept when the box is left.
       const area = h("textarea", { class: "filters", rows: "8", spellcheck: "false", placeholder: row.placeholder ?? "",
@@ -1214,10 +1298,14 @@ function start() {
   for (const name of watched) {
     Services.prefs.addObserver(name, observer);
   }
+  // The filter lists coming in, or failing, show at once too.
+  const lists = { observe: () => render() };
+  Services.obs.addObserver(lists, "tranduil-lists-changed");
   window.addEventListener("unload", () => {
     for (const name of watched) {
       Services.prefs.removeObserver(name, observer);
     }
+    Services.obs.removeObserver(lists, "tranduil-lists-changed");
   });
   // Zen's opener may name a pane, and an open window may be asked for another.
   window.gZenSettingsWindow = { showPane: show };
