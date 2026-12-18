@@ -156,7 +156,13 @@ With the column down to icons a group is Search's: an 18 high heading with its f
 mark on the tile grey, its tiles not set in, a thin bracket down their leading edge while it is open,
 its colour's wash at radius 6.
 
-Not done: FolderPeek.
+FolderPeek (Settings › Spaces & Pins › Advanced › Peek into folded folders and groups, off at first):
+the pointer resting half a second on a folded group's or folder's heading shows its own pages beside
+it, below it with the tabs on top, the one looked at last first; a click goes to the page and the group
+stays folded. It goes 0.3 s after the pointer leaves both, at a key, a click or a scroll elsewhere, and
+as the group opens or its pages change.
+
+Not done: the page card on hover over a peek row (Search's PinPreview).
 
 ## The bookmarks bar
 

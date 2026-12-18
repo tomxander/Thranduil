@@ -1631,3 +1631,25 @@ def test_a_markdown_file_is_edited_and_saved_as_searchs():
     menu = (ROOT / "zen" / "tranduil-menu.js").read_text(encoding="utf-8")
     for part in ('item("Save"', 'item("Save As…"', 'item("Edit Markdown"', "TranduilMarkdown"):
         assert part in menu, part
+
+
+def test_a_folded_group_is_peeked_into_as_searchs():
+    # FolderPeek.swift, TabGroups.swift:107-110 and 160-169, PinFolders.swift:230-252, SettingsIndex.swift:824-828:
+    # with Peek into folded folders and groups on (off at first), the pointer resting half a second on a
+    # folded group's or folder's heading shows a 240 wide list beside it, below it with the tabs on top: the
+    # name at 11 medium, then a 26 high row a page, the one looked at last first, twelve before it scrolls.
+    # A click goes to the page and the group stays folded; it goes 0.3 after the pointer leaves both, at a key
+    # or a click elsewhere, as the window loses focus, and as the group opens or its pages change.
+    assert "tranduil-folderpeek.js" in zapply.WINDOW_SCRIPTS
+    peek = (ROOT / "zen" / "tranduil-folderpeek.js").read_text(encoding="utf-8")
+    for part in ('"tranduil.groups.peek"', "DELAY = 500", "GRACE = 300", "WIDTH = 240", "ROW = 26", "MOST = 12",
+                 "function refusal(", "function listed(", "lastAccessed", "zen-folder", "split-view-group",
+                 "tranduil-renaming", "window.TranduilPeek = "):
+        assert part in peek, part
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert '"Peek into folded folders and groups"' in settings
+    look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
+    assert "#tranduil-peek" in look
+    # It runs before the window has its tabs: nothing at the top reaches for gBrowser, or it stops there.
+    top = "\n".join(line for line in peek.splitlines() if line.startswith("  ") and not line.startswith("   "))
+    assert "gBrowser" not in top
