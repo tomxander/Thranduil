@@ -2060,3 +2060,302 @@ zen-workspace {
 .tranduil-player-row:not(:hover) .tranduil-player-button.put-away {
   display: none;
 }
+
+/* ---------- Tabs across the top (TabBar.swift; Design.swift, Metrics; Fold.swift) ----------
+ * View › Show Tabs in Sidebar off (zen.tabs.vertical false). Zen no longer lays tabs out on top
+ * itself: left alone the tab list was 0 wide and the window empty. So the column's parts are laid
+ * out as Search's strip: 52 high (Metrics.strip), the first 100 kept for the window's buttons
+ * (Metrics.lights), then the pins as 30 squares (pinWidth) and a line (PinLine), then the tabs,
+ * 186 wide each and giving way together down to 36 before the row scrolls (tabWidth, tabMinWidth),
+ * 28 high, radius 9, 2 apart (tabGap); the plus right after them, seen only while the pointer is in
+ * the strip; then back, forward, reload and the column's other buttons at the far end. The page sits
+ * under it edge to edge: a card only comes with the sidebar (Browser.asCards). Each space's list is
+ * turned on its side by tranduil-column.js (orient), as Zen turns the outer one. */
+@media not -moz-pref("zen.tabs.vertical") {
+  :root {
+    --tr-strip: 52px;
+    --tr-lights: 100px;
+    --tr-tab-width: 186px;
+    --tr-tab-least: 36px;
+    --tr-pin-width: 30px;
+    --zen-element-separation: 0px !important;
+    --tr-card-radius: 0px;
+  }
+  #browser {
+    flex-direction: column !important;
+  }
+  #tabbrowser-tabbox #tabbrowser-tabpanels .browserSidebarContainer {
+    outline: none !important;
+  }
+  #navigator-toolbox#navigator-toolbox {
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: var(--tr-strip) !important;
+    min-height: var(--tr-strip) !important;
+    max-height: var(--tr-strip) !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    padding: 0 12px 0 0 !important;
+    margin: 0 !important;
+  }
+  #zen-sidebar-splitter,
+  #navigator-toolbox toolbarspring {
+    display: none !important;
+  }
+  /* The column's boxes give their parts to the strip, which orders them. */
+  #zen-sidebar-top-buttons,
+  #zen-sidebar-top-buttons-customization-target,
+  #titlebar,
+  #TabsToolbar,
+  #TabsToolbar > .toolbar-items,
+  #TabsToolbar-customization-target {
+    display: contents !important;
+  }
+  #zen-sidebar-top-buttons .titlebar-buttonbox-container {
+    order: 0;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    width: var(--tr-lights) !important;
+    height: var(--tr-strip);
+    margin: 0 !important;
+    padding-left: 19px !important;
+  }
+  #navigator-toolbox#navigator-toolbox #tabbrowser-tabs {
+    order: 1;
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    max-height: 30px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    align-items: center !important;
+  }
+  #back-button { order: 10; }
+  #forward-button { order: 11; }
+  #stop-reload-button { order: 12; }
+  #zen-sidebar-foot-buttons {
+    order: 13;
+    width: auto !important;
+    height: 26px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  #zen-sidebar-foot-buttons > * {
+    margin: 0 2px !important;
+  }
+  #PanelUI-button { order: 14; }
+  /* The address field floats over the page as it does with the column. */
+  #nav-bar {
+    order: 30 !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* The pins: 30 squares in a row, then a line 1 by 20 and 2 of air when tabs follow. */
+  #zen-essentials {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    width: fit-content !important;
+    min-width: 0 !important;
+    max-width: fit-content !important;
+    margin: 0 !important;
+    position: static !important;
+    align-self: center !important;
+    translate: none !important;
+    transform: none !important;
+  }
+  #tabbrowser-tabs > #zen-essentials#zen-essentials {
+    margin: 0 !important;
+  }
+  #tabbrowser-tabs .zen-workspace-pinned-tabs-section {
+    margin-inline-end: 2px !important;
+  }
+  #zen-essentials .zen-essentials-container {
+    position: static !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    width: fit-content !important;
+    min-width: 0 !important;
+    max-width: fit-content !important;
+    height: 30px !important;
+    padding: 0 !important;
+    gap: 2px !important;
+  }
+  #zen-essentials .zen-essentials-container > .tabbrowser-tab {
+    flex: 0 0 var(--tr-pin-width) !important;
+    width: var(--tr-pin-width) !important;
+    min-width: var(--tr-pin-width) !important;
+    max-width: var(--tr-pin-width) !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  #zen-essentials .zen-essentials-container:has(> .tabbrowser-tab:not([hidden]))::after {
+    content: "";
+    flex: none;
+    width: 1px;
+    height: 20px;
+    margin-inline: 0 2px;
+    background: var(--tr-hairline);
+  }
+
+  /* The run: each space's list in one row that scrolls once its tabs are down to 36. */
+  #zen-tabs-wrapper {
+    display: flex !important;
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    width: auto !important;
+    height: 30px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  #tabbrowser-arrowscrollbox {
+    position: relative;
+    flex: 1 1 0 !important;
+    flex-direction: row !important;
+    width: auto !important;
+    height: 30px !important;
+  }
+  #tabbrowser-tabs zen-workspace {
+    position: absolute !important;
+    inset: 0 !important;
+    width: auto !important;
+    height: 30px !important;
+    padding: 0 !important;
+    flex-direction: row !important;
+  }
+  #tabbrowser-tabs .workspace-arrowscrollbox {
+    flex: 1 1 0 !important;
+    flex-direction: row !important;
+    min-width: 0;
+    height: 30px !important;
+  }
+  #tabbrowser-tabs .workspace-arrowscrollbox::part(items-wrapper) {
+    display: contents !important;
+  }
+  #tabbrowser-tabs .zen-workspace-tabs-section {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 2px;
+    min-width: auto !important;
+    width: auto !important;
+    height: 30px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  #tabbrowser-tabs .zen-workspace-pinned-tabs-section {
+    flex: 0 0 auto !important;
+  }
+  #tabbrowser-tabs .zen-workspace-normal-tabs-section {
+    flex: 1 1 0 !important;
+  }
+  #tabbrowser-tabs .zen-workspace-empty-space {
+    display: none !important;
+  }
+  #tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) {
+    flex: 0 1 var(--tr-tab-width) !important;
+    width: auto !important;
+    min-width: var(--tr-tab-least) !important;
+    max-width: var(--tr-tab-width) !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  #tabbrowser-tabs .zen-workspace-pinned-tabs-section .tabbrowser-tab:not([zen-essential]) {
+    flex: 0 0 var(--tr-tab-width) !important;
+    width: var(--tr-tab-width) !important;
+  }
+  #tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) :is(.tab-stack, .tab-content) {
+    min-width: 0 !important;
+    overflow: hidden;
+  }
+  /* A tab's parts (Metrics.tabLead, tabMark, tabSpacing, tabTrail): 11, the mark, 6, the title, 7. */
+  #tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) .tab-content {
+    padding-inline: 11px 7px !important;
+  }
+  #tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) .tab-icon-stack {
+    margin-inline: 0 6px !important;
+  }
+
+  /* Narrower than 104 a tab is its mark alone, on the faint square a pin rests on, its title in the
+   * tooltip (TabPill.compact, Metrics.tabTitled; TabBar.swift:1365-1414, greys.tile). */
+  #tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) {
+    container-type: inline-size;
+  }
+  @container (width < 104px) {
+    #tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) .tab-content {
+      justify-content: center !important;
+      padding-inline: 0 !important;
+    }
+    #tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) :is(.tab-label-container, .tab-close-button) {
+      display: none !important;
+    }
+    #tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) .tab-icon-stack {
+      margin-inline: 0 !important;
+    }
+    #tabbrowser-tabs .tabbrowser-tab:not([zen-essential]):not([selected], :hover) .tab-background {
+      background: color-mix(in srgb, var(--tr-ink) 3.5%, transparent) !important;
+    }
+  }
+
+  /* The plus: a 30 square right after the tabs, there only while the pointer is in the strip. */
+  #tabbrowser-arrowscrollbox > #tabbrowser-arrowscrollbox-periphery {
+    display: none !important;
+  }
+  #tabbrowser-tabs zen-workspace #tabbrowser-arrowscrollbox-periphery {
+    display: flex !important;
+    flex: none !important;
+    align-items: center !important;
+    height: 30px !important;
+    margin-left: 2px !important;
+  }
+  #tabbrowser-tabs #tabs-newtab-button {
+    justify-content: center !important;
+    width: 30px !important;
+    min-width: 30px !important;
+    height: 28px !important;
+    padding: 0 !important;
+    border-radius: 9px !important;
+    opacity: 0;
+    transition: opacity var(--tr-quick);
+  }
+  #tabbrowser-tabs #tabs-newtab-button > .toolbarbutton-text {
+    display: none !important;
+  }
+  #tabbrowser-tabs #tabs-newtab-button > .toolbarbutton-icon {
+    margin: 0 !important;
+  }
+  #navigator-toolbox:hover #tabs-newtab-button {
+    opacity: 1;
+  }
+
+  /* Hide Tab Bar (Fold.swift): the strip goes up out of sight and the page takes the window. With
+   * the pointer at the top edge it comes down over the page on the ground colour, with a shadow of
+   * black 14%, radius 20, 4 down (Fold.swift:689-701), and goes when the pointer leaves it. Zen's
+   * compact mode marks it zen-has-hover; its last 6 stay in the window to catch the pointer
+   * (Fold.edge). */
+  :root[zen-compact-mode="true"] #navigator-toolbox#navigator-toolbox {
+    position: fixed !important;
+    inset: 0 0 auto 0 !important;
+    width: auto !important;
+    margin: 0 !important;
+    z-index: 10 !important;
+    background: var(--tr-ground) !important;
+    opacity: 0;
+    translate: none !important;
+    transform: translateY(calc(6px - 100%)) !important;
+    transition: transform var(--tr-settle-duration) var(--tr-settle), opacity var(--tr-quick) !important;
+  }
+  :root[zen-compact-mode="true"] #navigator-toolbox#navigator-toolbox:is([zen-has-hover], [zen-user-show], [has-popup-menu], [movingtab]) {
+    opacity: 1;
+    transform: none !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+  }
+}
