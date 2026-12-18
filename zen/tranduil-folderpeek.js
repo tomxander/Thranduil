@@ -141,6 +141,9 @@
       title.textContent = tab.label;
       row.append(mark(tab), title);
       row.addEventListener("click", () => open(tab));
+      // A glance at its page, as its row in the column gives (tranduil-tabcard.js).
+      row.addEventListener("mouseenter", () => window.TranduilCard?.hover(true, tab, row));
+      row.addEventListener("mouseleave", () => window.TranduilCard?.hover(false, tab, row));
       rows.append(row);
     }
     list.append(name, rows);
@@ -205,6 +208,9 @@
   }
 
   function hide() {
+    if (panel) {
+      window.TranduilCard?.hide(panel);
+    }
     clearTimeout(waiting);
     waiting = null;
     clearTimeout(watching);

@@ -625,6 +625,10 @@ const SECTIONS = [
       sw("Peek into folded folders and groups", "tranduil.groups.peek", {
         detail: "Rest the pointer on a folded folder or tab group for a list of its pages",
       }),
+      // Search's tabs.preview (SettingsIndex.swift:829-835, PinPreview.swift); pins always show it.
+      sw("Preview every tab on hover", "tranduil.tabs.preview", {
+        detail: "The card pins show, for any tab in the column too",
+      }),
     ],
   },
   { separator: true },

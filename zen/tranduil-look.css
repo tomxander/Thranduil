@@ -3494,3 +3494,71 @@ tab-group:not([split-view-group]) > .tab-group-label-container > .tranduil-numbe
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* The hover card (PinPreview.swift:234-282): 260 wide, the page's picture 0.62 as high from its top,
+   then 11 in and 9 down its title at 12 medium in ink, two lines at most, 3 above its site and what
+   is waiting at 11 in the muted grey, the count in ink; on the ground, radius 10, a hairline round
+   it, a shadow; drawn only, coming in over 0.12. */
+#tranduil-card {
+  position: fixed;
+  z-index: 10001;
+  box-sizing: border-box;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--tr-ground);
+  color: var(--tr-ink);
+  border: 1px solid var(--tr-line);
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+  font: menu;
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+#tranduil-card[shown] {
+  opacity: 1;
+}
+#tranduil-card .tranduil-card-picture {
+  overflow: hidden;
+}
+#tranduil-card .tranduil-card-picture > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+#tranduil-card .tranduil-card-words {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 11px;
+}
+#tranduil-card .tranduil-card-title {
+  font-size: 12px;
+  font-weight: 500;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+#tranduil-card .tranduil-card-line {
+  display: flex;
+  gap: 6px;
+  font-size: 11px;
+  color: light-dark(#8c8c8c, #949494); /* Palette.muted 0.55 / 0.58 */
+  white-space: nowrap;
+  overflow: hidden;
+}
+#tranduil-card .tranduil-card-line > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#tranduil-card .tranduil-card-unread {
+  color: var(--tr-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  #tranduil-card {
+    transition: none;
+  }
+}

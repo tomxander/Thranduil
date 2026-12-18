@@ -32,3 +32,30 @@ test("only ASCII digits", () => {
   assert.equal(count("(٣) Arabic three"), null);
   assert.equal(count("(1.5) Half"), null);
 });
+
+// What a page says is waiting for the hover card, as Search's Glance (PinPreview.swift:19-41).
+import { waiting, site } from "../../zen/unread/tranduil-unread.sys.mjs";
+
+test("the hover card reads a front count on any site", () => {
+  assert.equal(waiting("(3) WhatsApp", "web.whatsapp.com"), "3");
+});
+
+test("a mailbox's own count, inside its title", () => {
+  assert.equal(waiting("Inbox (3) - someone@example.com - Gmail", "mail.google.com"), "3");
+  assert.equal(waiting("Inbox (1,204) – Outlook", "outlook.live.com"), "99+");
+  assert.equal(waiting("Inbox (12) - Proton Mail", "MAIL.PROTON.ME"), "12");
+});
+
+test("not for a mailbox count on another site, nor a mailbox with none", () => {
+  assert.equal(waiting("Inbox (3) - Gmail", "example.com"), null);
+  assert.equal(waiting("Inbox - Gmail", "mail.google.com"), null);
+  assert.equal(waiting("Inbox (3) - Gmail", null), null);
+});
+
+test("the site a card names", () => {
+  assert.equal(site("https://www.example.com/a"), "example.com");
+  assert.equal(site("https://mail.google.com/"), "mail.google.com");
+  assert.equal(site("file:///C:/a.md"), "File");
+  assert.equal(site("about:blank"), "about");
+  assert.equal(site(""), null);
+});
