@@ -1145,3 +1145,16 @@ def test_the_strip_is_polished_as_searchs():
     settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
     assert 'sw("Shorter tab bar", "tranduil.strip.short"' in settings
     assert 'sw("Back, forward and reload on the left", "tranduil.strip.helmLeft"' in settings
+
+
+def test_glass_lets_the_desktop_through_as_searchs_does():
+    # Settings › Glass turns on Windows' backdrop. Search's glass is a blur of what is behind the
+    # window (Glass.swift:19, BehindWindow), which on Windows is acrylic, not Mica (backdrop 2).
+    assert zapply.PREFS["widget.windows.mica"] is False  # off unless asked for
+    assert zapply.PREFS["widget.windows.mica.toplevel-backdrop"] == 2
+    look = zapply.LOOK.read_text(encoding="utf-8")
+    glass = look[look.index("@media (-moz-windows-mica)"):]
+    # The frame stops painting solid grey: the glass wears it at (1 - clear 0.5) * mostTint 0.31
+    # (Glass.swift:112-129, Prefs.swift:2115), and the page's card stays opaque.
+    assert "#zen-main-app-wrapper" in glass
+    assert "color-mix(in srgb, var(--tr-frame) 15.5%, transparent)" in glass

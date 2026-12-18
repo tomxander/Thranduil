@@ -2700,3 +2700,20 @@ zen-workspace {
     }
   }
 }
+
+/* Glass (Settings › Appearance › Glass, widget.windows.mica): what is behind the window shows
+ * through the frame, blurred (acrylic), under a tint of the frame's own grey. Search lays the
+ * glass once under everything; the column and the strip, which have no ground of their own here,
+ * lie on it, and the page's card stays opaque (Glass.swift:1-28). The tint is the frame at
+ * (1 - Transparency 0.5) x mostTint 0.31 = 15.5% (Glass.swift:112-129, Prefs.swift:2115). The
+ * folded column keeps its solid ground: it is out over the page, and Windows can't blur inside
+ * the window. */
+@media (-moz-windows-mica) {
+  :root:not([inFullscreen]) {
+    .zen-browser-generic-background::before,
+    .zen-browser-generic-background::after,
+    #zen-main-app-wrapper {
+      background: color-mix(in srgb, var(--tr-frame) 15.5%, transparent) !important;
+    }
+  }
+}
