@@ -11,7 +11,7 @@
  *   tranduil.shield.paused   the sites it is off for, as a JSON list (Search's shield.paused)
  * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
 
-import { unwanted, isPaused, normalizedHost } from "chrome://browser/content/zen-styles/tranduil-shield-rules.sys.mjs";
+import { unwanted, isPaused, normalizedHost, siteBlocked } from "chrome://browser/content/zen-styles/tranduil-shield-rules.sys.mjs";
 
 const ON = "tranduil.shield.on";
 const PAUSED = "tranduil.shield.paused";
@@ -72,6 +72,11 @@ const observer = {
     try {
       host = channel.URI.host;
     } catch (e) {
+      return;
+    }
+    // A site's own ads that only that site's rules reach (SoundCloud's), first party or not.
+    if (siteBlocked(host, channel.URI.filePath, topHost(channel)) && !isPaused(paused, topHost(channel) ?? "")) {
+      channel.cancel(Cr.NS_ERROR_ABORT);
       return;
     }
     if (!unwanted(host)) {
