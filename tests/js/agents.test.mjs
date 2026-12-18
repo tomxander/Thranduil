@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   Consent, address, mayLoad, key, secretField, Gate, LIMITS, clientName, sameSecret, redactAddress, scrubbed,
-  typeable, settled,
+  typeable, settled, shotWidth, paintedBoxes,
 } from "../../zen/agents/tranduil-agent-rules.sys.mjs";
 
 test("a connection says hello once, then waits for your answer", () => {
@@ -128,3 +128,22 @@ test("a click counts only once the question has been up half a second", () => {
   assert.equal(settled(1000, 1400), false);
   assert.equal(settled(1000, 1500), true);
 });
+
+test("a picture is 200 to 2560 wide, as Search's shot", () => {
+  assert.equal(shotWidth(undefined), null);
+  assert.equal(shotWidth(50), 200);
+  assert.equal(shotWidth(900), 900);
+  assert.equal(shotWidth(9000), 2560);
+  assert.equal(shotWidth("wide"), null);
+});
+
+test("what a picture blacks out: each box scaled to its pixels and kept inside it", () => {
+  assert.deepEqual(paintedBoxes([[10, 20, 30, 40]], 2, 1000, 1000), [[20, 40, 60, 80]]);
+  // Half off the left and top: what is inside is still covered.
+  assert.deepEqual(paintedBoxes([[-5, -5, 20, 20]], 1, 100, 100), [[0, 0, 15, 15]]);
+  // Outside the picture, or not a box: nothing.
+  assert.deepEqual(paintedBoxes([[200, 200, 10, 10], [1, 2, 3], "x"], 1, 100, 100), []);
+  // Rounded outwards, so no sliver of a field shows.
+  assert.deepEqual(paintedBoxes([[1.5, 1.5, 2, 2]], 1, 100, 100), [[1, 1, 3, 3]]);
+});
+

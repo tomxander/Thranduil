@@ -239,3 +239,30 @@ export function sameSecret(given, secret) {
   }
   return differ == 0;
 }
+
+/** A picture's width, as Search's shot: 200 to 2560, or the tab's own (null). */
+export function shotWidth(width) {
+  if (width == null || typeof width != "number" || !Number.isFinite(width)) {
+    return null;
+  }
+  return Math.min(Math.max(width, 200), 2560);
+}
+
+/** Where a picture is painted black: each box (CSS pixels of the view) in the picture's pixels, rounded
+ * outwards and kept inside it; boxes outside it, or not boxes, dropped. [x, y, width, height]. */
+export function paintedBoxes(boxes, scale, width, height) {
+  const out = [];
+  for (const box of Array.isArray(boxes) ? boxes : []) {
+    if (!Array.isArray(box) || box.length != 4 || !box.every(n => Number.isFinite(n))) {
+      continue;
+    }
+    const left = Math.max(0, Math.floor(box[0] * scale));
+    const top = Math.max(0, Math.floor(box[1] * scale));
+    const right = Math.min(width, Math.ceil((box[0] + box[2]) * scale));
+    const bottom = Math.min(height, Math.ceil((box[1] + box[3]) * scale));
+    if (right > left && bottom > top) {
+      out.push([left, top, right - left, bottom - top]);
+    }
+  }
+  return out;
+}

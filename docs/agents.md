@@ -43,9 +43,22 @@ No connection goes out. `docs/network.md` lists the listener.
 - Values of password, card and one-time-code fields never leave the page.
 - Requests are paced to a person's speed.
 
+## Also as Search's
+
+- `run` does a whole task in one call: open, click, fill, press, wait, read, back, forward and
+  scroll, each step checked and paced as its own tool would be, stopping at the first that fails
+  (then it says which step, and gives the page's outline). An element is named by its handle
+  (e12), by `css:selector`, or by the words it says. At most 40 steps.
+- `screenshot` takes a picture of one of its own tabs. For the time of the picture, every
+  password, card and one-time-code field, every frame, and every empty box that draws itself are
+  made invisible in the page, then painted black as well; they are put back afterwards whatever
+  happens. Never the person's tabs.
+- An agent's tabs are never in your session: while a tab is an agent's, it isn't written to the
+  session file and doesn't join your closed tabs. Once Stop gives a tab back, it is yours like any
+  other, and saved.
+
 ## Not yet, unlike Search
 
-- Always allow (Search remembers an agent by the code signature of the program that started it).
-- Screenshots of an agent's tab with secrets blacked out.
-- run, which does a whole task in one call.
-- Keeping an agent's tabs out of the restored session.
+- Always allow. Search remembers an agent by the code signature of the program that started it,
+  kept where only Search can write. On Windows any program running as you can write any file you
+  can, so this waits on a decision.

@@ -25,6 +25,7 @@ from __future__ import annotations
 import glob
 import json
 import os
+import re
 import socket
 import sys
 
@@ -271,6 +272,128 @@ def tool_fill(args):
     return look(answer, page, args, answer.get("moved", False))
 
 
+HANDLE = re.compile(r"^e\d+$")
+STEPS = ("open", "go", "click", "fill", "press", "wait", "read", "back", "forward", "scroll")
+
+
+def element_of(name, page):
+    """An element as a step names it: its handle (e12), css:selector, or the words it says."""
+    name = str(name)
+    if HANDLE.match(name):
+        return name
+    request = {"verb": "find", "page": page}
+    if name.startswith("css:"):
+        request["css"] = name[4:]
+    else:
+        request["text"] = name
+    return tranduil.ask(request)["element"]
+
+
+def reading(what, page):
+    what = str(what or "page")
+    if what == "page":
+        return tranduil.ask({"verb": "controls", "page": page, "text": True}).get("text", "")
+    if what == "outline":
+        return tranduil.ask({"verb": "see", "page": page}).get("outline", "")
+    if what.startswith("find:"):
+        return tranduil.ask({"verb": "seek", "page": page, "words": what[5:]}).get("found", "")
+    if what in ("url", "title"):
+        said = tranduil.ask({"verb": "tabs"})
+        return next((t.get(what, "") for t in said.get("tabs", []) if t.get("page") == page), "")
+    raise Refusal("bad_request", "read is page, outline, find:words, url or title")
+
+
+def tool_run(args):
+    """Steps in order, in one call, each sent to Tranduil as the tool of its own would send it (so each meets
+    the same checks and the same pace), stopping at the first that fails. Only what read steps ask for comes
+    back. As search-mcp's run."""
+    steps = args.get("steps")
+    if not isinstance(steps, list) or not steps:
+        raise Refusal("bad_request", 'run needs steps: a list such as [{"open": url}, {"read": "page"}]')
+    page = args.get("page")
+    out = []
+    if len(steps) > 40:
+        return {"error": {"code": "bad_request", "message": "At most 40 steps in one run"}, "step": 40,
+                "page": page, "out": out}
+    for i, step in enumerate(steps):
+        try:
+            if not isinstance(step, dict):
+                raise Refusal("bad_request", 'Each step is an object, such as {"click": "Sign in"}')
+            verb = next((k for k in STEPS if k in step), None)
+            if verb is None:
+                raise Refusal("bad_request", f"A step is one of {', '.join(STEPS)}")
+            page = str(step.get("page") or page or "") or None
+            timeout = step.get("timeout", 10)
+            if verb != "open" and not page:
+                raise Refusal("bad_request", "No page yet: open one first, or give page")
+            if verb == "open":
+                said = tranduil.ask({"verb": "open", "url": step["open"], "timeout": step.get("timeout", 20)}, 60)
+                page = said["page"]
+            elif verb == "go":
+                tranduil.ask({"verb": "go", "page": page, "url": step["go"], "timeout": step.get("timeout", 20)}, 60)
+            elif verb in ("back", "forward"):
+                tranduil.ask({"verb": verb, "page": page, "timeout": timeout}, 60)
+            elif verb == "click":
+                element = element_of(step["click"], page)
+                said = tranduil.ask({"verb": "click", "page": page, "element": element, "timeout": timeout}, 60)
+                page = said.get("page") or page
+            elif verb == "fill":
+                fields = step["fill"]
+                if not isinstance(fields, dict) or not fields:
+                    raise Refusal("bad_request", "fill is {element: text, or true/false}")
+                tool_fill({"page": page, "fields": {element_of(k, page): v for k, v in fields.items()},
+                           "submit": step.get("submit"), "look": False})
+            elif verb == "press":
+                tranduil.ask({"verb": "press", "page": page, "key": step["press"]}, 40)
+            elif verb == "scroll":
+                where = step["scroll"]
+                request = {"verb": "scroll", "page": page}
+                if where in ("top", "bottom"):
+                    request["to"] = where
+                elif isinstance(where, (int, float)) and not isinstance(where, bool):
+                    request["dy"] = where
+                else:
+                    request["element"] = element_of(where, page)
+                tranduil.ask(request)
+            elif verb == "wait":
+                cond = step["wait"]
+                cond = {"text": cond} if isinstance(cond, str) else dict(cond or {})
+                request = {"verb": "wait_for", "page": page, "timeout": timeout}
+                request.update({k: cond[k] for k in ("text", "url", "role", "name", "gone") if k in cond})
+                tranduil.ask(request, float(timeout) + 30)
+            elif verb == "read":
+                out.append(reading(step["read"], page))
+        except Refusal as refusal:
+            said = refusal.said()
+            said.update({"step": i, "page": page, "out": out})
+            # Where it went wrong, so the next call needs no look of its own.
+            if page and refusal.code in ("not_found", "not_visible", "obscured", "covered", "no_option", "timeout"):
+                try:
+                    said["outline"] = tranduil.ask({"verb": "see", "page": page, "max_lines": 30}).get("outline", "")
+                except Refusal:
+                    pass
+            return said
+        except (KeyError, TypeError, ValueError, AttributeError) as error:
+            return {"error": {"code": "bad_request", "message": f"step {i}: {error}"}, "step": i, "page": page,
+                    "out": out}
+    answer = {"page": page, "out": out}
+    if args.get("look") and page:
+        answer = look(answer, page, args, True)
+    return answer
+
+
+def tool_screenshot(args):
+    request = {"verb": "shot", "page": page_of(args)}
+    if args.get("width"):
+        request["width"] = float(args["width"])
+    answer = tranduil.ask(request)
+    data = answer.pop("png", "")
+    return [
+        {"type": "image", "data": data, "mimeType": "image/png"},
+        {"type": "text", "text": json.dumps(answer)},
+    ]
+
+
 def tool_disconnect(_args):
     if tranduil.sock is None:
         return {"bye": True}
@@ -292,7 +415,21 @@ def page_arg(props=None, required=()):
     return {"type": "object", "properties": properties, "required": list(required)}
 
 
+STEP_DOC = (
+    "A whole task in one call: steps in order, stopping at the first that fails (then it says which, and gives "
+    "the page's outline). Steps: {open: url}, {go: url}, {click: el}, {fill: {el: text or true/false}, submit?}, "
+    "{press: key}, {wait: text or {url|role|name|gone}}, {read: page|outline|find:words|url|title}, {back: true}, "
+    "{forward: true}, {scroll: top|bottom|pixels|el}. An el is a handle (e12), css:selector, or the words it says. "
+    "Only what read steps ask for comes back. At most 40 steps."
+)
+
 TOOLS = [
+    ("run", tool_run, STEP_DOC,
+     {"type": "object", "properties": {
+         "steps": {"type": "array", "items": {"type": "object"}},
+         "page": {"type": "string", "description": "Page to start on (else open one)"},
+         "look": LOOK,
+     }, "required": ["steps"]}),
     ("open_tab", acting("open", ["url", "timeout"], needs_page=False, default_look=True),
      "Open an http(s) address in a new tab of yours. Returns its page handle and outline (look: false to skip).",
      {"type": "object", "properties": {"url": {"type": "string"}, "timeout": SECONDS, "look": LOOK},
@@ -342,6 +479,8 @@ TOOLS = [
     ("list_tabs", passing("tabs", [], needs_page=False), "Your tabs, and the person's (read-only) if they allowed it.",
      {"type": "object", "properties": {}}),
     ("close_tab", passing("close", []), "Close a tab of yours.", page_arg()),
+    ("screenshot", tool_screenshot, "PNG of a tab of yours, secrets blacked out. Costly: only when layout matters.",
+     page_arg({"width": {"type": "number"}})),
     ("disconnect", tool_disconnect, "Let go of Tranduil when done.", {"type": "object", "properties": {}}),
 ]
 HANDLERS = {name: handler for name, handler, _, _ in TOOLS}
@@ -349,7 +488,8 @@ HANDLERS = {name: handler for name, handler, _, _ in TOOLS}
 INSTRUCTIONS = (
     "The person's own Tranduil browser, used with their permission: the first call asks them in Tranduil's window. "
     "You work in tabs of your own; open one with open_tab, then use the handles the outline gives (p1 for a page, "
-    "e12 for an element). Handles fail rather than find a substitute: read the page again when one goes stale. "
+    "e12 for an element). Prefer run: a whole task (open, click, fill, wait, read) in one call, naming elements by "
+    "the words they say or css:. Handles fail rather than find a substitute: read the page again when one goes stale. "
     "Passwords, card numbers and one-time codes read as (secret). Call disconnect when done."
 )
 
@@ -373,6 +513,8 @@ def call(name, args):
         return {"content": [{"type": "text", "text": f"No tool {name}"}], "isError": True}
     try:
         answer = handler(args or {})
+        if isinstance(answer, list):
+            return {"content": answer}
         return {"content": [{"type": "text", "text": json.dumps(answer, ensure_ascii=False, indent=1)}]}
     except Refusal as refusal:
         return {"content": [{"type": "text", "text": json.dumps(refusal.said(), ensure_ascii=False)}], "isError": True}

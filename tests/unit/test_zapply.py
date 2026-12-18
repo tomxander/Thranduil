@@ -1791,3 +1791,28 @@ def test_darken_this_site_is_a_switch_on_the_tab_as_searchs():
     assert '"tranduil-tab-awake", "tranduil-tab-dusk", "tranduil-tab-copy"' in menu
     assert 'dusk.setAttribute("acceltext", "Ctrl+Shift+D")' in menu
     assert "TranduilDuskUI?.can(browser)" in menu
+
+def test_an_agents_tabs_stay_out_of_your_session_as_searchs():
+    """AgentControl.swift: an agent works in tabs of its own, never in your session. While a tab is an agent's, it
+    isn't written to the session file, nor kept among closed tabs; once Stop gives it back, it is yours."""
+    edits = {rel.rsplit("/", 1)[-1]: new for rel, old, new, *_ in zapply.ENGINE_EDITS
+             if rel.endswith(("TabState.sys.mjs", "SessionStore.sys.mjs"))}
+    assert 'tabData.tranduilAgent = tab.hasAttribute("tranduil-agent")' in edits["TabState.sys.mjs"]
+    store = [new for rel, old, new, *_ in zapply.ENGINE_EDITS if rel.endswith("SessionStore.sys.mjs")]
+    assert len(store) == 2
+    assert all("if (aTabState.tranduilAgent) {" in new for new in store)
+    service = (ROOT / "zen" / "agents" / "tranduil-agents.sys.mjs").read_text(encoding="utf-8")
+    assert "skipSessionStore: true" in service
+
+
+def test_an_agent_takes_pictures_with_secrets_blacked_out_as_searchs():
+    """AgentControl.swift shot and PageHands.swift hidden/shown: secret fields, frames and what can't be read are
+    hidden for the picture and painted over too; only its own tabs."""
+    service = (ROOT / "zen" / "agents" / "tranduil-agents.sys.mjs").read_text(encoding="utf-8")
+    for part in ('case "shot":', "drawSnapshot(", "paintedBoxes(", '"hide"', '"unhide"', "shotWidth("):
+        assert part in service, part
+    child = (ROOT / "zen" / "agents" / "tranduil-agent-child.sys.mjs").read_text(encoding="utf-8")
+    for part in ("IFRAME|FRAME|EMBED|OBJECT", "opacity", 'case "Agent:hide"', 'case "Agent:unhide"',
+                 'case "Agent:find"'):
+        assert part in child, part
+
