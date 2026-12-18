@@ -1586,3 +1586,16 @@ def test_every_pin_across_the_top_is_a_square_as_searchs():
                  ".zen-workspace-pinned-tabs-section:has(> .tabbrowser-tab:not([hidden]))::after"):
         assert part in block, part
     assert "#tabbrowser-tabs .zen-workspace-pinned-tabs-section .tabbrowser-tab:not([zen-essential]) {\n    flex: 0 0 var(--tr-tab-width)" not in look.replace("\r\n", "\n")
+
+
+def test_a_group_in_the_column_of_icons_is_searchs():
+    # SideIcons.swift:504-519, TabGroups.swift:120-160, Side.swift:1999-2010, 2080-2087 and 2114-2119: with the
+    # column down to icons a group's heading is 18 high, its first letter at 9.5 semibold and a 6.5 fold
+    # mark 2 beside it, on the tile grey with radius 6; its tiles are not set in, and a 2 wide bracket of
+    # ink at 18% runs 6 out from their leading edge while it is open; its colour's wash has radius 6.
+    groups = (ROOT / "zen" / "tranduil-groups.js").read_text(encoding="utf-8")
+    assert "tranduil-initial" in groups
+    look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
+    block = look[look.index("A group in the column of icons (SideIcons"):]
+    for part in ("attr(tranduil-initial)", "height: 18px", "9.5px", "radius: 6px", "18%", "::before", "[collapsed]"):
+        assert part in block, part

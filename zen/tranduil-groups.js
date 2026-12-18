@@ -437,16 +437,24 @@
       popup.openPopupAtScreen(event.screenX, event.screenY, true, event);
     }, true);
     // Firefox gives a group's colour only as inline style: the look reads it from an attribute.
+    // And its first letter, for its heading in the column of icons (TabGroups.swift:147).
     const mark = group => {
-      if (isGroup(group) && group.getAttribute("tranduil-colour") != group.color) {
+      if (!isGroup(group)) {
+        return;
+      }
+      if (group.getAttribute("tranduil-colour") != group.color) {
         group.setAttribute("tranduil-colour", group.color ?? "gray");
+      }
+      const initial = group.label?.trim().charAt(0).toUpperCase() || "•";
+      if (group.labelElement && group.labelElement.getAttribute("tranduil-initial") != initial) {
+        group.labelElement.setAttribute("tranduil-initial", initial);
       }
     };
     gBrowser.tabGroups.forEach(mark);
     new MutationObserver(records => {
       for (const record of records) {
         if (record.type == "attributes") {
-          if (record.attributeName == "style") {
+          if (record.attributeName == "style" || record.attributeName == "label") {
             mark(record.target);
           }
         } else {
@@ -456,7 +464,7 @@
       if (records.some(r => r.attributeName == "collapsed" && isGroup(r.target))) {
         saveFolded();
       }
-    }).observe(gBrowser.tabContainer, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "collapsed"] });
+    }).observe(gBrowser.tabContainer, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "collapsed", "label"] });
     window.addEventListener("SSWindowRestored", () => setTimeout(restoreFolded, 0));
     if (SessionStore.getCustomWindowValue(window, FOLDED)) {
       restoreFolded();
