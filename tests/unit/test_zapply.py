@@ -1201,3 +1201,16 @@ def test_the_bookmarks_bar_can_live_in_the_column_as_searchs():
     assert ":root[tranduil-sidemarks] #PersonalToolbar {" in look
     settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
     assert 'sw("Show the bookmarks bar in the sidebar", "tranduil.bookmarks.side"' in settings
+
+
+def test_the_look_has_every_block_closed():
+    """A merge that drops a closing brace nests every rule after it inside the block left open, and
+    they all stop applying without a word (18 Dec 2026: the strip's block took the sidebar bookmarks
+    and Glass with it)."""
+    import re
+    text = re.sub(r"/\*.*?\*/", "", zapply.LOOK.read_text(encoding="utf-8"), flags=re.S)
+    depth = 0
+    for ch in text:
+        depth += {"{": 1, "}": -1}.get(ch, 0)
+        assert depth >= 0
+    assert depth == 0
