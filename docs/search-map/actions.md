@@ -162,7 +162,12 @@ it, below it with the tabs on top, the one looked at last first; a click goes to
 stays folded. It goes 0.3 s after the pointer leaves both, at a key, a click or a scroll elsewhere, and
 as the group opens or its pages change.
 
-Not done: the page card on hover over a peek row (Search's PinPreview).
+The hover card (Search's PinPreview): resting 0.6 s on a pin in the column (0.08 s while one is up)
+shows a 260 wide card beside it with its page's picture, title, site and what is waiting, or that it is
+asleep, from the picture kept as it was left. Any tab with Settings › Spaces & Pins › Advanced ›
+Preview every tab on hover, and the rows of a peek list. Never the tab in front, nothing pictured in a
+private window, nothing loaded or woken; gone at a click, a key or a scroll. Not on the tabs along the
+top, as in Search.
 
 ## The bookmarks bar
 

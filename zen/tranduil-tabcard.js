@@ -112,11 +112,12 @@
       leaving = setTimeout(hide, LEAVING);
       return;
     }
-    clearTimeout(leaving);
-    leaving = null;
+    // Onto a tab that shows none: the card for the last one still goes.
     if (refusal(tab, anchor)) {
       return;
     }
+    clearTimeout(leaving);
+    leaving = null;
     pendingFrom = anchor;
     waitingFor = setTimeout(() => {
       waitingFor = null;

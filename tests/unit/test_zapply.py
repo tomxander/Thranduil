@@ -1676,3 +1676,6 @@ def test_a_hover_card_shows_a_tabs_page_as_searchs():
     assert '"Preview every tab on hover"' in settings
     look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
     assert "#tranduil-card" in look
+    # Onto a tab that shows none, from one that does: the card still goes (the grace is kept).
+    on = card[card.index("function hover("):card.index("function capture(")]
+    assert on.index("refusal(tab, anchor)") < on.index("clearTimeout(leaving);\n    leaving = null;")
