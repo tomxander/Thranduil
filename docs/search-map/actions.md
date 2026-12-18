@@ -137,7 +137,11 @@ or the tile grey, 8 of air after it. View › Fold All Groups and Unfold All Gro
 Groups, their colours and which are folded come back after a restart. Checked headless 18 Dec 2026,
 in the column and across the top, through the real menus.
 
-Not done: Move Group to Space, dragging a group by its heading, the group's tabs' shortcut numbers,
+With spaces on and more than one, the heading's menu also has Move Group to Space: the whole
+group goes to that space, still a group; if it held the tab you're on, another tab here is picked
+first, so you stay in this space.
+
+Not done: dragging a group by its heading, the group's tabs' shortcut numbers,
 the group bracket in the column of icons, and FolderPeek.
 
 ## The bookmarks bar

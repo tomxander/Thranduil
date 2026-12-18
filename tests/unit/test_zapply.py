@@ -1522,3 +1522,12 @@ def test_profiles_as_searchs_on_firefoxs_own():
     assert '{ label: "Profile", items: [], profiles: true' in menu
     settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
     assert 'button("Profiles", "New Profile…", () => profileCommand("Profiles:CreateProfile")' in settings
+
+
+def test_a_group_moves_to_another_space_as_searchs():
+    # TabGroups.swift:303-313 (Move Group to Space): with spaces on and more than one, a heading's menu
+    # lists the other spaces; the whole group goes there, still a group.
+    groups = (ROOT / "zen" / "tranduil-groups.js").read_text(encoding="utf-8")
+    for part in ('"Move Group to Space"', "gZenWorkspaces.getWorkspaces()", "zenHandleTabMove", '"tranduil.spaces.on"',
+                 "function moveToSpace("):
+        assert part in groups, part
