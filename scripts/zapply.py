@@ -842,7 +842,8 @@ WINDOW_SCRIPTS = ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js", "
                   "tranduil-player.js", "tranduil-unread.js", "tranduil-swipe.js",
                   "tranduil-downloads.js", "tranduil-sidepanel.js",
                   "tranduil-sidemarks.js", "tranduil-groups.js", "tranduil-trouble.js",
-                  "tranduil-bar.js", "tranduil-little.js", "tranduil-markdown.js")
+                  "tranduil-bar.js", "tranduil-little.js", "tranduil-markdown.js",
+                  "tranduil-private.js")
 SETTINGS_FILES = ("tranduil-settings.xhtml", "tranduil-settings.css", "tranduil-settings.mjs")
 SYNC_FILES = ("tranduil-sync-merge.sys.mjs", "tranduil-sync.sys.mjs")
 DUSK_FILES = ("tranduil-dusk-page.sys.mjs", "tranduil-dusk-child.sys.mjs", "tranduil-dusk.sys.mjs")
@@ -862,6 +863,7 @@ SIDEMARKS_FILES = ("tranduil-sidemarks.sys.mjs",)
 TROUBLE_FILES = ("tranduil-trouble.sys.mjs", "tranduil-trouble-child.sys.mjs")
 LITTLE_FILES = ("tranduil-little.sys.mjs",)
 MARKDOWN_FILES = ("tranduil-markdown.sys.mjs", "tranduil-markdown-child.sys.mjs")
+PRIVATE_FILES = ("tranduil-private.sys.mjs",)
 ARCHIVE_FILES = ("tranduil-archive.sys.mjs", "tranduil-archive.xhtml", "tranduil-archive.css", "tranduil-archive.mjs")
 
 
@@ -913,6 +915,8 @@ def apply(zen: Path = ZEN) -> None:
         add_content_file(zen, name, (ROOT / "zen" / "little" / name).read_text(encoding="utf-8"))
     for name in MARKDOWN_FILES:
         add_content_file(zen, name, (ROOT / "zen" / "markdown" / name).read_text(encoding="utf-8"))
+    for name in PRIVATE_FILES:
+        add_content_file(zen, name, (ROOT / "zen" / "private" / name).read_text(encoding="utf-8"))
 
 
 def main() -> int:

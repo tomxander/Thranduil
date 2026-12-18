@@ -1486,6 +1486,18 @@ def test_a_bookmark_on_the_bar_has_searchs_menu():
     assert "#PersonalToolbar #PlacesChevron" in look and "tranduil-double-chevron" in look
 
 
+def test_private_tabs_go_to_one_private_window_as_searchs():
+    """Search's Open private tabs in a separate window (Browser.swift:9252-9300): New Private Tab and
+    Open Link in Private Tab put a tab in the private window, opening one only when none is open."""
+    assert "tranduil-private.js" in zapply.WINDOW_SCRIPTS
+    assert zapply.PRIVATE_FILES == ("tranduil-private.sys.mjs",)
+    script = (ROOT / "zen" / "tranduil-private.js").read_text(encoding="utf-8")
+    assert 'id == "Tools:PrivateBrowsing"' in script
+    assert 'id == "context-openlinkprivate"' in script
+    assert "OpenBrowserWindow({ private: true });" in script
+    assert "createNullPrincipal({ privateBrowsingId: 1 })" in script
+
+
 def test_a_tab_is_carried_into_and_out_of_groups_along_the_strip():
     # TabGroups.swift:18-97 (GroupDropFrames.resolve, leaving): let go on a group's name, or a folded
     # or empty group, a tab joins it at its end; among its tabs, it joins it there; let go along its own
