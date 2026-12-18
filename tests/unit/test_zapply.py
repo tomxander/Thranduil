@@ -1440,8 +1440,7 @@ def test_markdown_files_are_shown_as_pages_as_searchs():
     assert "tranduil-markdown.js" in zapply.WINDOW_SCRIPTS
     assert zapply.MARKDOWN_FILES == ("tranduil-markdown.sys.mjs", "tranduil-markdown-child.sys.mjs")
     child = (ROOT / "zen" / "markdown" / "tranduil-markdown-child.sys.mjs").read_text(encoding="utf-8")
-    assert 'matches: ["file:///*"],' in child
-    assert 'doc.location?.protocol != "file:"' in child
+    assert '"file:///*"' in child
 
 
 def test_your_own_filters_as_searchs_custom_filters():
@@ -1574,3 +1573,10 @@ def test_tab_numbers_show_while_ctrl_is_held_as_searchs():
     assert '"Show tab numbers while Ctrl is held"' in settings
     look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
     assert ".tranduil-number" in look
+
+
+def test_a_sites_own_markdown_is_shown_as_searchs():
+    """Search's remote Markdown (RemoteMarkdown.swift): a page a site serves as Markdown is drawn too."""
+    child = (ROOT / "zen" / "markdown" / "tranduil-markdown-child.sys.mjs").read_text(encoding="utf-8")
+    assert 'matches: ["file:///*", "http://*/*", "https://*/*"]' in child
+    assert "isMarkdown(protocol, doc.contentType, path)" in child
