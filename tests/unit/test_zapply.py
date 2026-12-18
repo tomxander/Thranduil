@@ -1072,6 +1072,7 @@ def test_downloads_open_as_searchs_from_a_door_at_the_foot():
     assert "tranduil-downloads.js" in zapply.WINDOW_SCRIPTS
     assert zapply.DOWNLOADS_FILES == ("tranduil-downloads.sys.mjs",)
     assert zapply.PREFS["zen.downloads.download-animation"] is False
+    assert zapply.PREFS["browser.download.autohideButton"] is True
     script = (ROOT / "zen" / "tranduil-downloads.js").read_text(encoding="utf-8")
     # Ctrl+Shift+J and Downloads… in the menu run Tools:Downloads, which runs this.
     assert "BrowserCommands.downloadsUI = () => show();" in script

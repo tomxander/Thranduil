@@ -209,9 +209,14 @@
       content: listHeight(),
       onLeft: Services.prefs.getBoolPref("zen.tabs.vertical.right-side", false),
     });
-    card.style.width = `${box.width}px`;
-    card.style.height = `${box.height}px`;
-    card.moveTo(window.mozInnerScreenX + box.left, window.mozInnerScreenY + box.top);
+    // The panel's box holds the room for its shadow round the card (--panel-shadow-margin), and its
+    // edge.
+    const margin = (parseFloat(getComputedStyle(card).getPropertyValue("--panel-shadow-margin")) || 0) + 1;
+    // The card is its frame's size; the panel wraps it.
+    const frame = card.querySelector("iframe");
+    frame.style.width = `${box.width}px`;
+    frame.style.height = `${box.height}px`;
+    card.moveTo(window.mozInnerScreenX + box.left - margin, window.mozInnerScreenY + box.top - margin);
   }
 
   function float({ toggles }) {

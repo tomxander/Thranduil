@@ -124,6 +124,9 @@ PREFS: dict[str, object] = {
     # closed it on the back button, Alt+Left and a mouse's back button.
     "zen.tabs.close-on-back-with-no-history": False,
     # Zen extras Search doesn't have.
+    # The downloads door only while files come in, unless Settings says always (Search's
+    # alwaysShowsDownloads, off unless asked for; tranduil-downloads.js).
+    "browser.download.autohideButton": True,
     "zen.downloads.download-animation": False,  # Search's flight is off unless asked for (DownloadFlight.swift)
     "zen.mediacontrols.enabled": False,  # Search's own rows stand there (tranduil-player.js)
     "zen.view.show-clear-tabs-button": False,
