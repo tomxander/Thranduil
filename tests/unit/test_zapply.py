@@ -1484,3 +1484,15 @@ def test_a_bookmark_on_the_bar_has_searchs_menu():
         assert words in bar, words
     look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
     assert "#PersonalToolbar #PlacesChevron" in look and "tranduil-double-chevron" in look
+
+
+def test_private_tabs_go_to_one_private_window_as_searchs():
+    """Search's Open private tabs in a separate window (Browser.swift:9252-9300): New Private Tab and
+    Open Link in Private Tab put a tab in the private window, opening one only when none is open."""
+    assert "tranduil-private.js" in zapply.WINDOW_SCRIPTS
+    assert zapply.PRIVATE_FILES == ("tranduil-private.sys.mjs",)
+    script = (ROOT / "zen" / "tranduil-private.js").read_text(encoding="utf-8")
+    assert 'id == "Tools:PrivateBrowsing"' in script
+    assert 'id == "context-openlinkprivate"' in script
+    assert "OpenBrowserWindow({ private: true });" in script
+    assert "createNullPrincipal({ privateBrowsingId: 1 })" in script
