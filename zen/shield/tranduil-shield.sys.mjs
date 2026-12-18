@@ -16,7 +16,8 @@
  * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
 
 import { unwanted, isPaused, normalizedHost, siteBlocked } from "chrome://browser/content/zen-styles/tranduil-shield-rules.sys.mjs";
-import { parse, decide, typeOf } from "chrome://browser/content/zen-styles/tranduil-filters.sys.mjs";
+import { parse, match, typeOf } from "chrome://browser/content/zen-styles/tranduil-filters.sys.mjs";
+import { TranduilLists } from "chrome://browser/content/zen-styles/tranduil-lists.sys.mjs";
 import { YT_HOSTS, youtubeAllowed } from "chrome://browser/content/zen-styles/tranduil-youtube.sys.mjs";
 
 const ON = "tranduil.shield.on";
@@ -41,7 +42,9 @@ function read() {
   } catch (e) {
     paused = [];
   }
-  custom = Services.prefs.getBoolPref(CUSTOM, false) ? parse(Services.prefs.getStringPref(MINE, "")) : null;
+  // Your own filters, then the lists you subscribe to (tranduil-lists.sys.mjs), read as one.
+  custom = Services.prefs.getBoolPref(CUSTOM, false)
+    ? parse(Services.prefs.getStringPref(MINE, "") + "\n" + TranduilLists.text()) : null;
   // The page side needs only the hiding rules, as plain data.
   Services.ppmm.sharedData.set("tranduil-shield", {
     on, paused, cosmetic: custom?.cosmetic ?? [], youtubeAsk: Services.prefs.getBoolPref(ASK, true),
@@ -93,7 +96,7 @@ const observer = {
     // party or not, as the rule says.
     if (custom?.network.length) {
       const top = topHost(channel);
-      const verdict = decide(custom.network, {
+      const verdict = match(custom, {
         url: channel.URI.spec,
         type: typeOf(loadInfo.externalContentPolicyType, Ci),
         top,
@@ -179,6 +182,8 @@ export const TranduilShield = {
     Services.prefs.addObserver(CUSTOM, read);
     Services.prefs.addObserver(MINE, read);
     Services.prefs.addObserver(ASK, read);
+    Services.obs.addObserver(read, TranduilLists.CHANGED);
+    TranduilLists.start();
     Services.obs.addObserver(observer, "http-on-modify-request");
     try {
       ChromeUtils.registerWindowActor("TranduilShield", {

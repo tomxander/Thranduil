@@ -935,7 +935,8 @@ def test_the_ad_blocker_is_searchs_with_its_own_list():
     parties stopped before a request goes; off per site from the tab menu and Settings."""
     assert "tranduil-shield.js" in zapply.WINDOW_SCRIPTS
     assert set(zapply.SHIELD_FILES) == {"tranduil-filters.sys.mjs", "tranduil-shield-rules.sys.mjs", "tranduil-shield-child.sys.mjs",
-                                        "tranduil-shield.sys.mjs", "tranduil-youtube.sys.mjs", "tranduil-youtube-child.sys.mjs"}
+                                        "tranduil-shield.sys.mjs", "tranduil-youtube.sys.mjs", "tranduil-youtube-child.sys.mjs",
+                                        "tranduil-lists.sys.mjs"}
     parent = (ROOT / "zen" / "shield" / "tranduil-shield.sys.mjs").read_text(encoding="utf-8")
     assert '"http-on-modify-request"' in parent
     # The network rule: the blocker never fetches a list.
@@ -1445,11 +1446,18 @@ def test_markdown_files_are_shown_as_pages_as_searchs():
 
 def test_your_own_filters_as_searchs_custom_filters():
     """Search's custom filters (CustomFilters.swift, FilterRules.swift): your rules, off unless turned
-    on, applied by the blocker's request watcher and the page's hiding sheet; nothing downloaded."""
-    assert "tranduil-filters.sys.mjs" in zapply.SHIELD_FILES
+    on, applied by the blocker's request watcher and the page's hiding sheet, with the lists you
+    subscribe to; only those lists are fetched, without cookies, and none is there to begin with."""
+    assert "tranduil-filters.sys.mjs" in zapply.SHIELD_FILES and "tranduil-lists.sys.mjs" in zapply.SHIELD_FILES
     shield = (ROOT / "zen" / "shield" / "tranduil-shield.sys.mjs").read_text(encoding="utf-8")
-    assert 'Services.prefs.getBoolPref(CUSTOM, false) ? parse(' in shield
-    assert "decide(custom.network" in shield
+    assert 'Services.prefs.getStringPref(MINE, "") + "\\n" + TranduilLists.text()' in shield
+    assert "match(custom, {" in shield
+    lists = (ROOT / "zen" / "shield" / "tranduil-lists.sys.mjs").read_text(encoding="utf-8")
+    assert 'fetch(list, { credentials: "omit", cache: "no-store"' in lists
+    assert "SIZE_LIMIT = 50_000_000" in lists
+    assert "tranduil.shield.lists" not in (ROOT / "scripts" / "zapply.py").read_text(encoding="utf-8")
+    settings_text = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'label: "Filter subscriptions"' in settings_text and '"Update now"' in settings_text
     child = (ROOT / "zen" / "shield" / "tranduil-shield-child.sys.mjs").read_text(encoding="utf-8")
     assert "hidingSheet(shared.cosmetic, location.hostname)" in child
     filters = (ROOT / "zen" / "shield" / "tranduil-filters.sys.mjs").read_text(encoding="utf-8")

@@ -59,3 +59,44 @@ test("a pattern with nothing to match is no rule", () => {
   assert.equal(patternSource("^"), null);
   assert.equal(patternSource("||"), null);
 });
+
+// Filter subscriptions (CustomFilters.swift: subscriptionURL, update, the daily refresh).
+import { subscriptionURL, match, dueLists, DAY } from "../../zen/shield/tranduil-filters.sys.mjs";
+
+test("a list's address: https only, its host in lower case, no fragment, no name or password", () => {
+  assert.equal(subscriptionURL(" https://EasyList.to/easylist/easylist.txt#x "), "https://easylist.to/easylist/easylist.txt");
+  assert.equal(subscriptionURL("https://example.com"), "https://example.com/");
+  assert.equal(subscriptionURL("https://example.com:443/a.txt"), "https://example.com/a.txt");
+  assert.equal(subscriptionURL("http://example.com/a.txt"), null);
+  assert.equal(subscriptionURL("https://me:pw@example.com/a.txt"), null);
+  assert.equal(subscriptionURL("file:///C:/a.txt"), null);
+  assert.equal(subscriptionURL("not an address"), null);
+});
+
+test("the index answers as reading every rule does", () => {
+  const text = [
+    "||ads.example^", "||cdn.track.io/pixel", "/banner/*.gif", "beacon^", "-advert-", "*/adx/*",
+    "@@||ads.example/ok^", "||important.io^$important", "@@||important.io^", "/promo$image",
+    "||only3p.net^$third-party", "|https://start.", "end.js|", "track$domain=news.com|~sub.news.com",
+  ].join("\n");
+  const parsed = parse(text);
+  const urls = [
+    "https://ads.example/x.js", "https://cdn.ads.example/y", "https://ads.example/ok/1", "https://ads.example.org/x",
+    "https://cdn.track.io/pixel.gif", "https://cdn.track.io/pixels", "https://a.com/banner/top.gif", "https://a.com/banners/top.gif",
+    "https://a.com/beacon?x=1", "https://a.com/beacons", "https://a.com/x-advert-y.js", "https://a.com/adx/1",
+    "https://important.io/a", "https://a.com/promo.png", "https://only3p.net/a", "https://start.io/x",
+    "https://a.com/end.js", "https://a.com/end.json", "https://a.com/track.js", "https://a.com/nothing",
+  ];
+  for (const url of urls) {
+    for (const [type, top, thirdParty] of [["script", "news.com", true], ["image", "sub.news.com", false], ["xhr", null, true]]) {
+      const req = { url, type, top, thirdParty };
+      assert.equal(match(parsed, req), decide(parsed.network, req), `${url} ${type} ${top}`);
+    }
+  }
+});
+
+test("a list is due a day after it was last tried, and a new one at once", () => {
+  const now = 10 * DAY;
+  assert.deepEqual(dueLists(["a", "b", "c"], { a: now - DAY - 1, b: now - 60, c: undefined }, now), ["a", "c"]);
+  assert.deepEqual(dueLists(["a"], { a: now - 60 }, now, true), ["a"]);
+});

@@ -883,7 +883,8 @@ VEIL_FILES = ("tranduil-veil-page.sys.mjs", "tranduil-veil-child.sys.mjs", "tran
 SPACEBAR_FILES = ("tranduil-spacebar.sys.mjs",)
 WALL_FILES = ("tranduil-wall.sys.mjs",)
 SHIELD_FILES = ("tranduil-shield-rules.sys.mjs", "tranduil-filters.sys.mjs", "tranduil-shield-child.sys.mjs",
-                "tranduil-shield.sys.mjs", "tranduil-youtube.sys.mjs", "tranduil-youtube-child.sys.mjs")
+                "tranduil-shield.sys.mjs", "tranduil-youtube.sys.mjs", "tranduil-youtube-child.sys.mjs",
+                "tranduil-lists.sys.mjs")
 ARC_FILES = ("tranduil-arc.sys.mjs", "tranduil-arc-prefs.sys.mjs")
 WELCOME_FILES = ("tranduil-welcome.xhtml", "tranduil-welcome.css", "tranduil-welcome.mjs")
 SPLITPICK_FILES = ("tranduil-splitpick.sys.mjs",)
