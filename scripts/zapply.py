@@ -785,6 +785,7 @@ UNREAD_FILES = ("tranduil-unread.sys.mjs",)
 SWIPE_FILES = ("tranduil-swipe.sys.mjs",)
 DOWNLOADS_FILES = ("tranduil-downloads.sys.mjs",)
 SIDEPANEL_FILES = ("tranduil-sidepanel.sys.mjs",)
+ARCHIVE_FILES = ("tranduil-archive.sys.mjs", "tranduil-archive.xhtml", "tranduil-archive.css", "tranduil-archive.mjs")
 
 
 def apply(zen: Path = ZEN) -> None:
@@ -825,6 +826,8 @@ def apply(zen: Path = ZEN) -> None:
         add_content_file(zen, name, (ROOT / "zen" / "downloads" / name).read_text(encoding="utf-8"))
     for name in SIDEPANEL_FILES:
         add_content_file(zen, name, (ROOT / "zen" / "sidepanel" / name).read_text(encoding="utf-8"))
+    for name in ARCHIVE_FILES:
+        add_content_file(zen, name, (ROOT / "zen" / "archive" / name).read_text(encoding="utf-8"))
 
 
 def main() -> int:

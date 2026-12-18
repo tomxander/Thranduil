@@ -1174,3 +1174,16 @@ def test_a_tab_is_carried_along_the_strip_as_searchs():
     for part in ("[tranduil-carrying]", "[tranduil-carried]", "[tranduil-lifted]", "0 4px 12px rgba(0, 0, 0, 0.14)",
                  "opacity: 0.4"):
         assert part in block, part
+
+
+def test_tabs_closed_by_themselves_are_kept_as_searchs_archive():
+    """Search's Archive (Archive.swift): a tab Tranduil closes for being left alone goes into History ›
+    Archived Tabs… first; never a private window's; the item only while tabs close by themselves."""
+    assert zapply.ARCHIVE_FILES == ("tranduil-archive.sys.mjs", "tranduil-archive.xhtml", "tranduil-archive.css", "tranduil-archive.mjs")
+    options = (ROOT / "zen" / "tranduil-options.js").read_text(encoding="utf-8")
+    assert options.index("archive(tab);") < options.index("gBrowser.removeTab(tab, { animate: false });")
+    assert "if (PrivateBrowsingUtils.isWindowPrivate(window)) {" in options
+    menu = (ROOT / "zen" / "tranduil-menu.js").read_text(encoding="utf-8")
+    assert 'item("Archived Tabs…", () => switchToTabHavingURI(ARCHIVE, true), {' in menu
+    module = (ROOT / "zen" / "archive" / "tranduil-archive.sys.mjs").read_text(encoding="utf-8")
+    assert '"browser:purge-session-history"' in module

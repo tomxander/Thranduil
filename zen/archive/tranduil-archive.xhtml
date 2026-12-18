@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tranduil: History › Archived Tabs…, the tabs Tranduil closed by itself, in a tab of its own,
+     as Search's ArchivePanel (Archive.swift:183-335; Plate.swift).
+     Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). -->
+<html xmlns="http://www.w3.org/1999/xhtml" id="tranduil-archive" lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <title>Archived Tabs</title>
+    <link rel="icon" href="chrome://global/skin/icons/history.svg"/>
+    <link rel="stylesheet" href="chrome://browser/content/zen-styles/tranduil-archive.css"/>
+    <script type="module" src="chrome://browser/content/zen-styles/tranduil-archive.mjs"></script>
+  </head>
+  <body>
+    <main id="plate">
+      <h1>Archived Tabs</h1>
+      <label id="hunt">
+        <span class="glass"></span>
+        <input id="find" type="search" placeholder="Search the tabs Tranduil closed" autocomplete="off"/>
+      </label>
+      <div id="list"></div>
+      <footer id="foot">
+        <span id="count"></span><span id="kept">· kept for 30 days</span>
+        <button id="clear" type="button">Clear</button>
+      </footer>
+    </main>
+  </body>
+</html>
