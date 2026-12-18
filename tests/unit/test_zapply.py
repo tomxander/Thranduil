@@ -1158,3 +1158,19 @@ def test_glass_lets_the_desktop_through_as_searchs_does():
     # (Glass.swift:112-129, Prefs.swift:2115), and the page's card stays opaque.
     assert "#zen-main-app-wrapper" in glass
     assert "color-mix(in srgb, var(--tr-frame) 15.5%, transparent)" in glass
+
+
+def test_a_tab_is_carried_along_the_strip_as_searchs():
+    # TabBar.swift:1435-1837 (Carried): past 5 of travel the tab follows the hand, raised with a shadow
+    # of black 14%, radius 12, 4 down; the others make way on settle as it passes half of a step; every
+    # tab wears the tile grey while one is carried; Escape puts it back; more than 8 above or below the
+    # strip lifts it (40%), and let go there it becomes a window of its own. Pins stay in the strip.
+    column = (ROOT / "zen" / "tranduil-column.js").read_text(encoding="utf-8")
+    for part in ("tranduil-carrying", "tranduil-lifted", "moveTabBefore", "moveTabAfter",
+                 "replaceTabWithWindow", '"Escape"', "TRAVEL = 5", "SLACK = 8"):
+        assert part in column, part
+    look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
+    block = look.split('@media not -moz-pref("zen.tabs.vertical")', 1)[1]
+    for part in ("[tranduil-carrying]", "[tranduil-carried]", "[tranduil-lifted]", "0 4px 12px rgba(0, 0, 0, 0.14)",
+                 "opacity: 0.4"):
+        assert part in block, part

@@ -108,9 +108,14 @@ plus grows in from 0.7. A right-click on the empty strip gives Search's strip me
 Closed Tab, Paste and Go when the clipboard holds an address, then Tab Settings…. Settings ›
 Appearance › Advanced has Shorter tab bar (36 high) and Back, forward and reload on the left.
 
-Not done yet: groups and folders as bands in the strip, dragging a tab along the row and out of it,
-the wider split view item, editing the address inside the live tab, and the cross on a narrow live
-tab after a rest.
+A tab can be carried along the row (Search's Carried): past 5 of travel it follows the hand with a
+shadow, the others make way, and it lands where it is let go; Escape puts it back; pulled more than 8
+out of the strip it fades to 40%, and let go there it becomes a window of its own. Pins stay put.
+Zen's own dragging still serves the column.
+
+Not done yet: groups as bands in the strip (Tranduil has no tab groups for ordinary tabs yet),
+dropping a carried tab into another window, the wider split view item, editing the address inside the
+live tab, and the cross on a narrow live tab after a rest.
 
 ## Right-click menus
 
