@@ -885,3 +885,16 @@ def test_the_tabs_menu_has_searchs_split_view_items():
     keys = (zapply.ROOT / "zen" / "tranduil-keys.js").read_text(encoding="utf-8")
     assert '["N", "accel,alt", "Tranduil:SplitPage"' in keys and '"zen-new-empty-split-view"' in keys
     assert "tranduil-split.js" in zapply.WINDOW_SCRIPTS
+
+
+def test_the_bookmarks_menu_lists_the_bookmarks():
+    # Bookmarks.swift:1856-2120 (BookmarkMenu): after the Bookmarks menu's own items, a line, then
+    # the bookmarks. A folder opens as a submenu, filled as it opens: "Empty" when it holds nothing,
+    # and "Open All in New Tabs" at its foot when it holds two bookmarks or more. A bookmark wears its
+    # site's icon, or its first letter when the icon isn't kept. Firefox keeps three roots (the bar,
+    # the menu, other bookmarks); Search keeps one list, so they read as one, the bar's first.
+    menu = (zapply.ROOT / "zen" / "tranduil-menu.js").read_text(encoding="utf-8")
+    for part in ('"Empty"', '"Open All in New Tabs"', "PlacesUtils.getFolderContents(",
+                 "PlacesUtils.bookmarks.toolbarGuid", "PlacesUtils.bookmarks.menuGuid",
+                 "PlacesUtils.bookmarks.unfiledGuid", "getFaviconForPage", "folder:"):
+        assert part in menu, part
