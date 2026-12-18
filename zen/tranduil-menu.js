@@ -186,6 +186,7 @@
       gZenBoostsManager.openBoostWindow(window, boost, gBrowser.currentURI);
     }
   }
+  const markdownHere = () => !!window.TranduilMarkdown?.here();
   const menu = (label, items) => ({ label, items });
   const heading = label => ({ label, heading: true });
   const page = (label, url, action) => ({ label, url, action });
@@ -211,6 +212,10 @@
     })),
     item("Export Bookmarks…", exportBookmarks),
     SEP,
+    // A .md file open for editing (App.swift:159-165).
+    item("Save", () => window.TranduilMarkdown.ask("save"), { when: markdownHere, keyText: "Ctrl+S" }),
+    item("Save As…", () => window.TranduilMarkdown.ask("saveAs"), { when: markdownHere, keyText: "Ctrl+Shift+S" }),
+    { ...SEP_ITEM, when: markdownHere },
     item("Save Page As…", "Browser:SavePage", { off: () => !isWeb() }),
     item("Print…", "cmd_print", { off: () => !isWeb() }),
     SEP,
@@ -239,6 +244,10 @@
   const VIEW = () => {
     const dusk = lazy.TranduilDusk;
     return [
+      // A .md file from this PC: its source or its preview (App.swift:226-229, MarkdownEditMenu).
+      item("Edit Markdown", () => window.TranduilMarkdown.ask("edit"), {
+        when: markdownHere, check: () => !!window.TranduilMarkdown?.here()?.editing,
+      }),
       item("Show Tabs in Sidebar", "Tranduil:TabsInSidebar", { check: sidebar }),
       item(foldTitle, fold, { key: "zen-compact-mode-toggle" }),
       SEP,

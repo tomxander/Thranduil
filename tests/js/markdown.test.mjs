@@ -126,3 +126,39 @@ test("an answer counts only when it says it is Markdown, or plain text for a nam
   assert.equal(twinFits({ ok: true, type: "text/markdown", text: "<!DOCTYPE html><p>404" }, true), false);
   assert.equal(twinFits({ ok: true, type: "text/html", text: "# Hi" }, true), false);
 });
+
+// Editing a .md file from this PC, as Search's (MarkdownDocument.swift).
+import { forEditing, forSaving, sameBytes, EDIT_LARGEST, splitsSideBySide } from "../../zen/markdown/tranduil-markdown.sys.mjs";
+
+const bytes = text => new TextEncoder().encode(text);
+
+test("a file opened for editing: its text, its BOM and its line endings remembered", () => {
+  assert.deepEqual(forEditing(bytes("# A\nb\n")), { text: "# A\nb\n", bom: false, ending: null });
+  const bom = new Uint8Array([0xef, 0xbb, 0xbf, ...bytes("x\r\ny\r\n")]);
+  assert.deepEqual(forEditing(bom), { text: "x\ny\n", bom: true, ending: "\r\n" });
+  assert.deepEqual(forEditing(bytes("x\ry\r")), { text: "x\ny\n", bom: false, ending: "\r" });
+});
+
+test("a file that isn't UTF-8 text, or is too large, isn't edited", () => {
+  assert.equal(forEditing(new Uint8Array([0x61, 0xff, 0x62])).error, "The document must be UTF-8 text without NUL characters.");
+  assert.equal(forEditing(bytes("a\0b")).error, "The document must be UTF-8 text without NUL characters.");
+  assert.equal(EDIT_LARGEST, 5 * 1024 * 1024);
+  assert.equal(forEditing(new Uint8Array(EDIT_LARGEST + 1).fill(0x61)).error, "This document exceeds the 5 MiB editing limit.");
+});
+
+test("saved as it came: BOM kept, Return follows the file's own line endings", () => {
+  assert.deepEqual([...forSaving("x\ny\n", { bom: false, ending: null })], [...bytes("x\ny\n")]);
+  assert.deepEqual([...forSaving("x\ny", { bom: true, ending: "\r\n" })], [0xef, 0xbb, 0xbf, ...bytes("x\r\ny")]);
+  assert.deepEqual([...forSaving("x\ny", { bom: false, ending: "\r" })], [...bytes("x\ry")]);
+  // Opened and saved untouched: the same bytes.
+  const file = new Uint8Array([0xef, 0xbb, 0xbf, ...bytes("é\r\nü\r\n")]);
+  const open = forEditing(file);
+  assert.ok(sameBytes(forSaving(open.text, open), file));
+  assert.ok(!sameBytes(bytes("a"), bytes("b")));
+  assert.throws(() => forSaving("a\0", { bom: false, ending: null }), /NUL/);
+});
+
+test("source and preview side by side from 720 wide, as Search's", () => {
+  assert.equal(splitsSideBySide(720), true);
+  assert.equal(splitsSideBySide(719), false);
+});

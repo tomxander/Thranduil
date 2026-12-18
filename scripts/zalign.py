@@ -150,7 +150,7 @@ def run(scheme: str, fold: bool, state: str = "column") -> list[tuple]:
     existed = zshot.APPDATA_DIR.exists()
     p = subprocess.Popen([str(zshot.EXE), "--headless", "--marionette", "-no-remote", "-profile", str(prof),
                           "--window-size=2400,1600"],
-                         env={**os.environ, "MOZ_REMOTE_ALLOW_SYSTEM_ACCESS": "1", "MOZ_CRASHREPORTER_DISABLE": "1"})
+                         env=zshot.app_env())
     try:
         m = zshot.Marionette(port)
         m.call("WebDriver:NewSession", {"capabilities": {}})
