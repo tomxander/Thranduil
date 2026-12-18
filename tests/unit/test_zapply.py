@@ -1423,3 +1423,22 @@ def test_the_bookmarks_bar_is_searchs():
     assert ':root[tranduil-sidemarks] #PersonalToolbar' in look
     settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
     assert 'sw("Show icons only on the bookmarks bar", "tranduil.bookmarks.iconsOnly"' in settings
+
+
+def test_the_small_window_takes_its_own_keys_as_searchs():
+    """Search's LittleWindow.take (Little.swift:445-548): Ctrl+O keeps it, Escape closes it; Open File
+    keeps Ctrl+O in the main window."""
+    assert "tranduil-little.js" in zapply.WINDOW_SCRIPTS
+    assert zapply.LITTLE_FILES == ("tranduil-little.sys.mjs",)
+    script = (ROOT / "zen" / "tranduil-little.js").read_text(encoding="utf-8")
+    assert 'document.documentElement.hasAttribute("zen-little-window")' in script
+    assert "little.openInSpace();" in script
+
+
+def test_markdown_files_are_shown_as_pages_as_searchs():
+    """Search's local Markdown (LocalMarkdownView.swift): a .md file from this PC in the reading look."""
+    assert "tranduil-markdown.js" in zapply.WINDOW_SCRIPTS
+    assert zapply.MARKDOWN_FILES == ("tranduil-markdown.sys.mjs", "tranduil-markdown-child.sys.mjs")
+    child = (ROOT / "zen" / "markdown" / "tranduil-markdown-child.sys.mjs").read_text(encoding="utf-8")
+    assert 'matches: ["file:///*"],' in child
+    assert 'doc.location?.protocol != "file:"' in child
