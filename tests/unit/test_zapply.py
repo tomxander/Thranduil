@@ -1176,6 +1176,46 @@ def test_a_tab_is_carried_along_the_strip_as_searchs():
         assert part in block, part
 
 
+def test_tabs_closed_by_themselves_are_kept_as_searchs_archive():
+    """Search's Archive (Archive.swift): a tab Tranduil closes for being left alone goes into History ›
+    Archived Tabs… first; never a private window's; the item only while tabs close by themselves."""
+    assert zapply.ARCHIVE_FILES == ("tranduil-archive.sys.mjs", "tranduil-archive.xhtml", "tranduil-archive.css", "tranduil-archive.mjs")
+    options = (ROOT / "zen" / "tranduil-options.js").read_text(encoding="utf-8")
+    assert options.index("archive(tab);") < options.index("gBrowser.removeTab(tab, { animate: false });")
+    assert "if (PrivateBrowsingUtils.isWindowPrivate(window)) {" in options
+    menu = (ROOT / "zen" / "tranduil-menu.js").read_text(encoding="utf-8")
+    assert 'item("Archived Tabs…", () => switchToTabHavingURI(ARCHIVE, true), {' in menu
+    module = (ROOT / "zen" / "archive" / "tranduil-archive.sys.mjs").read_text(encoding="utf-8")
+    assert '"browser:purge-session-history"' in module
+
+
+def test_the_bookmarks_bar_can_live_in_the_column_as_searchs():
+    """Search's SideBookmarks (BookmarksBar.swift:328-560): the bar's bookmarks and folders as rows
+    under the pins, folders opening in place; the bar across the top goes while they're there."""
+    assert "tranduil-sidemarks.js" in zapply.WINDOW_SCRIPTS
+    assert zapply.SIDEMARKS_FILES == ("tranduil-sidemarks.sys.mjs",)
+    script = (ROOT / "zen" / "tranduil-sidemarks.js").read_text(encoding="utf-8")
+    assert "PlacesUtils.bookmarks.toolbarGuid" in script
+    assert "essentials.after(el);" in script
+    look = zapply.LOOK.read_text(encoding="utf-8")
+    assert ":root[tranduil-sidemarks] #PersonalToolbar {" in look
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'sw("Show the bookmarks bar in the sidebar", "tranduil.bookmarks.side"' in settings
+
+
+def test_the_look_has_every_block_closed():
+    """A merge that drops a closing brace nests every rule after it inside the block left open, and
+    they all stop applying without a word (18 Dec 2026: the strip's block took the sidebar bookmarks
+    and Glass with it)."""
+    import re
+    text = re.sub(r"/\*.*?\*/", "", zapply.LOOK.read_text(encoding="utf-8"), flags=re.S)
+    depth = 0
+    for ch in text:
+        depth += {"{": 1, "}": -1}.get(ch, 0)
+        assert depth >= 0
+    assert depth == 0
+
+
 def test_tab_groups_are_searchs():
     # TabGroup.swift, TabGroups.swift, Side.swift, TabBar.swift:2091-2113, Browser.swift:7824-7860:
     # ordinary tabs gather in named groups, above the tabs in none. A new group is "Group N", without

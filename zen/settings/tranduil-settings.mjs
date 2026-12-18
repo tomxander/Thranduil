@@ -313,6 +313,10 @@ const SECTIONS = [
           sw("High contrast text", "tranduil.tabs.highContrast", { detail: "Tab titles in full ink." }),
           pick("Show the bookmarks bar", "browser.toolbars.bookmarks.visibility",
             [["Never", "never"], ["On new tabs", "newtab"], ["Always", "always"]], { def: "never" }),
+          // Search's bookmarks.side (SettingsIndex.swift:476-480).
+          sw("Show the bookmarks bar in the sidebar", "tranduil.bookmarks.side", {
+            detail: "At the top of the sidebar in every space, its folders opening inline",
+          }),
         ],
       },
     ],
