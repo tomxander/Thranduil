@@ -11,16 +11,21 @@
  *   tranduil.shield.paused   the sites it is off for, as a JSON list (Search's shield.paused)
  *   tranduil.shield.custom   your own filters on (Search's shield.custom), off unless turned on
  *   tranduil.shield.myFilters  your own filters' text (Search's shield.myFilters; tranduil-filters.sys.mjs)
+ *   tranduil.shield.youtubeAsk  false turns off asking YouTube for videos with no ad schedule alone
+ *                               (Search's shield.youtubeAsk; tranduil-youtube.sys.mjs)
  * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
 
 import { unwanted, isPaused, normalizedHost, siteBlocked } from "chrome://browser/content/zen-styles/tranduil-shield-rules.sys.mjs";
 import { parse, decide, typeOf } from "chrome://browser/content/zen-styles/tranduil-filters.sys.mjs";
+import { YT_HOSTS, youtubeAllowed } from "chrome://browser/content/zen-styles/tranduil-youtube.sys.mjs";
 
 const ON = "tranduil.shield.on";
 const PAUSED = "tranduil.shield.paused";
 const CUSTOM = "tranduil.shield.custom";
 const MINE = "tranduil.shield.myFilters";
+const ASK = "tranduil.shield.youtubeAsk";
 const CHILD = "resource://tranduil/tranduil-shield-child.sys.mjs";
+const YOUTUBE_CHILD = "resource://tranduil/tranduil-youtube-child.sys.mjs";
 const PARENT = "chrome://browser/content/zen-styles/tranduil-shield.sys.mjs";
 
 let registered = false;
@@ -38,7 +43,9 @@ function read() {
   }
   custom = Services.prefs.getBoolPref(CUSTOM, false) ? parse(Services.prefs.getStringPref(MINE, "")) : null;
   // The page side needs only the hiding rules, as plain data.
-  Services.ppmm.sharedData.set("tranduil-shield", { on, paused, cosmetic: custom?.cosmetic ?? [] });
+  Services.ppmm.sharedData.set("tranduil-shield", {
+    on, paused, cosmetic: custom?.cosmetic ?? [], youtubeAsk: Services.prefs.getBoolPref(ASK, true),
+  });
   Services.ppmm.sharedData.flush();
 }
 
@@ -100,12 +107,22 @@ const observer = {
         return;
       }
     }
-    // A site's own ads that only that site's rules reach (SoundCloud's), first party or not.
-    if (siteBlocked(host, channel.URI.filePath, topHost(channel)) && !isPaused(paused, topHost(channel) ?? "")) {
+    // A site's own ads that only that site's rules reach (YouTube's, SoundCloud's), first party or not.
+    if (siteBlocked(host, channel.URI.pathQueryRef, topHost(channel)) && !isPaused(paused, topHost(channel) ?? "")) {
       channel.cancel(Cr.NS_ERROR_ABORT);
       return;
     }
     if (!unwanted(host)) {
+      return;
+    }
+    // YouTube's blocker test, let through in YouTube's own frames (tranduil-youtube.sys.mjs).
+    let frameHost = null;
+    try {
+      frameHost = context.currentURI?.host ?? null;
+    } catch (e) {
+      // A frame with no host.
+    }
+    if (youtubeAllowed(host, channel.URI.filePath, frameHost)) {
       return;
     }
     const top = topHost(channel);
@@ -161,6 +178,7 @@ export const TranduilShield = {
     Services.prefs.addObserver(PAUSED, read);
     Services.prefs.addObserver(CUSTOM, read);
     Services.prefs.addObserver(MINE, read);
+    Services.prefs.addObserver(ASK, read);
     Services.obs.addObserver(observer, "http-on-modify-request");
     try {
       ChromeUtils.registerWindowActor("TranduilShield", {
@@ -174,8 +192,39 @@ export const TranduilShield = {
     } catch (e) {
       // Registered already.
     }
+    try {
+      ChromeUtils.registerWindowActor("TranduilYouTube", {
+        parent: { esModuleURI: PARENT },
+        child: { esModuleURI: YOUTUBE_CHILD, events: { DOMDocElementInserted: { capture: true } } },
+        matches: YT_HOSTS.flatMap(h => [`http://${h}/*`, `https://${h}/*`]),
+        allFrames: true,
+        messageManagerGroups: ["browsers"],
+        // The page's process only ever asks whether blocking is on for the tab's own site, which
+        // this side reads from its own record of the tab, and says whether its script ran.
+        safeForUntrustedWebProcess: true,
+      });
+    } catch (e) {
+      // Registered already.
+    }
   },
 };
 
 /** The window side: nothing to do but answer for the checks (Shield:Worn). */
 export class TranduilShieldParent extends JSWindowActorParent {}
+
+/** YouTube's side (tranduil-youtube-child.sys.mjs): whether blocking is on for the site the tab is
+ *  on, for a YouTube player inside another site's page. */
+export class TranduilYouTubeParent extends JSWindowActorParent {
+  receiveMessage(message) {
+    if (message.name != "YouTube:On") {
+      return undefined;
+    }
+    let host = null;
+    try {
+      host = this.browsingContext.top?.currentWindowGlobal?.documentURI?.host ?? null;
+    } catch (e) {
+      // No host.
+    }
+    return on && !!host && !isPaused(paused, host);
+  }
+}
