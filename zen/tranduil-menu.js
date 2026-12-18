@@ -330,6 +330,8 @@
       "Browser:AddBookmarkAs", { off: () => !isWeb() }),
     item("Bookmark All Tabs…", "Browser:BookmarkAllTabs"),
     item("Show Bookmarks…", "Browser:ShowAllBookmarks"),
+    // Shortcuts.swift:399 (tranduil-bar.js).
+    item("Show Bookmarks Bar", () => window.TranduilBar?.toggle(), { check: () => !!window.TranduilBar?.shown() }),
     SEP,
     ...ROOTS().flatMap(bookmarks),
   ];

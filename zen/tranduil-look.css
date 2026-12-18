@@ -2977,3 +2977,113 @@ tab-group:not([split-view-group]) > .tab-group-label-container[tranduil-renaming
   margin: 6px 0;
   background: var(--tr-hairline);
 }
+
+/* ---------- The bookmarks bar (BookmarksBar.swift; tranduil-bar.js) ----------
+ * Zen keeps Firefox's bar in the row above the page: above the card with the column, under the strip
+ * with the tabs across the top, as Search has it. 30 high; each bookmark 22 high, radius 6, 2 apart,
+ * 10 in from the bar's ends; its icon 13, then 6, then the title at 12 in ink, up to 150 wide; the
+ * hover grey under the pointer. A folder wears its mark in the muted grey and a faint chevron after
+ * its name. What doesn't fit goes in the » at its end, 22 square. With the column, the bar is on the
+ * window's ground; across the top, on the page's ground with a hairline under it. Show Icons Only:
+ * each bookmark its icon alone, its name on hover; folders keep their names. */
+:root {
+  --tr-bar: 30px;
+}
+#PersonalToolbar:not([collapsed]) {
+  height: var(--tr-bar) !important;
+  min-height: var(--tr-bar) !important;
+  max-height: var(--tr-bar) !important;
+  padding: 0 10px !important;
+  background: transparent !important;
+  align-items: center !important;
+}
+/* Zen folds the row above the page away until the pointer comes to it; Search's bar stays. */
+:root[zen-has-bookmarks]:not([inDOMFullscreen="true"]) #zen-appcontent-navbar-wrapper#zen-appcontent-navbar-wrapper {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  opacity: 1 !important;
+  overflow: visible !important;
+  pointer-events: auto !important;
+}
+:root[zen-has-bookmarks] #zen-appcontent-navbar-container {
+  min-height: var(--tr-bar) !important;
+  pointer-events: auto !important;
+}
+/* With the column, the card keeps its gap under the bar. */
+@media -moz-pref("zen.tabs.vertical") {
+  :root[zen-has-bookmarks] #zen-appcontent-navbar-container {
+    padding-bottom: var(--zen-element-separation) !important;
+  }
+}
+#PersonalToolbar #PlacesToolbarItems {
+  gap: 2px;
+  align-items: center;
+}
+#PersonalToolbar .bookmark-item {
+  height: 22px !important;
+  min-height: 22px !important;
+  margin: 0 !important;
+  padding: 0 8px !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: var(--tr-ink) !important;
+  font-size: 12px !important;
+  -moz-window-dragging: no-drag;
+}
+#PersonalToolbar .bookmark-item:hover,
+#PersonalToolbar .bookmark-item[open] {
+  background: var(--tr-hover) !important;
+}
+#PersonalToolbar .bookmark-item > .toolbarbutton-icon {
+  width: 13px !important;
+  height: 13px !important;
+  margin: 0 !important;
+}
+#PersonalToolbar .bookmark-item > .toolbarbutton-text {
+  max-width: 150px;
+  margin: 0 0 0 6px !important;
+  padding: 0 !important;
+}
+#PersonalToolbar .bookmark-item[container] > .toolbarbutton-icon {
+  fill: var(--tr-muted) !important;
+}
+#PersonalToolbar .bookmark-item[container]::after {
+  content: "";
+  width: 7.5px;
+  height: 7.5px;
+  margin-inline-start: 6px;
+  background: color-mix(in srgb, var(--tr-ink) 25%, transparent);
+  mask: url("chrome://global/skin/icons/arrow-down-12.svg") center / contain no-repeat;
+}
+#PersonalToolbar #PlacesChevron {
+  width: 22px !important;
+  height: 22px !important;
+  margin: 0 0 0 4px !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  justify-content: center;
+}
+#PersonalToolbar #PlacesChevron:hover {
+  background: var(--tr-hover) !important;
+}
+#PersonalToolbar #PlacesChevron > .toolbarbutton-icon {
+  width: 12px !important;
+  height: 12px !important;
+  padding: 0 !important;
+  fill: var(--tr-muted) !important;
+}
+:root[tranduil-bar-icons] #PersonalToolbar .bookmark-item:not([container]) {
+  padding: 0 !important;
+  min-width: 22px !important;
+  justify-content: center;
+}
+:root[tranduil-bar-icons] #PersonalToolbar .bookmark-item:not([container]) > .toolbarbutton-text {
+  display: none !important;
+}
+@media not -moz-pref("zen.tabs.vertical") {
+  #PersonalToolbar:not([collapsed]) {
+    background: var(--tr-ground) !important;
+    box-shadow: inset 0 -1px var(--tr-hairline) !important;
+  }
+}

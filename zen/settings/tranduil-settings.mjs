@@ -341,6 +341,8 @@ const SECTIONS = [
       // Tabs across the top (SettingsIndex: toolbar.left, tabs.compact).
       sw("Back, forward and reload on the left", "tranduil.strip.helmLeft", { detail: "With the tabs across the top: by the window's buttons." }),
       sw("Shorter tab bar", "tranduil.strip.short", { detail: "With the tabs across the top: 36 high instead of 52." }),
+      // Search's Bookmarks bar extras (SettingsIndex.swift:425-427).
+      sw("Show icons only on the bookmarks bar", "tranduil.bookmarks.iconsOnly", { detail: "Each bookmark as its site's icon, its name on hover" }),
       {
         type: "switch",
         label: "Reduce animations",
