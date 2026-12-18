@@ -2386,7 +2386,7 @@ zen-workspace {
     padding-left: 19px !important;
   }
   #navigator-toolbox#navigator-toolbox #tabbrowser-tabs {
-    order: 1;
+    order: 5;
     flex: 1 1 0 !important;
     min-width: 0 !important;
     height: 30px !important;
@@ -2644,5 +2644,59 @@ zen-workspace {
     opacity: 1;
     transform: none !important;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+  }
+
+  /* The empty strip moves the window (DragStrip, TabBar.swift:73-84): its toolbar lent its parts to
+   * the strip, so the strip is title bar itself. Tabs and buttons are never part of it (xul.css). On
+   * Windows a double-click there does what a title bar does. */
+  #navigator-toolbox#navigator-toolbox {
+    -moz-window-dragging: drag;
+  }
+
+  /* Closing tabs one after another from the row (TabBar.hold): the rest keep the width they had, so
+   * the next cross comes under the pointer, until 0.5 s passes with no other close; then they settle
+   * to their width. tranduil-column.js sets the width and takes it away. */
+  #tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) {
+    transition: flex-basis var(--tr-settle-duration) var(--tr-settle), max-width var(--tr-settle-duration) var(--tr-settle);
+  }
+  #tabbrowser-tabs[tranduil-held] .zen-workspace-normal-tabs-section .tabbrowser-tab:not([zen-essential]) {
+    flex: 0 0 var(--tr-held) !important;
+    max-width: var(--tr-held) !important;
+    transition: none;
+  }
+
+  /* The plus grows in from 0.7 at its left as the pointer comes into the strip, on settle; under the
+   * pointer it takes the hover grey (TabBar.swift:258-280). */
+  #tabbrowser-tabs #tabs-newtab-button {
+    scale: 0.7;
+    transform-origin: left center;
+    transition: opacity var(--tr-settle-duration) var(--tr-settle), scale var(--tr-settle-duration) var(--tr-settle) !important;
+  }
+  #navigator-toolbox:hover #tabs-newtab-button {
+    scale: 1;
+  }
+  #tabbrowser-tabs #tabs-newtab-button:hover {
+    background: var(--tr-hover) !important;
+  }
+
+  /* Shorter tab bar (Settings › Appearance › Advanced; Metrics.strip): 36 high, 4 above and below the
+   * tabs. */
+  @media -moz-pref("tranduil.strip.short") {
+    :root {
+      --tr-strip: 36px;
+    }
+  }
+
+  /* Back, forward and reload by the window's buttons instead of at the far end, 8 before the tabs
+   * (Settings › Appearance › Advanced; TabBar.swift:91, Metrics.helm). */
+  @media -moz-pref("tranduil.strip.helmLeft") {
+    #back-button,
+    #forward-button {
+      order: 1 !important;
+    }
+    #stop-reload-button {
+      order: 1 !important;
+      margin-inline-end: 8px !important;
+    }
   }
 }

@@ -110,6 +110,20 @@
     // As View says it (Fold.swift:57-75): a folded column says Show.
     const folded = !!gZenCompactModeManager?.preference;
     document.getElementById("tranduil-column-fold").setAttribute("label", folded ? "Show Sidebar" : "Hide Sidebar");
+    // Across the top the strip's menu (ColumnMenu.make(strip: true)): no folders, no fold item, and
+    // Tab Settings… in place of Sidebar Settings….
+    const strip = !Services.prefs.getBoolPref("zen.tabs.vertical", true);
+    for (const id of ["zen-context-menu-new-folder-toolbar", "zen-panel-ui-live-folder-create"]) {
+      const el = document.getElementById(id);
+      if (el && strip) {
+        el.removeAttribute("tranduil-keep");
+      }
+    }
+    if (strip) {
+      document.getElementById("tranduil-column-titles").hidden = true;
+    }
+    document.getElementById("tranduil-column-fold").hidden = strip;
+    document.getElementById("tranduil-column-settings").setAttribute("label", strip ? "Tab Settings…" : "Sidebar Settings…");
   }
 
   document.addEventListener("popupshowing", onShowing);
@@ -189,6 +203,14 @@
   const across = () => !Services.prefs.getBoolPref(PREF, true);
 
   function turn() {
+    // The toolbar that names the strip's menu gave its parts to the strip (tranduil-look.css), so a
+    // right-click on the empty strip found no menu: the strip names it itself.
+    const toolbox = document.getElementById("navigator-toolbox");
+    if (across()) {
+      toolbox?.setAttribute("context", "toolbar-context-menu");
+    } else if (toolbox?.getAttribute("context") == "toolbar-context-menu") {
+      toolbox.removeAttribute("context");
+    }
     const orient = across() ? "horizontal" : "vertical";
     for (const box of document.querySelectorAll("#tabbrowser-tabs .workspace-arrowscrollbox")) {
       if (box.getAttribute("orient") != orient) {
@@ -205,8 +227,40 @@
     tab?.closest(".workspace-arrowscrollbox")?.ensureElementIsVisible?.(tab, true);
   }
 
+  // Closing one after another from the row (TabBar.hold): a cross or a middle-click keeps the rest
+  // at the width they had until 500 ms pass with no other close; the look lets them settle then.
+  const tabs = () => gBrowser.tabContainer;
+  let byHand = 0;
+  let release = 0;
+  function closingByHand(event) {
+    const tab = event.target.closest?.(".tabbrowser-tab:not([zen-essential])");
+    if (!across() || !tab) {
+      return;
+    }
+    if (event.button == 1 || (event.button == 0 && event.target.closest(".tab-close-button"))) {
+      byHand = Date.now();
+    }
+  }
+  function hold(event) {
+    if (!across() || Date.now() - byHand > 1000 || event.target.hasAttribute("zen-essential")) {
+      return;
+    }
+    const width = event.target.getBoundingClientRect().width;
+    if (!tabs().hasAttribute("tranduil-held")) {
+      tabs().style.setProperty("--tr-held", width + "px");
+      tabs().setAttribute("tranduil-held", "true");
+    }
+    clearTimeout(release);
+    release = setTimeout(() => {
+      tabs().removeAttribute("tranduil-held");
+      tabs().style.removeProperty("--tr-held");
+    }, 500);
+  }
+
   function start() {
     turn();
+    tabs().addEventListener("mousedown", closingByHand, true);
+    tabs().addEventListener("TabClose", hold);
     Services.prefs.addObserver(PREF, turn);
     window.addEventListener("unload", () => Services.prefs.removeObserver(PREF, turn), { once: true });
     const list = document.getElementById("tabbrowser-arrowscrollbox");

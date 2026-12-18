@@ -1126,3 +1126,22 @@ def test_tabs_across_the_top_are_searchs_strip():
     column = (ROOT / "zen" / "tranduil-column.js").read_text(encoding="utf-8")
     assert ".workspace-arrowscrollbox" in column and 'setAttribute("orient", orient)' in column
     assert "ensureElementIsVisible" in column
+
+
+def test_the_strip_is_polished_as_searchs():
+    # TabBar.swift and the strip inventory: the empty strip moves the window (DragStrip); tabs closed
+    # from the row keep their width until 0.5 s passes with no other close (TabBar.hold); the plus
+    # grows in from 0.7 at its left; Shorter tab bar is 36 high; back, forward and reload can sit by
+    # the window's buttons (Settings › Appearance › Advanced); the strip's right-click menu says
+    # "Tab Settings…" and has no folder or fold items (ColumnMenu.make(strip: true)).
+    look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
+    block = look.split('@media not -moz-pref("zen.tabs.vertical")', 1)[1]
+    for part in ("-moz-window-dragging: drag", "[tranduil-held]", "--tr-held", "scale: 0.7",
+                 '-moz-pref("tranduil.strip.short")', "--tr-strip: 36px", '-moz-pref("tranduil.strip.helmLeft")'):
+        assert part in block, part
+    column = (ROOT / "zen" / "tranduil-column.js").read_text(encoding="utf-8")
+    for part in ("tranduil-held", "--tr-held", "500", '"Tab Settings…"'):
+        assert part in column, part
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'sw("Shorter tab bar", "tranduil.strip.short"' in settings
+    assert 'sw("Back, forward and reload on the left", "tranduil.strip.helmLeft"' in settings
