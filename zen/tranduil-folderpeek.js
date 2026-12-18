@@ -265,8 +265,9 @@
       hide();
     }
   });
-  gBrowser.tabContainer.addEventListener("TabGroupExpand", hide);
-  gBrowser.tabContainer.addEventListener("TabGroupRemoved", hide);
+  // On the window, not the tab strip: this runs before the window has its tabs.
+  window.addEventListener("TabGroupExpand", hide);
+  window.addEventListener("TabGroupRemoved", hide);
 
   window.TranduilPeek = { listed, refusal, show, hide, open, get shown() { return panel; } };
 })();
