@@ -3425,3 +3425,72 @@ tab-group:not([split-view-group]) > .tab-group-label-container > .tranduil-numbe
     display: none;
   }
 }
+
+/* A look into a folded group (FolderPeek.swift:214-277): 240 wide, 6 in, the name at 11 medium in the
+   muted grey, 2 above the rows; each row 26 high, 8 in, its mark 15 and title 12 in ink, 8 apart, the
+   hover grey under it with radius 6; the list on the ground, radius 10, a hairline round it, a shadow. */
+#tranduil-peek {
+  position: fixed;
+  z-index: 10000;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  background: var(--tr-ground);
+  color: var(--tr-ink);
+  border: 1px solid var(--tr-line);
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+  font: menu;
+}
+#tranduil-peek .tranduil-peek-name {
+  padding: 0 8px 2px;
+  font-size: 11px;
+  font-weight: 500;
+  color: light-dark(#8c8c8c, #949494); /* Palette.muted 0.55 / 0.58 */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#tranduil-peek .tranduil-peek-rows {
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+#tranduil-peek .tranduil-peek-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  cursor: default;
+}
+#tranduil-peek .tranduil-peek-row:hover {
+  background: light-dark(#f6f6f6, #262626); /* Palette.hover 0.965 / 0.15 */
+}
+#tranduil-peek .tranduil-peek-mark {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 15px;
+  text-align: center;
+  background-color: transparent;
+}
+#tranduil-peek span.tranduil-peek-mark {
+  background: var(--tr-tile);
+}
+#tranduil-peek .tranduil-peek-mark[dim] {
+  opacity: 0.45;
+}
+#tranduil-peek .tranduil-peek-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
