@@ -263,8 +263,15 @@
 
   function start() {
     door = makeDoor();
-    // Ctrl+Shift+J and Downloads… in the menu (Tools:Downloads).
+    // Ctrl+Shift+J and Downloads… in the menu (Tools:Downloads). Zen catches the command on its way
+    // down to open its Library instead (zen-sets.js); the window hears it first.
     BrowserCommands.downloadsUI = () => show();
+    window.addEventListener("command", event => {
+      if (event.target?.id == "Tools:Downloads") {
+        event.stopPropagation();
+        show();
+      }
+    }, true);
     DownloadsCommon.getData(window).addView(view);
     const prefs = { observe: draw };
     Services.prefs.addObserver(ALWAYS, prefs);

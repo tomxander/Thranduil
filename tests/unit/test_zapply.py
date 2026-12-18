@@ -1075,6 +1075,8 @@ def test_downloads_open_as_searchs_from_a_door_at_the_foot():
     script = (ROOT / "zen" / "tranduil-downloads.js").read_text(encoding="utf-8")
     # Ctrl+Shift+J and Downloads… in the menu run Tools:Downloads, which runs this.
     assert "BrowserCommands.downloadsUI = () => show();" in script
+    # Zen's Library takes Tools:Downloads on the way down (zen-sets.js): the window hears it first.
+    assert 'window.addEventListener("command", event => {' in script
     assert 'switchToTabHavingURI("about:downloads", true' in script
     look = zapply.LOOK.read_text(encoding="utf-8")
     assert "#tranduil-downloads-button {" in look
