@@ -34,7 +34,9 @@
   const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function rowFor(tab) {
-    if (!tab || tab.hidden || tab.hasAttribute("zen-essential") || tab.closing) {
+    // A pin across the top is a square that is its own live fill (TabBar.swift:1101-1105).
+    const square = tab?.pinned && !Services.prefs.getBoolPref("zen.tabs.vertical", true);
+    if (!tab || tab.hidden || tab.hasAttribute("zen-essential") || tab.closing || square) {
       return null;
     }
     const bg = tab.querySelector(".tab-background");
