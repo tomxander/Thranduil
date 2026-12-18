@@ -621,6 +621,10 @@ const SECTIONS = [
         def: true,
         detail: "What a site counts as waiting, as \"(3) WhatsApp\" in its title says it",
       }),
+      // Search's pins.folderPeek (SettingsIndex.swift:824-828, FolderPeek.swift).
+      sw("Peek into folded folders and groups", "tranduil.groups.peek", {
+        detail: "Rest the pointer on a folded folder or tab group for a list of its pages",
+      }),
     ],
   },
   { separator: true },
