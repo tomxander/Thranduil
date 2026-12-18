@@ -6,9 +6,11 @@
  * hidden everywhere, the plainer ones only on the sites they're named for. Off for a site (and its
  * subdomains) when it breaks.
  *
- * The pure parts, so node can test them (tests/js/shield.test.mjs). Search's YouTube and SoundCloud
- * rules (YouTubeAds.swift, SoundCloudAds.swift) are not here yet.
+ * The pure parts, so node can test them (tests/js/shield.test.mjs). YouTube's own rules are in
+ * tranduil-youtube.sys.mjs (YouTubeAds.swift).
  * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
+
+import { youtubeBlocked, TILES } from "./tranduil-youtube.sys.mjs";
 
 export const UNWANTED = Object.freeze([
   "doubleclick.net", "googlesyndication.com", "googleadservices.com",
@@ -55,6 +57,8 @@ export const SLOTS_BY_SITE = Object.freeze([
   },
   // SoundCloud's box round an ad slot, its "Go ad-free" line over nothing (SoundCloudAds.swift:28).
   { sites: ["soundcloud.com"], selector: ".bannerAd" },
+  // YouTube's sponsored tiles, banners and promoted cards (YouTubeAds.tiles).
+  { sites: ["youtube.com"], selector: TILES.join(", ") },
 ]);
 
 /** SoundCloud's own ads, which the third-party list never reaches (SoundCloudAds.swift): the audio
@@ -62,6 +66,10 @@ export const SLOTS_BY_SITE = Object.freeze([
  * from, and the player plays the track at once. Aditude's and AdsWizz's scripts, loaded only for ads,
  * are stopped on SoundCloud's pages alone: podcast players elsewhere fetch episodes through AdsWizz. */
 export function siteBlocked(host, path, top) {
+  // YouTube's (tranduil-youtube.sys.mjs): `path` carries its query for the ad quality reports.
+  if (youtubeBlocked(host, path, top)) {
+    return true;
+  }
   const h = clean(host);
   if (h == "api-v2.soundcloud.com" && /^\/audio-ads(\/|\?|$)/.test(path ?? "")) {
     return true;

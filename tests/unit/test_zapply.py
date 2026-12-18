@@ -935,7 +935,7 @@ def test_the_ad_blocker_is_searchs_with_its_own_list():
     parties stopped before a request goes; off per site from the tab menu and Settings."""
     assert "tranduil-shield.js" in zapply.WINDOW_SCRIPTS
     assert set(zapply.SHIELD_FILES) == {"tranduil-filters.sys.mjs", "tranduil-shield-rules.sys.mjs", "tranduil-shield-child.sys.mjs",
-                                        "tranduil-shield.sys.mjs"}
+                                        "tranduil-shield.sys.mjs", "tranduil-youtube.sys.mjs", "tranduil-youtube-child.sys.mjs"}
     parent = (ROOT / "zen" / "shield" / "tranduil-shield.sys.mjs").read_text(encoding="utf-8")
     assert '"http-on-modify-request"' in parent
     # The network rule: the blocker never fetches a list.
@@ -1401,7 +1401,7 @@ def test_soundcloud_ads_are_stopped_as_searchs():
     """Search's SoundCloudAds (SoundCloudAds.swift): its own audio-ads address, its ad scripts on its
     pages only, its empty banner box."""
     shield = (ROOT / "zen" / "shield" / "tranduil-shield.sys.mjs").read_text(encoding="utf-8")
-    assert "siteBlocked(host, channel.URI.filePath, topHost(channel))" in shield
+    assert "siteBlocked(host, channel.URI.pathQueryRef, topHost(channel))" in shield
 
 
 def test_the_bookmarks_bar_is_searchs():
@@ -1543,6 +1543,19 @@ def test_a_group_is_dragged_by_its_name_as_searchs():
         assert part in groups, part
     look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
     assert "[tranduil-dropping]" in look
+
+
+def test_youtube_ads_as_searchs():
+    """Search's YouTube ads (YouTubeAds.swift): its rules and page script, and the page side that
+    runs it in YouTube's frames, are part of the shield."""
+    assert "tranduil-youtube.sys.mjs" in zapply.SHIELD_FILES
+    assert "tranduil-youtube-child.sys.mjs" in zapply.SHIELD_FILES
+    shield = (ROOT / "zen" / "shield" / "tranduil-shield.sys.mjs").read_text(encoding="utf-8")
+    assert 'ChromeUtils.registerWindowActor("TranduilYouTube"' in shield
+    assert "siteBlocked(host, channel.URI.pathQueryRef, topHost(channel))" in shield
+    child = (ROOT / "zen" / "shield" / "tranduil-youtube-child.sys.mjs").read_text(encoding="utf-8")
+    assert "script.executeInGlobal(win);" in child
+    assert "doc.blockParsing(" in child
 
 
 def test_tab_numbers_show_while_ctrl_is_held_as_searchs():
