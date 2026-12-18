@@ -141,7 +141,11 @@ With spaces on and more than one, the heading's menu also has Move Group to Spac
 group goes to that space, still a group; if it held the tab you're on, another tab here is picked
 first, so you stay in this space.
 
-Not done: dragging a group by its heading, the group's tabs' shortcut numbers,
+A group is dragged by its name, in the column and across the top: the name follows the hand, the
+name of another group it is over lights with the live grey, and let go there the group takes that
+one's place. Elsewhere, or Escape, nothing moves; a plain click still folds it.
+
+Not done: the group's tabs' shortcut numbers,
 the group bracket in the column of icons, and FolderPeek.
 
 ## The bookmarks bar

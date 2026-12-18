@@ -171,6 +171,118 @@
     }
   }
 
+  /* ---------- a group dragged by its name (TabGroups.swift:280-294) ---------- */
+
+  // A group takes another's place among the groups (Browser.moveTabGroup): after it if it came from
+  // above, before it if from below.
+  function moveGroup(group, target) {
+    if (!isGroup(group) || !isGroup(target) || group == target || group.parentNode != target.parentNode) {
+      return;
+    }
+    const siblings = [...group.parentNode.children];
+    const down = siblings.indexOf(group) < siblings.indexOf(target);
+    gBrowser.zenHandleTabMove(group, () => (down ? target.after(group) : target.before(group)));
+    gBrowser.tabContainer._invalidateCachedTabs();
+    keepAbove();
+  }
+
+  // Past TRAVEL of travel the name follows the hand; the name of another group it is over lights with
+  // the live grey (dropping: greys.wash), and let go there the group takes its place. Let go anywhere
+  // else, or Escape, and nothing moves. A click that ends no drag still folds the group.
+  const TRAVEL = 5;
+  let held = null;
+
+  function pickUp(event) {
+    const heading = event.target.closest?.(".tab-group-label-container");
+    const group = heading?.parentNode;
+    if (event.button != 0 || !isGroup(group) || heading.hasAttribute("tranduil-renaming") ||
+        event.ctrlKey || event.shiftKey || event.metaKey || event.altKey) {
+      return;
+    }
+    const across = !Services.prefs.getBoolPref("zen.tabs.vertical", true);
+    const others = groups().filter(g => g != group && g.parentNode == group.parentNode)
+      .map(g => ({ group: g, rect: g.labelContainerElement.getBoundingClientRect() }));
+    held = { group, heading, across, others, x: event.screenX, y: event.screenY, on: false, over: null };
+    window.addEventListener("mousemove", follow, true);
+    window.addEventListener("mouseup", putDown, true);
+    window.addEventListener("keydown", escape, true);
+  }
+
+  function follow(event) {
+    if (!held) {
+      return;
+    }
+    const dx = event.screenX - held.x, dy = event.screenY - held.y;
+    if (!held.on) {
+      if (Math.abs(dx) < TRAVEL && Math.abs(dy) < TRAVEL) {
+        return;
+      }
+      held.on = true;
+      held.heading.setAttribute("tranduil-carried", "true");
+    }
+    event.preventDefault();
+    held.heading.style.translate = held.across ? `${dx}px 0` : `0 ${dy}px`;
+    const over = held.others.find(({ rect }) => event.clientX >= rect.left && event.clientX <= rect.right &&
+      event.clientY >= rect.top && event.clientY <= rect.bottom)?.group ?? null;
+    if (over != held.over) {
+      held.over?.labelContainerElement.removeAttribute("tranduil-dropping");
+      over?.labelContainerElement.setAttribute("tranduil-dropping", "true");
+      held.over = over;
+    }
+  }
+
+  function letGoOfName() {
+    window.removeEventListener("mousemove", follow, true);
+    window.removeEventListener("mouseup", putDown, true);
+    window.removeEventListener("keydown", escape, true);
+    if (held) {
+      held.heading.removeAttribute("tranduil-carried");
+      held.heading.style.translate = "";
+      held.over?.labelContainerElement.removeAttribute("tranduil-dropping");
+    }
+    held = null;
+  }
+
+  // The click that follows a drag would fold the group: not after one.
+  function swallowClick(event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  function putDown(event) {
+    if (!held) {
+      return;
+    }
+    const { group, on, over } = held;
+    letGoOfName();
+    if (!on) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    window.addEventListener("click", swallowClick, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener("click", swallowClick, { capture: true }), 0);
+    if (over) {
+      moveGroup(group, over);
+    }
+  }
+
+  function escape(event) {
+    if (event.key == "Escape" && held?.on) {
+      event.preventDefault();
+      event.stopPropagation();
+      letGoOfName();
+    }
+  }
+
+  // Firefox's own drag of a group's name would start too: not while this one holds it.
+  function noNativeDrag(event) {
+    if (held && event.target.closest?.(".tab-group-label-container") == held.heading) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
+
   /* ---------- the name, typed in place (GroupHeading's field) ---------- */
 
   function rename(group) {
@@ -312,6 +424,8 @@
     tabMenu();
     const popup = headingMenu();
     // Firefox opens its group editor on a heading's right-click: Search's menu instead.
+    gBrowser.tabContainer.addEventListener("mousedown", pickUp);
+    gBrowser.tabContainer.addEventListener("dragstart", noNativeDrag, true);
     gBrowser.tabContainer.addEventListener("contextmenu", event => {
       const group = event.target.closest?.(".tab-group-label-container")?.parentElement;
       if (!isGroup(group)) {
@@ -366,7 +480,7 @@
     });
   }
 
-  window.TranduilGroups = { newGroup, moveToGroup, removeFromGroup, ungroup, moveToSpace, newTabInGroup, foldAll, rename, groups, keepAbove };
+  window.TranduilGroups = { newGroup, moveToGroup, removeFromGroup, ungroup, moveToSpace, moveGroup, newTabInGroup, foldAll, rename, groups, keepAbove };
 
   if (document.readyState == "complete") {
     start();

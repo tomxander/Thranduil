@@ -1516,3 +1516,15 @@ def test_a_group_moves_to_another_space_as_searchs():
     for part in ('"Move Group to Space"', "gZenWorkspaces.getWorkspaces()", "zenHandleTabMove", '"tranduil.spaces.on"',
                  "function moveToSpace("):
         assert part in groups, part
+
+
+def test_a_group_is_dragged_by_its_name_as_searchs():
+    # TabGroups.swift:280-294 and Browser.moveTabGroup (7998): a group's name is picked up and let go on
+    # another group's name, which lights with the live grey while it is over it (dropping: greys.wash);
+    # the group takes that one's place among the groups. The same in the column and across the top.
+    groups = (ROOT / "zen" / "tranduil-groups.js").read_text(encoding="utf-8")
+    for part in ("function moveGroup(", "function pickUp(", "tranduil-dropping", "tranduil-carried", "zenHandleTabMove",
+                 '"Escape"', "dragstart"):
+        assert part in groups, part
+    look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
+    assert "[tranduil-dropping]" in look

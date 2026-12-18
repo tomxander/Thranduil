@@ -2416,6 +2416,15 @@ tab-group:not([split-view-group]) > .tab-group-label-container:hover::after {
 tab-group:not([split-view-group])[collapsed] > .tab-group-label-container::after {
   rotate: -90deg;
 }
+/* Dragged by its name (TabGroups.swift:280-294): it follows the hand with the carried tab's shadow;
+ * the name it is over lights with the live grey (dropping: greys.wash). */
+tab-group:not([split-view-group]) > .tab-group-label-container[tranduil-carried] {
+  z-index: 2;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+}
+tab-group:not([split-view-group]) > .tab-group-label-container[tranduil-dropping] .tab-group-label {
+  background: var(--tr-live) !important;
+}
 /* Its name, being typed (Rename Group). */
 tab-group:not([split-view-group]) > .tab-group-label-container[tranduil-renaming] .tab-group-label {
   visibility: hidden;
