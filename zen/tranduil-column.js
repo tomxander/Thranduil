@@ -257,8 +257,140 @@
     }, 500);
   }
 
+  /* Carrying a tab along the row (TabBar.swift:1435-1837, Carried). Zen's own dragging is laid out for
+   * the column, so across the top a pressed tab is carried here instead: past TRAVEL of travel it
+   * follows the hand exactly, the others make way on settle as it passes half of a step, and every
+   * tab wears the tile grey meanwhile (the look). Escape puts it back. More than SLACK above or below
+   * the strip, or out of the window, lifts it; let go there and it becomes a window of its own. Pins
+   * and pinned tabs stay where they are. */
+  const TRAVEL = 5;
+  const SLACK = 8;
+  let carry = null;
+
+  const loose = () => [...document.querySelectorAll("zen-workspace[active] .zen-workspace-normal-tabs-section > .tabbrowser-tab:not([hidden])")];
+
+  function press(event) {
+    const tab = event.target.closest?.(".tabbrowser-tab");
+    if (!across() || event.button != 0 || !tab || tab.pinned || tab.hasAttribute("zen-essential") ||
+        event.target.closest(".tab-close-button") || event.ctrlKey || event.shiftKey || event.metaKey || event.altKey) {
+      return;
+    }
+    const row = loose();
+    const index = row.indexOf(tab);
+    if (index < 0) {
+      return;
+    }
+    carry = { tab, row, index, to: index, x: event.screenX, y: event.screenY, on: false, lifted: false,
+      step: tab.getBoundingClientRect().width + 2, strip: document.getElementById("navigator-toolbox").getBoundingClientRect() };
+    window.addEventListener("mousemove", move, true);
+    window.addEventListener("mouseup", letGo, true);
+    window.addEventListener("keydown", escape, true);
+  }
+
+  function place(to) {
+    carry.to = to;
+    carry.row.forEach((other, i) => {
+      if (other == carry.tab) {
+        return;
+      }
+      let shift = 0;
+      if (carry.index < to && i > carry.index && i <= to) {
+        shift = -carry.step;
+      } else if (carry.index > to && i < carry.index && i >= to) {
+        shift = carry.step;
+      }
+      other.style.translate = shift ? `${shift}px 0` : "";
+    });
+  }
+
+  function move(event) {
+    if (!carry) {
+      return;
+    }
+    const dx = event.screenX - carry.x;
+    if (!carry.on) {
+      if (Math.abs(dx) < TRAVEL && Math.abs(event.screenY - carry.y) < SLACK) {
+        return;
+      }
+      carry.on = true;
+      gBrowser.tabContainer.setAttribute("tranduil-carrying", "true");
+      carry.tab.setAttribute("tranduil-carried", "true");
+    }
+    event.preventDefault();
+    const top = carry.strip.top - SLACK, bottom = carry.strip.bottom + SLACK;
+    const out = event.clientY < top || event.clientY > bottom || event.clientX < 0 || event.clientX > window.innerWidth;
+    if (out != carry.lifted) {
+      carry.lifted = out;
+      carry.tab.toggleAttribute("tranduil-lifted", out);
+    }
+    carry.tab.style.translate = `${dx}px ${out ? event.screenY - carry.y : 0}px`;
+    // The slot it is over: past half of a neighbour's step it takes that neighbour's place.
+    const to = out ? carry.index : Math.max(0, Math.min(carry.row.length - 1, carry.index + Math.round(dx / carry.step)));
+    if (to != carry.to) {
+      place(to);
+    }
+  }
+
+  function settle() {
+    window.removeEventListener("mousemove", move, true);
+    window.removeEventListener("mouseup", letGo, true);
+    window.removeEventListener("keydown", escape, true);
+    gBrowser.tabContainer.removeAttribute("tranduil-carrying");
+    if (carry) {
+      carry.tab.removeAttribute("tranduil-carried");
+      carry.tab.removeAttribute("tranduil-lifted");
+      for (const tab of carry.row) {
+        tab.style.translate = "";
+      }
+    }
+    carry = null;
+  }
+
+  function letGo(event) {
+    if (!carry) {
+      return;
+    }
+    const { tab, row, index, to, on, lifted } = carry;
+    if (!on) {
+      settle();
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    settle();
+    if (lifted) {
+      if (gBrowser.visibleTabs.length > 1) {
+        gBrowser.replaceTabWithWindow(tab);
+      }
+      return;
+    }
+    if (to > index) {
+      gBrowser.moveTabAfter(tab, row[to]);
+    } else if (to < index) {
+      gBrowser.moveTabBefore(tab, row[to]);
+    }
+  }
+
+  function escape(event) {
+    if (event.key == "Escape" && carry?.on) {
+      event.preventDefault();
+      event.stopPropagation();
+      settle();
+    }
+  }
+
+  // Firefox's own drag of a tab would start too: not while this one carries it.
+  function noNativeDrag(event) {
+    if (carry && event.target.closest?.(".tabbrowser-tab") == carry.tab) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
+
   function start() {
     turn();
+    tabs().addEventListener("mousedown", press);
+    tabs().addEventListener("dragstart", noNativeDrag, true);
     tabs().addEventListener("mousedown", closingByHand, true);
     tabs().addEventListener("TabClose", hold);
     Services.prefs.addObserver(PREF, turn);

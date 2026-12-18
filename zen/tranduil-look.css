@@ -2679,6 +2679,26 @@ zen-workspace {
     background: var(--tr-hover) !important;
   }
 
+  /* A tab carried along the row (Carried, tranduil-column.js): it follows the hand, raised with a
+   * shadow of black 14%, radius 12, 4 down; the others make way on settle and every tab wears the
+   * tile grey meanwhile; lifted out of the strip it is at 40%. */
+  #tabbrowser-tabs[tranduil-carrying] .tabbrowser-tab:not([zen-essential]) {
+    transition: translate var(--tr-settle-duration) var(--tr-settle) !important;
+  }
+  #tabbrowser-tabs[tranduil-carrying] .tabbrowser-tab:not([zen-essential], [selected]) .tab-background {
+    background: color-mix(in srgb, var(--tr-ink) 3.5%, transparent) !important;
+  }
+  #tabbrowser-tabs .tabbrowser-tab[tranduil-carried] {
+    z-index: 1;
+    transition: none !important;
+  }
+  #tabbrowser-tabs .tabbrowser-tab[tranduil-carried] .tab-background {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14) !important;
+  }
+  #tabbrowser-tabs .tabbrowser-tab[tranduil-lifted] {
+    opacity: 0.4;
+  }
+
   /* Shorter tab bar (Settings › Appearance › Advanced; Metrics.strip): 36 high, 4 above and below the
    * tabs. */
   @media -moz-pref("tranduil.strip.short") {
