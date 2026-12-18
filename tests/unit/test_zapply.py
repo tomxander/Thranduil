@@ -1470,3 +1470,17 @@ def test_the_field_over_the_wall_and_behind_the_tabs_as_searchs():
     settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
     assert 'tuned("Field position", "fieldPosition"' in settings
     assert 'sw("Show behind the tabs", "tranduil.home.behindTabs"' in settings
+
+
+def test_a_bookmark_on_the_bar_has_searchs_menu():
+    # BookmarksBar.swift:245-330 (BookmarkActions): a bookmark's menu and a folder's, in Search's order
+    # and words; a site whose icon isn't kept wears its first letter (Item, Mark); the » is a double
+    # chevron (More, chevron.right.2).
+    bar = (ROOT / "zen" / "tranduil-bar.js").read_text(encoding="utf-8")
+    for words in ('"Open in New Tab"', '"Open in New Window"', '"Open in Split View"', '"Open in Private Tab"',
+                  '"Rename…"', '"Edit Address…"', '"Copy Link"', '"Move to"', '"Top Level"', '"Remove"',
+                  '"Open All in New Tabs"', '"Open All in New Window"', '"Open All in Tab Group"',
+                  '"New Folder Inside…"', "getFaviconForPage", "_placesNode"):
+        assert words in bar, words
+    look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
+    assert "#PersonalToolbar #PlacesChevron" in look and "tranduil-double-chevron" in look

@@ -3069,6 +3069,11 @@ tab-group:not([split-view-group]) > .tab-group-label-container[tranduil-renaming
 #PersonalToolbar #PlacesChevron:hover {
   background: var(--tr-hover) !important;
 }
+/* Its » (More, chevron.right.2): two chevrons, the tranduil-double-chevron, in the muted grey. */
+#PersonalToolbar #PlacesChevron {
+  list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='context-fill' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 3l3 3-3 3M6.5 3l3 3-3 3'/%3E%3C/svg%3E") !important;
+  -moz-context-properties: fill;
+}
 #PersonalToolbar #PlacesChevron > .toolbarbutton-icon {
   width: 12px !important;
   height: 12px !important;

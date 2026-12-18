@@ -150,8 +150,13 @@ Show Bookmarks…, Hide Bookmarks Bar; on a bookmark, Firefox's bookmark menu. S
 Settings › Appearance › Advanced): each bookmark its icon alone, its name on hover; folders keep
 their names. Checked headless 18 Dec 2026, both layouts.
 
-Not done: the letter tile for a site whose icon isn't kept (Firefox shows its globe), Search's own
-menu on a bookmark (BookmarkActions), and the » drawn as Search's double chevron.
+A right-click on a bookmark, on the bar or in one of its folders' menus, gives Search's menu
+(BookmarkActions): Open in New Tab, Open in New Window, Open in Split View, Open in Private Tab (a
+private window, as Tranduil has no private tabs), Rename…, Edit Address…, Copy Link, Move to (Top
+Level, then every folder), Remove. On a folder: Open All in New Tabs, Open All in New Window, Open All
+in Tab Group (a group named after the folder), Rename…, New Folder Inside…, Move to, Remove; a folder
+with bookmarks in it is asked about first. A site whose icon isn't kept wears its first letter on a
+faint square, and the » is Search's double chevron.
 
 ## Right-click menus
 
