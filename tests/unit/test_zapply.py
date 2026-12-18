@@ -1496,3 +1496,14 @@ def test_private_tabs_go_to_one_private_window_as_searchs():
     assert 'id == "context-openlinkprivate"' in script
     assert "OpenBrowserWindow({ private: true });" in script
     assert "createNullPrincipal({ privateBrowsingId: 1 })" in script
+
+
+def test_a_tab_is_carried_into_and_out_of_groups_along_the_strip():
+    # TabGroups.swift:18-97 (GroupDropFrames.resolve, leaving): let go on a group's name, or a folded
+    # or empty group, a tab joins it at its end; among its tabs, it joins it there; let go along its own
+    # group's run it stays in it; elsewhere in the row it leaves its group and lands among the tabs in
+    # none, before the one it is let go before.
+    column = (ROOT / "zen" / "tranduil-column.js").read_text(encoding="utf-8")
+    for part in ("function frames(", "function resolve(", "TranduilGroups?.moveToGroup", "TranduilGroups?.removeFromGroup",
+                 "labelContainerElement", "collapsed"):
+        assert part in column, part
