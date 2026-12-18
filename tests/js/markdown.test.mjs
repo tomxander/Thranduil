@@ -70,3 +70,28 @@ test("front matter is left out", () => {
 test("slugs", () => {
   assert.equal(slug("What's New in 2.0?"), "whats-new-in-20");
 });
+
+// A site's own Markdown, as Search's (RemoteMarkdown.accepts).
+import { isMarkdown } from "../../zen/markdown/tranduil-markdown.sys.mjs";
+
+test("a page is drawn as Markdown when it says it is one, or is plain text named .md", () => {
+  assert.equal(isMarkdown("https:", "text/markdown", "/docs/a"), true);
+  assert.equal(isMarkdown("http:", "text/x-markdown", "/c"), true);
+  assert.equal(isMarkdown("https:", "text/plain", "/README.md"), true);
+  assert.equal(isMarkdown("https:", "text/plain", "/notes.MARKDOWN"), true);
+  assert.equal(isMarkdown("https:", "text/plain", "/notes.txt"), false);
+  assert.equal(isMarkdown("https:", "text/html", "/a.md"), false);
+  // From this PC: any text file named .md, as before.
+  assert.equal(isMarkdown("file:", "text/plain", "/C:/x/notes.md"), true);
+  assert.equal(isMarkdown("file:", "text/plain", "/C:/x/notes.txt"), false);
+  assert.equal(isMarkdown("ftp:", "text/markdown", "/a.md"), false);
+});
+
+test("on the web, a link may go anywhere on the site; still never a script", () => {
+  const web = text => render(text, "a.md", { web: true }).html;
+  assert.match(web("[up](../guide.md) [root](/docs)"), /href="\.\.\/guide\.md".*href="\/docs"/);
+  assert.doesNotMatch(web("[x](javascript:alert(1))"), /href/);
+  assert.doesNotMatch(web("[x](data:text/html,hi)"), /href/);
+  // From this PC, a link still never climbs out of the folder.
+  assert.doesNotMatch(html("[up](../guide.md)"), /href/);
+});

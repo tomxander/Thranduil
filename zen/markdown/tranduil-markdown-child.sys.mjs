@@ -1,10 +1,14 @@
-/* Tranduil: a Markdown file opened from this PC (file:, ending .md or .markdown) shown as a page in
- * the reading look, not as its raw text, as Search's local Markdown (LocalMarkdownView.swift;
- * Reader.swift's sheet). The text Firefox shows is read, rendered by tranduil-markdown.sys.mjs, and
+/* Tranduil: a Markdown file shown as a page in the reading look, not as its raw text, as Search's
+ * local and remote Markdown (LocalMarkdownView.swift, RemoteMarkdown.swift; Reader.swift's sheet):
+ * one opened from this PC (file:, ending .md or .markdown), or one a site serves as Markdown (said so
+ * in its type, or plain text at an address ending .md). The text Firefox shows is read, rendered by tranduil-markdown.sys.mjs, and
  * put in its place. Search can edit and save the file there too; Tranduil only shows it.
  * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
 
-import { render } from "chrome://browser/content/zen-styles/tranduil-markdown.sys.mjs";
+import { render, isMarkdown } from "chrome://browser/content/zen-styles/tranduil-markdown.sys.mjs";
+
+/** The most text drawn: a larger file is left as text (Search's LocalText.largest). */
+const LARGEST = 4000000;
 
 // Reading mode's look (Reader.swift:18-80): a 38em column, 18 serif on 1.72, 30 semibold headings.
 const SHEET = `
@@ -48,13 +52,23 @@ export class TranduilMarkdownChild extends JSWindowActorChild {
   show() {
     const doc = this.document;
     const win = this.contentWindow;
-    const path = decodeURIComponent(doc.location?.pathname ?? "");
-    if (doc.location?.protocol != "file:" || !/\.(md|markdown)$/i.test(path) || !/^text\//.test(doc.contentType) ||
-        !doc.body || doc.getElementById("tranduil-reader")) {
+    let path = doc.location?.pathname ?? "";
+    try {
+      path = decodeURIComponent(path);
+    } catch (e) {
+      // Left as it came.
+    }
+    const protocol = doc.location?.protocol;
+    if (!isMarkdown(protocol, doc.contentType, path) || !doc.body || doc.getElementById("tranduil-reader")) {
       return;
     }
-    const name = path.split("/").pop();
-    const page = render(doc.body.textContent ?? "", name);
+    const text = doc.body.textContent ?? "";
+    if (text.length > LARGEST) {
+      return;
+    }
+    const web = protocol != "file:";
+    const name = path.split("/").pop() || doc.location.hostname;
+    const page = render(text, name, { web });
     try {
       win.windowUtils.loadSheetUsingURIString("data:text/css," + encodeURIComponent(SHEET), win.windowUtils.AUTHOR_SHEET);
     } catch (e) {
@@ -66,7 +80,8 @@ export class TranduilMarkdownChild extends JSWindowActorChild {
     root.innerHTML = page.html;
     const from = doc.createElement("p");
     from.className = "from";
-    from.textContent = name;
+    // Where it is from: the site, for a page from the web (Reader.swift's `from`); the file's name.
+    from.textContent = web ? doc.location.hostname.replace(/^www\./, "") : name;
     root.firstElementChild?.localName == "h1" ? root.firstElementChild.after(from) : root.prepend(from);
     doc.body.replaceChildren(root);
     doc.title = page.title || name;
@@ -85,7 +100,7 @@ export const TranduilMarkdown = {
           esModuleURI: "chrome://browser/content/zen-styles/tranduil-markdown-child.sys.mjs",
           events: { DOMContentLoaded: {} },
         },
-        matches: ["file:///*"],
+        matches: ["file:///*", "http://*/*", "https://*/*"],
         messageManagerGroups: ["browsers"],
         safeForUntrustedWebProcess: true,
       });
