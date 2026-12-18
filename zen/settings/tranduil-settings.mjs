@@ -448,6 +448,11 @@ const SECTIONS = [
         def: true,
         detail: "Back to the tab you were on, as Safari and Arc do",
       }),
+      // Search's tabs.shortcuts (SettingsIndex.swift:578-580; tranduil-numbers.js).
+      sw("Show tab numbers while Ctrl is held", "tranduil.tabs.numbers", {
+        def: false,
+        detail: "Which tab each Ctrl+1–9 selects",
+      }),
       sw("Ctrl+Tab goes through recent tabs", "browser.ctrlTab.sortByRecentlyUsed"),
       sw("Warn before closing several tabs", "browser.tabs.warnOnClose"),
     ],

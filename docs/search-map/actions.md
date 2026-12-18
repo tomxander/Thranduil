@@ -145,8 +145,11 @@ A group is dragged by its name, in the column and across the top: the name follo
 name of another group it is over lights with the live grey, and let go there the group takes that
 one's place. Elsewhere, or Escape, nothing moves; a plain click still folds it.
 
-Not done: the group's tabs' shortcut numbers,
-the group bracket in the column of icons, and FolderPeek.
+Tab numbers while Ctrl is held (Settings › Tabs › Advanced, off at first): each place Ctrl+1–9 goes to
+shows its number, a folded group once on its name; Ctrl+1–9 count as Search's (pins, groups, then the
+rest; a folded group once, sleeping tabs of an open group passed over, a split once; 9 the last).
+
+Not done: the group bracket in the column of icons, and FolderPeek.
 
 ## The bookmarks bar
 
