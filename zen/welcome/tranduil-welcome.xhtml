@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tranduil's welcome, as Search's (Welcome.swift): over the whole window the first time Tranduil
+     opens, four pages, each skippable. Put up by tranduil-welcome.js.
+     Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). -->
+<html xmlns="http://www.w3.org/1999/xhtml" id="tranduil-welcome" lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <title>Welcome</title>
+    <link rel="stylesheet" href="chrome://browser/content/zen-styles/tranduil-welcome.css"/>
+    <script type="module" src="chrome://browser/content/zen-styles/tranduil-welcome.mjs"></script>
+  </head>
+  <body>
+    <div id="stage">
+      <section class="page" data-page="0">
+        <img class="mark" src="chrome://branding/content/about-logo.png" alt=""/>
+        <h1 class="name">Tranduil</h1>
+        <p class="line centre">A browser with nothing in the way. Your tabs in a column, the page in the middle, and as little around it as we could manage.</p>
+      </section>
+
+      <section class="page" data-page="1" hidden="">
+        <h2>Bring things over.</h2>
+        <p class="line">Passwords, bookmarks and history from another browser on this PC, so the address field already knows where you go. Nothing in the other browser changes.</p>
+        <div class="actions">
+          <button class="big filled" id="bring">Bring Things Over…</button>
+        </div>
+      </section>
+
+      <section class="page" data-page="2" hidden="">
+        <h2>Two ways to hold it.</h2>
+        <p class="line">Titles down the side, or across the top. The grey slides to the tab you pick either way, and you can change your mind with Ctrl+Shift+S.</p>
+        <div class="ways">
+          <button class="way" id="way-side" data-layout="left">
+            <span class="picture side"><span class="col"><span class="lights"><i></i><i></i><i></i></span><b class="on"></b><b></b><b></b><b></b></span></span>
+            <span class="way-title">Sidebar</span>
+          </button>
+          <button class="way" id="way-top" data-layout="top">
+            <span class="picture top"><span class="strip"><span class="lights"><i></i><i></i><i></i></span><b class="on"></b><b></b><b></b><b></b></span></span>
+            <span class="way-title">Tab strip</span>
+          </button>
+        </div>
+        <div class="arc">
+          <div class="arc-text">
+            <div class="arc-title">Coming from Arc?</div>
+            <div class="arc-line" id="arc-line">Tabs on the left, spaces, a floating field for new tabs, Shift-click to peek, and tabs that close after 12 hours.</div>
+          </div>
+          <button class="big" id="arc">Set Up Like Arc</button>
+        </div>
+      </section>
+
+      <section class="page" data-page="3" hidden="">
+        <h2>Links from other apps.</h2>
+        <p class="line">A click in Mail, in Teams, in a PDF: Windows sends it to whichever browser is the default. It can be this one.</p>
+        <div class="actions">
+          <button class="big filled" id="default">Make Tranduil the default</button>
+          <span class="said" id="default-said"></span>
+        </div>
+        <div class="keys">
+          <div class="keys-title">A few things worth knowing</div>
+          <div class="key"><kbd>Ctrl+T</kbd><span>A new tab. Type a place, or words to search.</span></div>
+          <div class="key"><kbd>Ctrl+K</kbd><span>Every open tab, by name.</span></div>
+          <div class="key"><kbd>Ctrl+,</kbd><span>Settings, including passwords and updates.</span></div>
+          <div class="key"><kbd>Ctrl+Alt+N</kbd><span>Split a page in two, or Alt-click a tab to put it beside the page.</span></div>
+          <div class="key"><kbd>Shift-click</kbd><span>Peek at a link in a panel over the page.</span></div>
+          <div class="key"><kbd>Ctrl+Shift+P</kbd><span>Float a video above every app.</span></div>
+          <div class="key"><kbd>Ctrl+,</kbd><span>A wall behind the blank tab, if you want one: Settings › Themes. Off until you choose.</span></div>
+        </div>
+      </section>
+    </div>
+
+    <footer id="foot">
+      <div id="dots"></div>
+      <div class="spacer"></div>
+      <button class="quiet" id="back" hidden="">Back</button>
+      <button class="quiet" id="skip">Skip</button>
+      <button class="big filled" id="next">Continue</button>
+    </footer>
+  </body>
+</html>

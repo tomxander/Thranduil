@@ -3,14 +3,16 @@
  *   [Move to Folder] · Pin / Unpin · [pin: Back to Pinned Page, Edit Pinned URL] · Open in Split View ·
  *   Move to New Window
  *   ———
- *   Rename · Duplicate · Site Information… · Copy Address · Copy as Markdown Link · Copy Clean Link ·
+ *   Rename · Duplicate · Site Information… · [Block Ads and Trackers] · Copy Address · Copy as Markdown Link · Copy Clean Link ·
  *   Share… · Mute Tab · Put to Sleep
  *   ———
  *   Close Tab · Close Other Tabs · Close Tabs Above · Close Tabs Below · Reopen Closed Tab
  *
  * Firefox's and Zen's own items are moved into that order and given Search's words; the ones Search
  * doesn't have are hidden (by name only: anything Zen adds later stays visible). With several tabs
- * picked, Firefox's own counted words ("Close 3 Tabs") are kept.
+ * picked, Firefox's own counted words ("Close 3 Tabs") are kept. Block Ads and Trackers is the
+ * switch Search's site card has (SiteCard.swift:715-733), here until Tranduil has a site card: off
+ * for the tab's site and its subdomains, and the page reloads.
  * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
 "use strict";
 
@@ -40,13 +42,14 @@
   const ORDER = [
     "context_zenMoveToFolder", "context_pinTab", "context_unpinTab", "context_zen-reset-pinned-tab",
     "context_zen-edit-pinned-page", "context_zenSplitTabs", "context_openTabInWindow", "-",
-    "context_zen-edit-tab-title", "context_duplicateTab", "tranduil-tab-info", "tranduil-tab-copy",
+    "context_zen-edit-tab-title", "context_duplicateTab", "tranduil-tab-info", "tranduil-tab-shield", "tranduil-tab-copy",
     "tranduil-tab-copy-markdown", "tranduil-tab-copy-clean", "context_shareTabURL", "context_toggleMuteTab",
     "context_unloadTab", "-",
     "context_closeTab", "context_closeOtherTabs", "context_closeTabsToTheStart", "context_closeTabsToTheEnd",
     "context_undoCloseTab",
   ];
 
+  const { TranduilShield } = ChromeUtils.importESModule("chrome://browser/content/zen-styles/tranduil-shield.sys.mjs");
   const tab = () => TabContextMenu.contextTab;
   const tabs = () => (tab()?.multiselected ? gBrowser.selectedTabs : [tab()]).filter(Boolean);
 
@@ -81,6 +84,14 @@
         // The tab's site card: Firefox's Page Info for it (Search: the site card, Site.swift).
         gBrowser.selectedTab = tab();
         document.getElementById("View:PageInfo")?.doCommand();
+      }),
+      item("tranduil-tab-shield", "Block Ads and Trackers", () => {
+        const browser = tab()?.linkedBrowser;
+        const host = browser?.currentURI?.host;
+        if (host) {
+          TranduilShield.pause(host, TranduilShield.isPaused(host) ? false : true);
+          browser.reload();
+        }
       }),
       item("tranduil-tab-copy", "Copy Address", () => copy(tabs().map(t => t.linkedBrowser.currentURI.displaySpec).join("\n"))),
       item("tranduil-tab-copy-markdown", "Copy as Markdown Link", () =>
@@ -154,6 +165,15 @@
     // Firefox's own dividers go; ours stand where Search's are.
     for (const sep of menu.querySelectorAll(":scope > menuseparator:not([tranduil-sep])")) {
       sep.hidden = true;
+    }
+    // Block Ads and Trackers: for one web page, with blocking on.
+    const shield = document.getElementById("tranduil-tab-shield");
+    if (shield) {
+      const uri = tab()?.linkedBrowser?.currentURI;
+      const web = /^https?$/.test(uri?.scheme ?? "") && !!uri?.host;
+      shield.hidden = !single || !web || !TranduilShield.on;
+      shield.setAttribute("type", "checkbox");
+      shield.setAttribute("checked", String(web && !TranduilShield.isPaused(uri.host)));
     }
     // Close Other / Above / Below are only offered where there's something to close.
     for (const id of ["context_closeOtherTabs", "context_closeTabsToTheStart", "context_closeTabsToTheEnd"]) {

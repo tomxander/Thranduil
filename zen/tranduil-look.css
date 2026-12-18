@@ -478,6 +478,186 @@
   display: none !important;
 }
 
+/* The spaces at the foot (Spaces.swift:1364-1900; tranduil-spacebar.js says which way). Zen's row of
+ * space buttons, drawn as Search's: 26 boxes, radius 8, 2 apart, an 11 pt icon. Zen hides the row
+ * with one space; Search keeps its button, the way to the space's menu. */
+#zen-workspaces-button[tranduil-spacebar]:not([tranduil-spacebar="none"]) {
+  display: flex !important;
+  width: auto !important;
+  flex: none !important;
+  gap: 2px !important;
+  overflow: visible !important;
+}
+#zen-workspaces-button[tranduil-spacebar="none"] {
+  display: none !important;
+}
+#zen-workspaces-button[tranduil-spacebar] > toolbarbutton {
+  width: 26px !important;
+  min-width: 26px !important;
+  max-width: 26px !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  border-radius: 8px !important;
+  margin: 0 !important;
+  filter: none !important;
+  /* The others all grey alike, coloured or not, so a coloured space's button doesn't read as the one
+   * you're in; at rest at 0.75, as the doors beside them. */
+  opacity: 0.75 !important;
+  color: var(--tr-muted) !important;
+  fill: var(--tr-muted) !important;
+  fill-opacity: 1 !important;
+  background: transparent !important;
+  transition: opacity var(--tr-quick), background-color var(--tr-quick), width var(--tr-quick) !important;
+}
+#zen-workspaces-button[tranduil-spacebar] > toolbarbutton .zen-workspace-icon {
+  font-size: 11px !important;
+  color: inherit !important;
+  fill: currentColor !important;
+}
+#zen-workspaces-button[tranduil-spacebar] > toolbarbutton img.zen-workspace-icon {
+  width: 11px !important;
+}
+#zen-workspaces-button[tranduil-spacebar] > toolbarbutton:hover {
+  opacity: 1 !important;
+  color: color-mix(in srgb, var(--tr-ink) 70%, transparent) !important;
+  fill: color-mix(in srgb, var(--tr-ink) 70%, transparent) !important;
+  background: var(--tr-hover) !important;
+}
+/* The one on screen: its icon in its colour (ink without one), on an 18% wash of it. */
+#zen-workspaces-button[tranduil-spacebar] > toolbarbutton[active] {
+  opacity: 1 !important;
+  color: var(--tr-button-colour, var(--tr-ink)) !important;
+  fill: var(--tr-button-colour, var(--tr-ink)) !important;
+  background: color-mix(in srgb, var(--tr-button-colour, var(--tr-ink)) 18%, transparent) !important;
+}
+#zen-workspaces-button[tranduil-spacebar] > toolbarbutton:not([tranduil-coloured])[active] {
+  background: var(--tr-live) !important;
+}
+
+/* Off, Search's default (SpaceDot): the space you're in alone, first in the foot, a 12 pt icon on a
+ * 14% wash of its colour, 24% under the pointer. */
+#zen-workspaces-button[tranduil-spacebar="dot"] > toolbarbutton:not([active]) {
+  display: none !important;
+}
+#zen-workspaces-button[tranduil-spacebar="dot"] {
+  order: -1 !important;
+}
+/* The dot, then the bookmarks, from the column's start; Zen spread its foot to both ends
+ * (Side.swift:2690-2701: the row at the side, a spacer after it). */
+#zen-sidebar-foot-buttons[tranduil-spacebar="dot"] {
+  justify-content: flex-start !important;
+}
+#zen-workspaces-button[tranduil-spacebar="dot"] > toolbarbutton[active] .zen-workspace-icon {
+  font-size: 12px !important;
+}
+#zen-workspaces-button[tranduil-spacebar="dot"] > toolbarbutton[active] img.zen-workspace-icon {
+  width: 12px !important;
+}
+#zen-workspaces-button[tranduil-spacebar="dot"] > toolbarbutton[tranduil-coloured][active] {
+  background: color-mix(in srgb, var(--tr-button-colour) 14%, transparent) !important;
+}
+#zen-workspaces-button[tranduil-spacebar="dot"] > toolbarbutton[tranduil-coloured][active]:hover {
+  background: color-mix(in srgb, var(--tr-button-colour) 24%, transparent) !important;
+}
+#zen-workspaces-button[tranduil-spacebar="dot"] > toolbarbutton:not([tranduil-coloured])[active] {
+  background: transparent !important;
+  color: var(--tr-muted) !important;
+  fill: var(--tr-muted) !important;
+}
+#zen-workspaces-button[tranduil-spacebar="dot"] > toolbarbutton:not([tranduil-coloured])[active]:hover {
+  background: var(--tr-hover) !important;
+  color: color-mix(in srgb, var(--tr-ink) 70%, transparent) !important;
+  fill: color-mix(in srgb, var(--tr-ink) 70%, transparent) !important;
+}
+
+/* One button per space: the row centred under the column, after the bookmarks, the + at the far
+ * corner (Side.swift:2687-2714). */
+#zen-sidebar-foot-buttons[tranduil-spacebar="buttons"] {
+  justify-content: center !important;
+  position: relative !important;
+}
+#zen-sidebar-foot-buttons[tranduil-spacebar="buttons"] #zen-library-button {
+  order: 0 !important;
+}
+#zen-sidebar-foot-buttons[tranduil-spacebar="buttons"] #zen-workspaces-button {
+  order: 1 !important;
+}
+:root[zen-sidebar-expanded="true"] #zen-sidebar-foot-buttons[tranduil-spacebar="buttons"] #tranduil-space-plus {
+  position: absolute !important;
+  inset-inline-end: 0 !important;
+}
+#tranduil-space-plus {
+  order: 2 !important;
+  /* Its glyph is laid over the door itself, not over the foot. */
+  position: relative;
+}
+/* The + as the Library door's glyph is drawn: a mask in the door's colour, 11 px (NewSpaceButton). */
+#tranduil-space-plus::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: currentColor;
+  mask: url("chrome://global/skin/icons/plus.svg") center / 11px 11px no-repeat;
+  pointer-events: none;
+}
+/* A space with no icon: its name's first letter, where Zen drew a grey dot. */
+#zen-workspaces-button[tranduil-spacebar] > toolbarbutton label.zen-workspace-icon[no-icon][tranduil-letter] {
+  width: auto !important;
+  height: auto !important;
+  background: none !important;
+  border-radius: 0 !important;
+}
+#zen-workspaces-button[tranduil-spacebar] > toolbarbutton label.zen-workspace-icon[no-icon][tranduil-letter]::before {
+  content: attr(tranduil-letter);
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* Other spaces as dots (SpaceButton, dots): the space you're in keeps its icon, with no wash; the
+ * others are 4 px dots in their colour (grey without one) in a 14 slot, their icon back under the
+ * pointer. Down the folded column the slot is 14 high instead. */
+#zen-workspaces-button[tranduil-spacebar][tranduil-dots] > toolbarbutton[active] {
+  background: transparent !important;
+}
+#zen-workspaces-button[tranduil-dots] > toolbarbutton:not([active]) {
+  width: 14px !important;
+  min-width: 14px !important;
+  max-width: 14px !important;
+  background: transparent !important;
+  opacity: 1 !important;
+}
+:root:not([zen-sidebar-expanded="true"]) #zen-workspaces-button[tranduil-dots] > toolbarbutton:not([active]) {
+  width: 26px !important;
+  min-width: 26px !important;
+  max-width: 26px !important;
+  height: 14px !important;
+  min-height: 14px !important;
+}
+#zen-workspaces-button[tranduil-dots] > toolbarbutton:not([active])::after {
+  content: "";
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--tr-button-colour, var(--tr-muted));
+  transition: transform var(--tr-quick), opacity var(--tr-quick);
+}
+#zen-workspaces-button[tranduil-dots] > toolbarbutton:not([active]) .zen-workspace-icon {
+  opacity: 0;
+  transform: scale(0.3);
+  transition: transform var(--tr-quick), opacity var(--tr-quick);
+}
+#zen-workspaces-button[tranduil-dots] > toolbarbutton:not([active]):hover::after {
+  opacity: 0;
+  transform: scale(0.3);
+}
+#zen-workspaces-button[tranduil-dots] > toolbarbutton:not([active]):hover .zen-workspace-icon {
+  opacity: 1;
+  transform: none;
+  color: var(--tr-button-colour, var(--tr-ink));
+  fill: var(--tr-button-colour, var(--tr-ink));
+}
+
 /* Tab rows (Side.swift:2960-3346): 28 high, radius 9, 12.5 px titles, 15 px icons, 2 apart. */
 #navigator-toolbox #tabbrowser-tabs {
   --tab-min-height: var(--tr-row) !important;
@@ -1703,4 +1883,105 @@ zen-workspace {
   color: var(--tr-ground);
   background: var(--tr-ink);
   border-color: transparent;
+}
+
+/* The wall behind a blank tab (HomeBackground, HomeTheme.swift; tranduil-wall.js puts it up): the
+ * picture or colours filling the page, cropped to fill, and the plain ground over them by 1 −
+ * Intensity. It takes no clicks: the blank page under it has none. */
+.browserStack > .tranduil-wall {
+  display: none;
+  pointer-events: none;
+  background: var(--tr-wall) center / cover no-repeat, var(--tr-ground);
+  border-radius: inherit;
+}
+.browserStack > .tranduil-wall[shown] {
+  display: block;
+}
+.browserStack > .tranduil-wall::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--tr-ground);
+  opacity: var(--tr-wall-veil, 0);
+}
+
+/* The welcome (tranduil-welcome.js): over the whole window, the window's buttons included, as
+ * Search's covers its window; it fades in and out on the settle spring. */
+#tranduil-welcome-frame {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  z-index: 2147483647;
+  background: var(--tr-ground);
+  animation: tranduil-welcome-in var(--tr-settle-duration) var(--tr-settle);
+  transition: opacity var(--tr-settle-duration) var(--tr-settle);
+}
+#tranduil-welcome-frame[leaving] {
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes tranduil-welcome-in {
+  from { opacity: 0; }
+}
+
+/* "Or bring in an open tab" on the empty page of a split (OpenTabs, SplitView.swift:439-523;
+ * tranduil-splitpick.js places it): over the dimmed room, under the field, as wide as the field;
+ * a muted 11.5 heading, then rows 28 high, radius 8, a 15 icon, 12.5 titles at 75% ink. */
+#tranduil-open-tabs {
+  position: fixed;
+  z-index: 4;
+  box-sizing: border-box;
+  padding: 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font: menu;
+  animation: tr-open-tabs-in var(--tr-quick);
+}
+#tranduil-open-tabs[hidden] {
+  display: none;
+}
+@keyframes tr-open-tabs-in {
+  from { opacity: 0; }
+}
+.tranduil-open-tabs-title {
+  padding: 0 10px 4px;
+  font-size: 11.5px;
+  color: var(--tr-muted);
+}
+.tranduil-open-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: var(--tr-title);
+  color: color-mix(in srgb, var(--tr-ink) 75%, transparent);
+  cursor: default;
+}
+.tranduil-open-tab:hover {
+  color: var(--tr-ink);
+  background: var(--tr-hover);
+}
+.tranduil-open-tab > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tranduil-open-tab-icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+/* The field over the empty page of a split, centred in that page (tranduil-splitpick.js). */
+:root[tranduil-pane-field],
+:root[tranduil-pane-field] #urlbar {
+  --tr-room-left: var(--tr-pane-left) !important;
+  --tr-room: var(--tr-pane-width) !important;
 }

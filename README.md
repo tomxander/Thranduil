@@ -41,6 +41,17 @@ page you're reading. Close it and you're exactly where you were.
 
 **Links from other apps open as a tab** in the window you're using, not in a window of their own.
 
+**Ads and trackers blocked before the page asks for them.** Companies whose only job is to watch or to
+sell are stopped as a page loads, and the boxes ads leave behind are hidden. The list is part of
+Tranduil, so nothing is downloaded. If a site breaks, right-click its tab and turn off Block Ads and
+Trackers for that site.
+
+**A wall behind the blank tab, if you want one.** A colour, a gradient or a picture of your own, in
+Settings, Themes. Off until you choose.
+
+**Coming from Arc?** The welcome on first start brings your things over and offers Set Up Like Arc:
+tabs on the left, spaces, Shift-click to peek and tabs that close after 12 hours, with Undo.
+
 **Settings you can read.** A small panel with a handful of sections and plain switches: how the window looks,
 how tabs behave, privacy, passwords and keys. Type to find a setting. Firefox's full settings are one click
 away under About.
@@ -86,7 +97,7 @@ protected video and video calls work, and Tranduil's own update check. Nothing e
 | Peek at a link | Shift-click it |
 | Hide or show the column | Ctrl+S |
 | Open a page beside this one | Ctrl+Alt+N |
-| Reader view | F9 |
+| Reader view | Ctrl+Shift+R |
 | Settings | Ctrl+, |
 | Back, forward | Alt+Left, Alt+Right |
 | Reload | F5 or Ctrl+R |

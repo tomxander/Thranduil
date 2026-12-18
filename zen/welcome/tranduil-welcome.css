@@ -1,0 +1,156 @@
+/* Tranduil's welcome, drawn as Search's (Welcome.swift: pages 520 wide, 40 in from the window's
+ * edges; headings 26 medium, lines 14; the big buttons 13 medium on a capsule, 16 x 9).
+ * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
+
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#ffffff, #1c1c1c);
+  --ink: light-dark(#171717, #ededed);
+  --muted: light-dark(rgba(0, 0, 0, 0.4241), rgba(255, 255, 255, 0.5459));
+  --faint: light-dark(#bdbdbd, #5c5c5c);
+  --hairline: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.08));
+  --wash: light-dark(#efefef, #2d2d2d);
+  --hover: light-dark(#f6f6f6, #262626);
+  --glide: 460ms cubic-bezier(0.2, 0.9, 0.25, 1);
+  font: 13px/1.35 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--ground);
+  height: 100%;
+  user-select: none;
+}
+body {
+  margin: 0;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+#stage {
+  flex: 1;
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  align-items: center;
+}
+.page {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  animation: come-forward var(--glide);
+}
+.page[hidden] { display: none; }
+.page.back { animation-name: come-back; }
+@keyframes come-forward { from { opacity: 0; translate: 40px 0; } }
+@keyframes come-back { from { opacity: 0; translate: -40px 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .page { animation: none; }
+}
+
+.page[data-page="0"] { align-items: center; text-align: center; gap: 10px; }
+.mark { height: 40px; margin-bottom: 12px; }
+.name { margin: 0; font-size: 34px; font-weight: 500; }
+h2 { margin: 0 0 -14px; font-size: 26px; font-weight: 500; }
+.line { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.45; }
+.line.centre { font-size: 14.5px; max-width: 400px; }
+
+button { font: inherit; color: inherit; }
+.big {
+  border: 0;
+  border-radius: 999px;
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  background: var(--wash);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.big:hover { background: var(--hover); }
+.big.filled { background: var(--ink); color: var(--ground); }
+.big:focus-visible, .way:focus-visible, .quiet:focus-visible { outline: 2px solid color-mix(in srgb, var(--ink) 35%, transparent); outline-offset: 2px; }
+.quiet { border: 0; background: none; font-size: 13px; color: var(--muted); padding: 4px; }
+.quiet:hover { color: var(--ink); }
+.actions { display: flex; align-items: center; gap: 12px; }
+.said { font-size: 13px; color: var(--muted); }
+
+/* Two ways to hold it (Way): a small drawing of the window, 110 high, in a card of radius 14. */
+.ways { display: flex; gap: 12px; }
+.way {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid var(--hairline);
+  background: none;
+  text-align: start;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out;
+}
+.way:hover { background: var(--hover); }
+.way[chosen] { background: var(--wash); border-color: color-mix(in srgb, var(--ink) 35%, transparent); }
+.way-title { font-size: 13px; color: var(--muted); }
+.way[chosen] .way-title { color: var(--ink); font-weight: 500; }
+.picture {
+  height: 110px;
+  border-radius: 8px;
+  border: 1px solid var(--hairline);
+  background: var(--ground);
+  display: flex;
+  overflow: hidden;
+}
+.picture .col {
+  width: 62px;
+  box-sizing: border-box;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-inline-end: 1px solid var(--hairline);
+}
+.picture .strip { display: flex; align-items: flex-start; gap: 6px; padding: 8px; }
+.lights { display: flex; gap: 3px; padding-bottom: 4px; }
+.picture .strip .lights { padding: 1px 6px 0 0; }
+.lights i { width: 5px; height: 5px; border-radius: 50%; background: var(--faint); }
+.picture b { display: block; height: 8px; border-radius: 3px; background: var(--hover); }
+.picture .strip b { width: 24px; }
+.picture b.on { background: var(--wash); }
+
+/* Coming from Arc? (arcCard): a card with a hairline, 16 x 14 in. */
+.arc {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--hairline);
+}
+.arc-text { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.arc-title { font-size: 13.5px; }
+.arc-line { font-size: 11.5px; color: var(--muted); }
+.arc .done { font-size: 12px; color: var(--faint); }
+
+/* A few things worth knowing (Key). */
+.keys { display: flex; flex-direction: column; gap: 8px; }
+.keys-title { padding-top: 6px; font-size: 11px; font-weight: 500; color: var(--faint); text-transform: uppercase; letter-spacing: 0.6px; }
+.key { display: flex; align-items: center; gap: 10px; }
+kbd {
+  min-width: 44px;
+  box-sizing: border-box;
+  text-align: center;
+  font: 500 12px/1.3 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--wash);
+  color: var(--ink);
+}
+.key span { font-size: 13px; color: var(--muted); }
+
+/* The foot: the page dots, Back, Skip, Continue. */
+#foot { width: 100%; max-width: 520px; display: flex; align-items: center; gap: 14px; }
+#foot .spacer { flex: 1; }
+#dots { display: flex; gap: 6px; }
+#dots i { width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, var(--faint) 60%, transparent); }
+#dots i[on] { background: var(--ink); }

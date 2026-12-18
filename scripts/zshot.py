@@ -35,6 +35,8 @@ APPDATA_DIR = Path(os.environ.get("APPDATA", str(Path.home() / "AppData" / "Roam
 def user_js(port: int, scheme: str | None) -> str:
     prefs = {
         "zen.welcome-screen.seen": True,
+        # Tranduil's own welcome covers the window on a fresh profile (tranduil-welcome.js).
+        "tranduil.welcomed": True,
         "browser.aboutwelcome.enabled": False,
         "browser.shell.checkDefaultBrowser": False,
         "browser.startup.homepage_override.mstone": "ignore",

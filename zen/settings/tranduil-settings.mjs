@@ -95,6 +95,94 @@ function button(label, text, action, opts = {}) {
   return { type: "button", label, text, action, ...opts };
 }
 
+function likeArc() {
+  return ChromeUtils.importESModule("chrome://browser/content/zen-styles/tranduil-arc-prefs.sys.mjs").LikeArc;
+}
+
+function shieldPaused() {
+  try {
+    const list = JSON.parse(getPref("tranduil.shield.paused", "[]"));
+    return Array.isArray(list) ? list.filter(s => typeof s == "string") : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+/* The wall's knobs live in one line of JSON (tranduil.home.tuning), as Search's home.tuning. */
+function homeTheme() {
+  const theme = getPref("tranduil.home.theme", "off");
+  return ["solid", "gradient", "custom"].includes(theme) ? theme : "off";
+}
+
+function tuning() {
+  const { readTuning } = ChromeUtils.importESModule("chrome://browser/content/zen-styles/tranduil-wall.sys.mjs");
+  return readTuning(getPref("tranduil.home.tuning", ""));
+}
+
+function setTuning(key, value) {
+  setPref("tranduil.home.tuning", JSON.stringify({ ...tuning(), [key]: value }));
+}
+
+function colour(label, key, opts = {}) {
+  return {
+    type: "colour",
+    label,
+    ...opts,
+    prefs: ["tranduil.home.tuning"],
+    get: () => tuning()[key],
+    set: v => setTuning(key, v.toUpperCase()),
+  };
+}
+
+function slider(label, key, min, max, unit, opts = {}) {
+  const scale = opts.scale ?? 1;
+  return {
+    type: "slider",
+    label,
+    min,
+    max,
+    unit,
+    ...opts,
+    prefs: ["tranduil.home.tuning"],
+    get: () => Math.round(tuning()[key] * scale),
+    set: v => setTuning(key, v / scale),
+  };
+}
+
+/** Asks for a picture and keeps a copy in the profile's Theme folder, one at a time, so moving or
+ *  deleting the original never leaves the wall bare (HomeTheme.keep). */
+async function choosePicture() {
+  const picker = Cc["@mozilla.org/filepicker;1"].createInstance(Ci.nsIFilePicker);
+  picker.init(window.browsingContext, "Choose a picture", Ci.nsIFilePicker.modeOpen);
+  picker.appendFilters(Ci.nsIFilePicker.filterImages);
+  const result = await new Promise(resolve => picker.open(resolve));
+  if (result != Ci.nsIFilePicker.returnOK || !picker.file) {
+    return;
+  }
+  const folder = PathUtils.join(PathUtils.profileDir, "Theme");
+  const source = picker.file.path;
+  let target = source;
+  if (!source.toLowerCase().startsWith(folder.toLowerCase())) {
+    try {
+      await IOUtils.makeDirectory(folder, { ignoreExisting: true });
+      for (const old of await IOUtils.getChildren(folder)) {
+        if (PathUtils.filename(old).startsWith("home.")) {
+          await IOUtils.remove(old);
+        }
+      }
+      const name = picker.file.leafName;
+      const ext = name.includes(".") ? name.split(".").pop() : "img";
+      target = PathUtils.join(folder, `home.${ext}`);
+      await IOUtils.copy(source, target);
+    } catch (e) {
+      console.error("Settings: couldn't keep the picture", e);
+      return;
+    }
+  }
+  setPref("tranduil.home.image", target);
+  render();
+}
+
 /* ---------- the sections ---------- */
 
 const SECTIONS = [
@@ -235,6 +323,34 @@ const SECTIONS = [
     ],
   },
   {
+    // Search's Settings › Themes (ThemesPage.swift, HomeTheme.swift): a wall behind the blank tab.
+    id: "themes",
+    title: "Themes",
+    icon: G + "color-picker-20.svg",
+    groups: [
+      {
+        rows: [
+          pick("Behind the blank tab", "tranduil.home.theme",
+            [["Off", "off"], ["Solid colour", "solid"], ["Gradient", "gradient"], ["Image", "custom"]], {
+              seg: true,
+              def: "off",
+              get: () => homeTheme(),
+              detail: () => homeTheme() == "off" ? "The blank tab stays plain." : null,
+            }),
+          colour("Colour", "solid", { when: () => homeTheme() == "solid" }),
+          colour("From", "gradientA", { when: () => homeTheme() == "gradient" }),
+          colour("To", "gradientB", { when: () => homeTheme() == "gradient" }),
+          slider("Angle", "angle", 0, 360, "°", { when: () => homeTheme() == "gradient" }),
+          button("Picture", "Choose…", () => choosePicture(), {
+            when: () => homeTheme() == "custom",
+            detail: () => getPref("tranduil.home.image", "") ? "A copy is kept inside Tranduil." : "None chosen yet.",
+          }),
+          slider("Intensity", "intensity", 0, 100, "%", { scale: 100, when: () => homeTheme() != "off" }),
+        ],
+      },
+    ],
+  },
+  {
     id: "tabs",
     title: "Tabs",
     icon: B + "tab.svg",
@@ -342,6 +458,39 @@ const SECTIONS = [
     icon: B + "tabs.svg",
     groups: [
       {
+        // Search's Arc rows (SettingsIndex.swift:811-816, Settings.swift:1286-1300).
+        rows: [
+          {
+            type: "button",
+            label: "Set Up Like Arc",
+            detail: "Tabs on the left, spaces, a floating field for new tabs, Shift-click to peek, and tabs that close after 12 hours",
+            prefs: ["tranduil.arc.before", "tranduil.spaces.on", "zen.tabs.vertical", "zen.tabs.vertical.right-side", "zen.view.sidebar-expanded",
+              "zen.urlbar.replace-newtab", "tranduil.tabs.closeAfter.hours", "zen.glance.activation-modifiers",
+              "zen.glance.open-essential-external-links"],
+            text: () => likeArc().undoable ? "Undo" : likeArc().set ? "Set up" : "Set Up",
+            disabled: () => !likeArc().undoable && likeArc().set,
+            action: () => {
+              likeArc().undoable ? likeArc().undo() : likeArc().setUp();
+              render();
+            },
+          },
+          button("Bring Arc's spaces and pins over", "Bring Over…", () => {
+            lazy.MigrationUtils.showMigrationWizard(window, {
+              entrypoint: lazy.MigrationUtils.MIGRATION_ENTRYPOINTS.PREFERENCES,
+              migratorKey: "arc",
+            });
+          }, { icon: B + "import.svg", detail: "Your spaces, pinned tabs and folders, read from Arc on this PC" }),
+        ],
+      },
+      {
+        rows: [
+          // Search's Spaces switch (SettingsIndex.swift:818); Tranduil's spaces are Zen's.
+          sw("Spaces", "tranduil.spaces.on", {
+            detail: "Separate sets of tabs, switched from the foot of the column or with a swipe",
+          }),
+        ],
+      },
+      {
         title: "Opening and starting",
         rows: [
           pick("When Tranduil opens", "browser.startup.page",
@@ -351,6 +500,17 @@ const SECTIONS = [
     ],
     advanced: [
       sw("Go back to the pinned page when a pin is opened again", "zen.pinned-tab-manager.restore-pinned-tabs-to-pinned-url"),
+      // Search's More for spaces (SettingsIndex.swift:829-845).
+      sw("One button per space", "tranduil.spaces.buttons", {
+        detail: "Every space beside the bookmarks, one click away",
+      }),
+      sw("Other spaces as dots", "tranduil.spaces.dots", {
+        detail: "The space you're in keeps its icon",
+      }),
+      sw("A + after the last space", "tranduil.spaces.plus", {
+        def: true,
+        detail: "Makes a new space, as New Space… in the space's menu does",
+      }),
     ],
   },
   { separator: true },
@@ -378,6 +538,20 @@ const SECTIONS = [
       {
         title: "Blocking",
         rows: [
+          // Search's Shield (SettingsIndex.swift:1059, ShieldSettings.swift), with its own list.
+          sw("Block ads and trackers", "tranduil.shield.on", {
+            def: true,
+            detail: "Stops companies that only track you, before the page asks for them",
+          }),
+          {
+            type: "sites",
+            label: "Sites it's off for",
+            detail: "Includes subdomains. Open pages change when reloaded.",
+            prefs: ["tranduil.shield.paused"],
+            when: () => getPref("tranduil.shield.on", true),
+            get: () => shieldPaused(),
+            set: list => setPref("tranduil.shield.paused", JSON.stringify([...new Set(list)].sort())),
+          },
           pick("Block trackers", "browser.contentblocking.category",
             [["Standard", "standard"], ["Strict", "strict"]], { seg: true, def: "standard",
               detail: "Strict also blocks trackers inside pages and fingerprinting. A few sites may break." }),
@@ -688,8 +862,51 @@ function control(row) {
           h("button", { class: "pic", selected: value === v, role: "radio", "aria-checked": String(value === v), onclick: () => change(value) },
             h("span", { class: `art ${art}` }, h("span", { class: "col" }), h("span", { class: "card-art" })),
             label)));
-    case "button":
-      return h("button", { class: "pill", onclick: () => row.action() }, row.text);
+    case "button": {
+      const text = typeof row.text == "function" ? row.text() : row.text;
+      const disabled = typeof row.disabled == "function" ? row.disabled() : !!row.disabled;
+      return h("button", { class: "pill", disabled, onclick: () => row.action() }, text);
+    }
+    case "sites": {
+      // Search's "Sites it's off for": a site typed and added, each listed with Remove.
+      const { normalizedHost } = ChromeUtils.importESModule("chrome://browser/content/zen-styles/tranduil-shield-rules.sys.mjs");
+      const field = h("input", { type: "text", class: "site-field", placeholder: "example.com", "aria-label": "Site" });
+      const add = h("button", { class: "pill" }, "Add");
+      const adding = () => {
+        const host = normalizedHost(field.value);
+        add.disabled = !host || v.includes(host);
+        return add.disabled ? null : host;
+      };
+      field.addEventListener("input", adding);
+      const commit = () => {
+        const host = adding();
+        if (host) {
+          change([...v, host]);
+        }
+      };
+      field.addEventListener("keydown", e => e.key == "Enter" && commit());
+      add.addEventListener("click", commit);
+      add.disabled = true;
+      return h("div", { class: "sites" },
+        h("div", { class: "site-add" }, field, add),
+        v.map(host => h("div", { class: "site" }, h("span", {}, host),
+          h("button", { class: "pill", onclick: () => change(v.filter(x => x != host)) }, "Remove"))));
+    }
+    case "colour": {
+      const input = h("input", { type: "color", class: "colour", "aria-label": row.label });
+      input.value = String(v).toLowerCase();
+      input.addEventListener("change", () => change(input.value));
+      return input;
+    }
+    case "slider": {
+      // Moved freely, kept when let go, as Search's ThemeSlider.
+      const input = h("input", { type: "range", class: "slider", min: row.min, max: row.max, "aria-label": row.label });
+      input.value = v;
+      const value = h("span", { class: "slider-value" }, `${v}${row.unit}`);
+      input.addEventListener("input", () => (value.textContent = `${input.value}${row.unit}`));
+      input.addEventListener("change", () => change(Number(input.value)));
+      return h("div", { class: "slider-row" }, input, value);
+    }
     case "stepper":
       return h("div", { class: "stepper" },
         h("button", { "aria-label": "Smaller", onclick: () => change(Math.max(row.min, v - row.step)) }, "−"),
@@ -713,7 +930,12 @@ function sectionOf(row) {
 }
 
 function card(rows) {
-  return h("div", { class: "card" }, rows.map(rowElement));
+  return h("div", { class: "card" }, rows.filter(shown).map(rowElement));
+}
+
+/** A row that only applies to one choice (the wall's colours, say) shows with it. */
+function shown(row) {
+  return !row.when || row.when();
 }
 
 async function loadRows(rows) {

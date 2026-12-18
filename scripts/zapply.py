@@ -753,11 +753,19 @@ def add_content_file(zen: Path, name: str, text: str) -> None:
 WINDOW_SCRIPTS = ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js", "tranduil-field.js",
                   "tranduil-options.js", "tranduil-column.js", "tranduil-keys.js",
                   "tranduil-tabmenu.js", "tranduil-pagemenu.js", "tranduil-dusk.js",
-                  "tranduil-veil.js", "tranduil-split.js", "tranduil-menu.js")
+                  "tranduil-veil.js", "tranduil-split.js", "tranduil-menu.js", "tranduil-spacebar.js",
+                  "tranduil-wall.js", "tranduil-shield.js", "tranduil-welcome.js",
+                  "tranduil-splitpick.js")
 SETTINGS_FILES = ("tranduil-settings.xhtml", "tranduil-settings.css", "tranduil-settings.mjs")
 SYNC_FILES = ("tranduil-sync-merge.sys.mjs", "tranduil-sync.sys.mjs")
 DUSK_FILES = ("tranduil-dusk-page.sys.mjs", "tranduil-dusk-child.sys.mjs", "tranduil-dusk.sys.mjs")
 VEIL_FILES = ("tranduil-veil-page.sys.mjs", "tranduil-veil-child.sys.mjs", "tranduil-veil.sys.mjs")
+SPACEBAR_FILES = ("tranduil-spacebar.sys.mjs",)
+WALL_FILES = ("tranduil-wall.sys.mjs",)
+SHIELD_FILES = ("tranduil-shield-rules.sys.mjs", "tranduil-shield-child.sys.mjs", "tranduil-shield.sys.mjs")
+ARC_FILES = ("tranduil-arc.sys.mjs", "tranduil-arc-prefs.sys.mjs")
+WELCOME_FILES = ("tranduil-welcome.xhtml", "tranduil-welcome.css", "tranduil-welcome.mjs")
+SPLITPICK_FILES = ("tranduil-splitpick.sys.mjs",)
 
 
 def apply(zen: Path = ZEN) -> None:
@@ -778,6 +786,18 @@ def apply(zen: Path = ZEN) -> None:
         add_content_file(zen, name, (ROOT / "zen" / "dusk" / name).read_text(encoding="utf-8"))
     for name in VEIL_FILES:
         add_content_file(zen, name, (ROOT / "zen" / "veil" / name).read_text(encoding="utf-8"))
+    for name in SPACEBAR_FILES:
+        add_content_file(zen, name, (ROOT / "zen" / "spacebar" / name).read_text(encoding="utf-8"))
+    for name in WALL_FILES:
+        add_content_file(zen, name, (ROOT / "zen" / "wall" / name).read_text(encoding="utf-8"))
+    for name in SHIELD_FILES:
+        add_content_file(zen, name, (ROOT / "zen" / "shield" / name).read_text(encoding="utf-8"))
+    for name in ARC_FILES:
+        add_content_file(zen, name, (ROOT / "zen" / "arc" / name).read_text(encoding="utf-8"))
+    for name in WELCOME_FILES:
+        add_content_file(zen, name, (ROOT / "zen" / "welcome" / name).read_text(encoding="utf-8"))
+    for name in SPLITPICK_FILES:
+        add_content_file(zen, name, (ROOT / "zen" / "splitpick" / name).read_text(encoding="utf-8"))
 
 
 def main() -> int:
