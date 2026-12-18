@@ -59,8 +59,24 @@ darkening is on and measures from inside, before the first frame, as Search's sc
 frame. Checked headless 17 Dec 2026, by the drawn page's pixels: a light page goes dark in its own
 colours with its picture untouched; a dark page is left alone; Ctrl+Shift+D switches the site off
 and on and is kept; the pause puts every page back and says so; the setting off, and Tranduil set
-to Light, darken nothing. Not done: the shade under the page past its end, a site card switch, and
-watching a page again after it moves to an address of its own (history.pushState).
+to Light, darken nothing.
+
+The shade past the page's end (Dusk.underPage, #171717): Firefox fills that place with the page's
+canvas colour, raw. In the colours it is already the page's own darkened ground (22,22,22 on a
+white page; Firefox's dark default, 28,27,34, on a page with no ground at all). Under the filter it
+was white: the root now has #171717 under its ground, which is drawn over it as a lightened
+picture, so the page looks as before (19,19,19) and the fill reads 23,23,23. A root with a picture
+of its own keeps it and has only its colour set, as before.
+
+Darken This Site, the site card's switch with its key (SiteCard.swift:531-537), is on the tab's
+menu after Keep This Site Awake until Tranduil has a site card; only while dark pages can do
+something, as Search's.
+
+A darkened page that moves to another address of its own (history.pushState, a fragment) is
+watched again for a while (Tab.swift:1866-1870). One difference: Search also asks that the path
+stay the same, which leaves out the very pushState its comment describes; here any move within
+the page counts. Checked headless 19 Dec 2026: content added after a late pushState is darkened;
+before, it stayed white.
 
 ## The menu button
 

@@ -832,6 +832,12 @@ var tranduilDuskPage = function (config) {
   // they embed.
   var native = !framed && ours() && typeof config.known === 'boolean' ? config.known : undefined;
   var shown = false, told = null, ground = '#fff';
+  // The shade under the page, where a scroll past its end shows (Search's
+  // underPage): the white a light page left there, turned over as the
+  // filter turns it. Firefox fills that place with the canvas's colour,
+  // which the filter on the root doesn't reach; a root with a picture of
+  // its own keeps it, and only its colour is set.
+  var UNDER = '#171717', pictured = false;
 
   // What is kept as the site made it: the pictures, and what the page
   // marks as good as one (see scan).
@@ -904,7 +910,13 @@ var tranduilDuskPage = function (config) {
     // Only when it says something else: rewriting a sheet, even with what
     // it already says, has the page's whole style worked out again, and
     // this runs every frame a page grows while it loads.
-    var text = filtering ? turned + '@media screen { html { background-color: ' + ground + ' !important; } }' : '';
+    // Under the filter the root's colour is the shade, and its ground is
+    // drawn over it as a picture, lightened, so the page turns over as
+    // before and a scroll past its end shows the shade, not white.
+    var under = pictured ? 'background-color: ' + ground + ' !important;'
+      : 'background-color: ' + UNDER + ' !important; background-image: linear-gradient(' + ground + ', ' + ground + ') !important;'
+        + ' background-size: auto !important; background-repeat: repeat !important; background-blend-mode: lighten !important;';
+    var text = filtering ? turned + '@media screen { html { ' + under + ' } }' : '';
     if (text !== written) { written = text; sheet.replaceSync(text); }
     if (paint) paint.show(painted);
     if (shown && paint && !paint.started() && ready()) paint.start(apply);
@@ -997,6 +1009,7 @@ var tranduilDuskPage = function (config) {
       var top = getComputedStyle(root).backgroundColor;
       var body = doc.body ? getComputedStyle(doc.body).backgroundColor : '';
       ground = opaque(top) ? top : (body && opaque(body) ? body : '#fff');
+      pictured = getComputedStyle(root).backgroundImage !== 'none';
       sheet.disabled = false;
     }
     native = dark;

@@ -1732,3 +1732,36 @@ def test_the_address_is_edited_in_the_live_tab_across_the_top_as_searchs():
     block = look[look.index("/* The address in the tab you're on"):]
     for part in ("#urlbar[tranduil-in-tab]", "[tranduil-editing]", "340px", "12.5px", "--tr-intab-left"):
         assert part in block, part
+
+def test_the_shade_past_a_filtered_page_is_searchs():
+    """Search's underPageBackgroundColor (Dusk.swift:205, 772): a scroll past a darkened page's end
+    shows #171717, not the white the page left there. Firefox fills that place with the page's
+    canvas colour, which the root's filter doesn't reach, so under the filter the root is given
+    #171717 with the page's ground drawn over it, lightened, as a picture that covers it."""
+    page = (ROOT / "zen" / "dusk" / "tranduil-dusk-page.sys.mjs").read_text(encoding="utf-8")
+    assert "var UNDER = '#171717'," in page
+    assert "background-color: ' + UNDER + ' !important; background-image: linear-gradient(' + ground + ', ' + ground + ') !important;" in page
+    assert "background-blend-mode: lighten !important;" in page
+    # A root with a picture of its own keeps it: only its colour is set, as before.
+    assert "pictured = getComputedStyle(root).backgroundImage !== 'none';" in page
+
+def test_a_page_moved_by_push_state_is_watched_again_as_searchs():
+    """Search's Tab.swift:1866-1870: a darkened page that moves to another address of its own
+    (history.pushState) has what it draws for it looked at again, for a while."""
+    window = (ROOT / "zen" / "tranduil-dusk.js").read_text(encoding="utf-8")
+    assert "addTabsProgressListener" in window and "LOCATION_CHANGE_SAME_DOCUMENT" in window
+    assert 'sendAsyncMessage("Dusk:Again")' in window
+    # Window scripts run before gBrowser exists.
+    top = window.split('window.addEventListener("load"', 1)[0]
+    assert "gBrowser.add" not in top
+    child = (ROOT / "zen" / "dusk" / "tranduil-dusk-child.sys.mjs").read_text(encoding="utf-8")
+    assert 'case "Dusk:Again":' in child and "__tranduilHold.dusk.again()" in child
+
+def test_darken_this_site_is_a_switch_on_the_tab_as_searchs():
+    """Search's site card switch, Darken This Site with its key (SiteCard.swift:531-537, 694-718),
+    here on the tab's menu with the card's other switches until Tranduil has a site card."""
+    menu = (ROOT / "zen" / "tranduil-tabmenu.js").read_text(encoding="utf-8")
+    assert 'item("tranduil-tab-dusk", "Darken This Site"' in menu
+    assert '"tranduil-tab-awake", "tranduil-tab-dusk", "tranduil-tab-copy"' in menu
+    assert 'dusk.setAttribute("acceltext", "Ctrl+Shift+D")' in menu
+    assert "TranduilDuskUI?.can(browser)" in menu
