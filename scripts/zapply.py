@@ -120,7 +120,11 @@ PREFS: dict[str, object] = {
     "zen.view.sidebar-expanded.max-width": 440,
     # Search's "+ New tab" row sits under the tabs.
     "zen.view.show-newtab-button-top": False,
+    # Only the swipe closes a tab a link opened, as in Search (tranduil-swipe.js); Zen's own also
+    # closed it on the back button, Alt+Left and a mouse's back button.
+    "zen.tabs.close-on-back-with-no-history": False,
     # Zen extras Search doesn't have.
+    "zen.downloads.download-animation": False,  # Search's flight is off unless asked for (DownloadFlight.swift)
     "zen.mediacontrols.enabled": False,  # Search's own rows stand there (tranduil-player.js)
     "zen.view.show-clear-tabs-button": False,
     "zen.view.show-scroll-to-selected-tab": False,
@@ -759,7 +763,8 @@ WINDOW_SCRIPTS = ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js", "
                   "tranduil-veil.js", "tranduil-split.js", "tranduil-menu.js", "tranduil-spacebar.js",
                   "tranduil-wall.js", "tranduil-shield.js", "tranduil-welcome.js",
                   "tranduil-splitpick.js", "tranduil-undoclose.js",
-                  "tranduil-player.js")
+                  "tranduil-player.js", "tranduil-unread.js", "tranduil-swipe.js",
+                  "tranduil-downloads.js", "tranduil-sidepanel.js")
 SETTINGS_FILES = ("tranduil-settings.xhtml", "tranduil-settings.css", "tranduil-settings.mjs")
 SYNC_FILES = ("tranduil-sync-merge.sys.mjs", "tranduil-sync.sys.mjs")
 DUSK_FILES = ("tranduil-dusk-page.sys.mjs", "tranduil-dusk-child.sys.mjs", "tranduil-dusk.sys.mjs")
@@ -770,6 +775,10 @@ SHIELD_FILES = ("tranduil-shield-rules.sys.mjs", "tranduil-shield-child.sys.mjs"
 ARC_FILES = ("tranduil-arc.sys.mjs", "tranduil-arc-prefs.sys.mjs")
 WELCOME_FILES = ("tranduil-welcome.xhtml", "tranduil-welcome.css", "tranduil-welcome.mjs")
 SPLITPICK_FILES = ("tranduil-splitpick.sys.mjs",)
+UNREAD_FILES = ("tranduil-unread.sys.mjs",)
+SWIPE_FILES = ("tranduil-swipe.sys.mjs",)
+DOWNLOADS_FILES = ("tranduil-downloads.sys.mjs",)
+SIDEPANEL_FILES = ("tranduil-sidepanel.sys.mjs",)
 
 
 def apply(zen: Path = ZEN) -> None:
@@ -802,6 +811,14 @@ def apply(zen: Path = ZEN) -> None:
         add_content_file(zen, name, (ROOT / "zen" / "welcome" / name).read_text(encoding="utf-8"))
     for name in SPLITPICK_FILES:
         add_content_file(zen, name, (ROOT / "zen" / "splitpick" / name).read_text(encoding="utf-8"))
+    for name in UNREAD_FILES:
+        add_content_file(zen, name, (ROOT / "zen" / "unread" / name).read_text(encoding="utf-8"))
+    for name in SWIPE_FILES:
+        add_content_file(zen, name, (ROOT / "zen" / "swipe" / name).read_text(encoding="utf-8"))
+    for name in DOWNLOADS_FILES:
+        add_content_file(zen, name, (ROOT / "zen" / "downloads" / name).read_text(encoding="utf-8"))
+    for name in SIDEPANEL_FILES:
+        add_content_file(zen, name, (ROOT / "zen" / "sidepanel" / name).read_text(encoding="utf-8"))
 
 
 def main() -> int:
