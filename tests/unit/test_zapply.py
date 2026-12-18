@@ -1681,6 +1681,32 @@ def test_a_hover_card_shows_a_tabs_page_as_searchs():
     assert on.index("refusal(tab, anchor)") < on.index("clearTimeout(leaving);\n    leaving = null;")
 
 
+def test_coding_agents_may_use_tranduil_as_searchs():
+    """AgentControl.swift, AgentBanner.swift and search-mcp: off until switched on; each connection asks."""
+    assert zapply.AGENTS_FILES == ("tranduil-agent-rules.sys.mjs", "tranduil-agents.sys.mjs", "tranduil-agent-child.sys.mjs")
+    assert "tranduil-agents.js" in zapply.WINDOW_SCRIPTS
+    assert zapply.PREFS["tranduil.agents.enabled"] is False
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert '"Let coding agents use Tranduil"' in settings and '"tranduil.agents.enabled"' in settings
+    service = (ROOT / "zen" / "agents" / "tranduil-agents.sys.mjs").read_text(encoding="utf-8")
+    # Loopback only, a secret first, and the file in the user's own folder.
+    for part in ("server.init(-1, true", "sameSecret(", '"Agent"', "mayLoad(", "LIMITS.letGo", "onDownloadAdded"):
+        assert part in service, part
+    window = (ROOT / "zen" / "tranduil-agents.js").read_text(encoding="utf-8")
+    for part in ("wants to use Tranduil", '"Let it see my open tabs"', '"Don\'t Allow All"', '"Don\'t Allow"',
+                 '"Allow"', '"Stop"', "MOZ_SOURCE_MOUSE"):
+        assert part in window, part
+    menu = (ROOT / "zen" / "tranduil-menu.js").read_text(encoding="utf-8")
+    assert 'item("Stop Agent"' in menu
+    network = (ROOT / "docs" / "network.md").read_text(encoding="utf-8")
+    assert "127.0.0.1" in network and "coding agent" in network.lower()
+    client = (ROOT / "tranduil-mcp").read_text(encoding="utf-8")
+    for tool in ('"open_tab"', '"outline_page"', '"read_section"', '"find_in_page"', '"fill"', '"click"', '"type"',
+                 '"press"', '"wait_for"', '"navigate"', '"back"', '"forward"', '"read_page"', '"scroll"',
+                 '"list_tabs"', '"close_tab"', '"disconnect"'):
+        assert tool in client, tool
+
+
 def test_a_narrow_live_tab_across_the_top_shows_its_cross_after_a_rest_as_searchs():
     # TabBar.swift:1034-1061, 1195-1201 and 1224-1253, SideIcons.swift:236: a tab across the top too narrow for a
     # title is its mark alone; the tab you're on, once the pointer has rested 0.5 on it, shows the 15 cross in

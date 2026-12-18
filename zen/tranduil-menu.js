@@ -221,6 +221,9 @@
     SEP,
     item("Close Tab", "cmd_close"),
     item("Close Window", "cmd_closeWindow"),
+    // A coding agent connected: Stop, one click away (StopAgentMenuItem; tranduil-agents.js).
+    { ...SEP_ITEM, when: () => !!window.TranduilAgentsUI?.any() },
+    item("Stop Agent", () => window.TranduilAgentsUI.stopAll(), { when: () => !!window.TranduilAgentsUI?.any() }),
   ];
 
   const EDIT = () => [
