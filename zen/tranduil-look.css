@@ -3153,6 +3153,11 @@ tab-group:not([split-view-group]) > .tab-group-label-container[tranduil-renaming
 #tranduil-profile-button {
   order: -2 !important;
 }
+/* With it there, the foot's doors stand together from the column's start, as Search's HStack, not
+ * spread to both ends as Zen's foot is; one button per space keeps its centred row. */
+#zen-sidebar-foot-buttons:not([tranduil-spacebar="buttons"]):has(> #tranduil-profile-button:not([hidden])) {
+  justify-content: flex-start !important;
+}
 #tranduil-profile-button > .toolbarbutton-icon,
 #tranduil-profile-button > .toolbarbutton-text {
   display: none !important;
