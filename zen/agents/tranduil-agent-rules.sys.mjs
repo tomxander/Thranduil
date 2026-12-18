@@ -163,10 +163,69 @@ export function secretField({ type, autocomplete } = {}) {
   return words.some(w => w.startsWith("cc-") || w == "one-time-code" || w == "current-password" || w == "new-password");
 }
 
-/** The name a client gives itself, as shown in the question: plain, short, its own word. */
+/** The name a client gives itself, as shown in the question: printable, short, never empty, and
+ *  no quotation marks of its own (the question puts it in quotes). */
 export function clientName(text) {
-  const plain = [...String(text ?? "")].filter(c => !/[\p{C}]/u.test(c)).join("").replace(/\s+/g, " ").trim();
-  return plain ? [...plain].slice(0, 40).join("") : "A coding agent";
+  const plain = [...String(text ?? "")].filter(c => !/[\p{C}“”"]/u.test(c)).join("").replace(/\s+/g, " ").trim();
+  return plain ? [...plain].slice(0, 40).join("") : "A program";
+}
+
+// Named like a password, a code or a token (Search's AgentRules.url).
+const SECRET_NAME = /pass|pwd|^pw\d*$|^p$|^pwd?\d*$|mdp|kennwort|contrase|senha|parol|wachtwoord|losen|salasana|haslo|otp|code|token|secret|auth|key|session|sig|cvc|cvv|card|pin$/i;
+
+function redactPairs(text) {
+  return text.split("&").map(pair => {
+    const at = pair.indexOf("=");
+    if (at < 0) {
+      return pair;
+    }
+    let name = pair.slice(0, at);
+    try {
+      name = decodeURIComponent(name.replace(/\+/g, " "));
+    } catch (e) {
+      // Kept as it is.
+    }
+    return pair.slice(at + 1) && SECRET_NAME.test(name) ? `${pair.slice(0, at)}=redacted` : pair;
+  }).join("&");
+}
+
+/** An address as an agent is given it: the values of anything in its query or fragment named like a
+ *  password, a code or a token taken out. A sign-in sent by GET, or a link back from one, carries
+ *  them there. */
+export function redactAddress(text) {
+  const href = String(text ?? "");
+  const hash = href.indexOf("#");
+  let head = hash < 0 ? href : href.slice(0, hash);
+  let fragment = hash < 0 ? null : href.slice(hash + 1);
+  const query = head.indexOf("?");
+  if (query >= 0) {
+    head = head.slice(0, query + 1) + redactPairs(head.slice(query + 1));
+  }
+  // access_token=… after the #, as OAuth hands it back.
+  if (fragment != null && fragment.includes("=")) {
+    fragment = redactPairs(fragment);
+  }
+  return fragment == null ? head : `${head}#${fragment}`;
+}
+
+/** Every address in a piece of text so redacted; a sentence's own full stop after it kept. */
+export function scrubbed(text) {
+  return String(text ?? "").replace(/[a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^\s"'<>]+/g, found => {
+    const tail = found.match(/[.,;:!?)]+$/)?.[0] ?? "";
+    return redactAddress(found.slice(0, found.length - tail.length)) + tail;
+  });
+}
+
+/** Text an agent may type: no control characters but tab and newline. ctrl+k is "\u000b" and
+ *  ctrl+y "\u0019" by another name. */
+export function typeable(text) {
+  return !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/.test(String(text ?? ""));
+}
+
+/** A click on the question counts only once it has been up half a second: a click already on its
+ *  way when it rose is not an answer (Search's isClick, `after`). */
+export function settled(shownAt, clickedAt) {
+  return clickedAt - shownAt >= 500;
 }
 
 /** The secret compared whole, the same time whatever matches. */

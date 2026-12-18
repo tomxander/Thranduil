@@ -302,10 +302,12 @@ export class TranduilAgentChild extends JSWindowActorChild {
     if (spot.refuse) {
       return spot;
     }
-    const utils = this.contentWindow.windowUtils;
-    utils.sendMouseEvent("mousemove", spot.x, spot.y, 0, 0, 0);
-    utils.sendMouseEvent("mousedown", spot.x, spot.y, 0, 1, 0);
-    utils.sendMouseEvent("mouseup", spot.x, spot.y, 0, 1, 0);
+    // Firefox's own mouse, at a point in this page (Window.synthesizeMouseEvent).
+    const win = this.contentWindow;
+    const mouse = win.MouseEvent.MOZ_SOURCE_MOUSE;
+    win.synthesizeMouseEvent("mousemove", spot.x, spot.y, { button: 0, clickCount: 0, inputSource: mouse });
+    win.synthesizeMouseEvent("mousedown", spot.x, spot.y, { button: 0, clickCount: 1, inputSource: mouse });
+    win.synthesizeMouseEvent("mouseup", spot.x, spot.y, { button: 0, clickCount: 1, inputSource: mouse });
     return { clicked: this.#handleOf.get(el) };
   }
 

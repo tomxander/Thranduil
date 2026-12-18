@@ -13,6 +13,7 @@
 (() => {
   const { TranduilAgents, TranduilAgentActor } =
     ChromeUtils.importESModule("chrome://browser/content/zen-styles/tranduil-agents.sys.mjs");
+  const { settled } = ChromeUtils.importESModule("chrome://browser/content/zen-styles/tranduil-agent-rules.sys.mjs");
   TranduilAgentActor.register();
   TranduilAgents.init();
   if (PrivateBrowsingUtils.isWindowPrivate(window)) {
@@ -24,10 +25,13 @@
   let card = null;
   let tabsTicked = false;
 
-  /** A real press of a hand: a mouse, a pen or a finger, never a key or a made-up event. */
+  /** A real press of a hand: a mouse, a pen or a finger, never a key or a made-up event; and on the
+   *  question, not in its first half second, when a click already on its way would land on it. */
   function byHand(event) {
     const sources = [MouseEvent.MOZ_SOURCE_MOUSE, MouseEvent.MOZ_SOURCE_PEN, MouseEvent.MOZ_SOURCE_TOUCH];
-    return event.isTrusted && event.detail > 0 && sources.includes(event.mozInputSource);
+    const onQuestion = question?.contains(event.target);
+    return event.isTrusted && event.detail > 0 && sources.includes(event.mozInputSource) &&
+      (!onQuestion || settled(question.shownAt, Date.now()));
   }
 
   function make(tag, className, text) {
@@ -85,6 +89,7 @@
     tabsTicked = false;
     question = make("div", "tranduil-agent-question");
     question.session = session;
+    question.shownAt = Date.now();
     question.setAttribute("role", "alertdialog");
     question.setAttribute("aria-label", `“${session.client}” wants to use Tranduil`);
 
@@ -178,11 +183,6 @@
     drawDots();
   }
 
-  const observer = () => draw();
-  Services.obs.addObserver(observer, "tranduil-agents-changed");
-  window.addEventListener("unload", () => Services.obs.removeObserver(observer, "tranduil-agents-changed"), { once: true });
-  window.addEventListener("resize", place);
-  gBrowser.tabContainer.addEventListener("TabSelect", place);
 
   /** For tranduil-menu.js: File › Stop Agent. */
   window.TranduilAgentsUI = {
@@ -193,5 +193,19 @@
       }
     },
   };
-  draw();
+  function start() {
+    const observer = () => draw();
+    Services.obs.addObserver(observer, "tranduil-agents-changed");
+    window.addEventListener("unload", () => Services.obs.removeObserver(observer, "tranduil-agents-changed"), { once: true });
+    window.addEventListener("resize", place);
+    gBrowser.tabContainer.addEventListener("TabSelect", place);
+    draw();
+  }
+
+  // gBrowser comes with the window's load.
+  if (document.readyState === "complete") {
+    start();
+  } else {
+    window.addEventListener("load", start, { once: true });
+  }
 })();

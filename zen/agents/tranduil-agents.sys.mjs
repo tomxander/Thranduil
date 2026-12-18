@@ -18,7 +18,7 @@
  * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
 
 import {
-  Consent, Gate, LIMITS, address, mayLoad, key, clientName, sameSecret,
+  Consent, Gate, LIMITS, address, mayLoad, key, clientName, sameSecret, redactAddress, scrubbed, typeable,
 } from "chrome://browser/content/zen-styles/tranduil-agent-rules.sys.mjs";
 
 const lazy = {};
@@ -497,7 +497,7 @@ class AgentService {
   /** The tab a page handle names, if it may be used that way; a private one is never found. */
   #tab(session, handle, use) {
     const tab = session.pages.get(String(handle ?? ""))?.deref();
-    if (!tab || tab.closing || !tab.linkedBrowser || lazy.PrivateBrowsingUtils.isWindowPrivate(tab.ownerGlobal)) {
+    if (!tab || tab.closing || !tab.linkedBrowser || lazy.PrivateBrowsingUtils.isWindowPrivate(tab.ownerDocument?.defaultView)) {
       session.pages.delete(String(handle ?? ""));
       throw new Refusal("stale_page", `No page “${handle ?? ""}”`, "Use list_tabs or open_tab.");
     }
@@ -533,14 +533,17 @@ class AgentService {
       if (e instanceof Refusal) {
         throw e;
       }
-      throw new Refusal("not_ready", "The page went away meanwhile", "Wait for it with wait_for.");
+      if (e?.name == "AbortError" || /destroy/i.test(String(e?.message))) {
+        throw new Refusal("not_ready", "The page went away meanwhile", "Wait for it with wait_for.");
+      }
+      throw new Refusal("internal", String(e?.message ?? e));
     }
   }
 
   #describe(session, tab) {
     const browser = tab.linkedBrowser;
     return {
-      page: session.handle(tab), url: browser.currentURI?.spec ?? "", title: tab.label,
+      page: session.handle(tab), url: redactAddress(browser.currentURI?.spec ?? ""), title: scrubbed(tab.label),
       own: session.own.has(tab), loading: !!browser.webProgress?.isLoadingDocument,
     };
   }
@@ -594,7 +597,7 @@ class AgentService {
       case "close": {
         const tab = this.#tab(session, m.page, "drive");
         session.pages.delete(String(m.page));
-        tab.ownerGlobal.gBrowser.removeTab(tab, { animate: true });
+        tab.ownerDocument.defaultView.gBrowser.removeTab(tab, { animate: true });
         return { closed: String(m.page) };
       }
       case "see":
@@ -603,6 +606,12 @@ class AgentService {
       case "controls": {
         const tab = this.#tab(session, m.page, "read");
         const result = await this.#ask(tab, verb, m);
+        // Secret-looking values taken out of every address the page's words carry.
+        for (const field of ["outline", "text", "found", "controls", "title"]) {
+          if (typeof result?.[field] == "string") {
+            result[field] = scrubbed(result[field]);
+          }
+        }
         return { ...this.#describe(session, tab), ...result };
       }
       case "click":
@@ -611,6 +620,9 @@ class AgentService {
       case "pick":
       case "scroll": {
         const tab = this.#tab(session, m.page, "drive");
+        if (verb == "type" && !typeable(m.text)) {
+          throw new Refusal("bad_text", "That text has control characters", "Letters, tab and newline only.");
+        }
         const before = tab.linkedBrowser.currentURI?.spec;
         const result = await this.#ask(tab, verb, m);
         if (result?.refuse) {
@@ -718,6 +730,10 @@ class AgentService {
   /** Until text, a control by role and name, the address or the title holds (gone: until not). */
   async #waitFor(session, m) {
     const tab = this.#tab(session, m.page, "read");
+    if (!session.own.has(tab) && (m.text != null || m.role != null || m.name != null)) {
+      throw new Refusal("bad_condition", "On the person's tab, only url",
+        "Open the address in a tab of your own to wait on its content.");
+    }
     const until = Date.now() + Math.min(Math.max(Number(m.timeout) || 10, 1), 120) * 1000;
     const gone = !!m.gone;
     const plain = m.text == null && m.url == null && m.role == null && m.name == null;

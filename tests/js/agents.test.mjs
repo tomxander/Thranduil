@@ -3,7 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  Consent, address, mayLoad, key, secretField, Gate, LIMITS, clientName, sameSecret,
+  Consent, address, mayLoad, key, secretField, Gate, LIMITS, clientName, sameSecret, redactAddress, scrubbed,
+  typeable, settled,
 } from "../../zen/agents/tranduil-agent-rules.sys.mjs";
 
 test("a connection says hello once, then waits for your answer", () => {
@@ -96,7 +97,8 @@ test("the gate: 16 at most, and quiet for 10 seconds after a refusal", () => {
 test("a client's name is short plain text", () => {
   assert.equal(clientName("Claude Code"), "Claude Code");
   assert.equal(clientName("  x\u202Ey\n "), "xy");
-  assert.equal(clientName(""), "A coding agent");
+  assert.equal(clientName('“Claude” "Code"'), "Claude Code");
+  assert.equal(clientName(""), "A program");
   assert.equal(clientName("a".repeat(80)).length, 40);
 });
 
@@ -105,4 +107,24 @@ test("the secret is compared whole", () => {
   assert.equal(sameSecret("abc123", "abc124"), false);
   assert.equal(sameSecret("abc", "abc123"), false);
   assert.equal(sameSecret(undefined, "abc"), false);
+});
+
+test("an address as an agent is given it: passwords, codes and tokens redacted, as Search's", () => {
+  assert.equal(redactAddress("https://a.com/done?who=Ada&pw=hunter2&news=on"),
+    "https://a.com/done?who=Ada&pw=redacted&news=on");
+  assert.equal(redactAddress("https://a.com/cb#access_token=abc&state=1"), "https://a.com/cb#access_token=redacted&state=1");
+  assert.equal(redactAddress("https://a.com/?q=cats&page=2"), "https://a.com/?q=cats&page=2");
+  assert.equal(redactAddress("https://a.com/?password="), "https://a.com/?password=");
+  assert.equal(scrubbed("Went to https://a.com/x?otp=123456. Then on."), "Went to https://a.com/x?otp=redacted. Then on.");
+});
+
+test("text an agent types has no control characters but tab and newline", () => {
+  assert.equal(typeable("hello\tworld\n"), true);
+  assert.equal(typeable("cut\u000b"), false);
+  assert.equal(typeable("yank\u0019"), false);
+});
+
+test("a click counts only once the question has been up half a second", () => {
+  assert.equal(settled(1000, 1400), false);
+  assert.equal(settled(1000, 1500), true);
 });
