@@ -923,7 +923,8 @@ LITTLE_FILES = ("tranduil-little.sys.mjs",)
 MARKDOWN_FILES = ("tranduil-markdown.sys.mjs", "tranduil-markdown-child.sys.mjs")
 PRIVATE_FILES = ("tranduil-private.sys.mjs",)
 PROFILES_FILES = ("tranduil-profiles.sys.mjs",)
-AGENTS_FILES = ("tranduil-agent-rules.sys.mjs", "tranduil-agents.sys.mjs", "tranduil-agent-child.sys.mjs")
+AGENTS_FILES = ("tranduil-agent-rules.sys.mjs", "tranduil-agents.sys.mjs", "tranduil-agent-child.sys.mjs",
+                "tranduil-agent-launcher.js")
 ARCHIVE_FILES = ("tranduil-archive.sys.mjs", "tranduil-archive.xhtml", "tranduil-archive.css", "tranduil-archive.mjs")
 
 

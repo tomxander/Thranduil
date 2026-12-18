@@ -19,7 +19,7 @@
 
 import {
   Consent, Gate, LIMITS, address, mayLoad, key, clientName, sameSecret, redactAddress, scrubbed, typeable,
-  shotWidth, paintedBoxes,
+  shotWidth, paintedBoxes, Trust, launcherRefusal, AGENT_PROGRAMS,
 } from "chrome://browser/content/zen-styles/tranduil-agent-rules.sys.mjs";
 
 const lazy = {};
@@ -167,6 +167,13 @@ class AgentService {
   #secret = null;
   #file = null;
   #gate = new Gate();
+  /** The agents you said to always allow (AgentTrust): in the profile, read once at start. */
+  trust = new Trust([], list => this.#saveTrust(list));
+  #worker = null;
+  #examined = new Map();
+  #nextExamine = 1;
+  /** For a headless check only, while Marionette drives Tranduil: programs to treat as an agent's own. */
+  programsForTest = null;
   #watch = null;
   #downloads = null;
   /** Every connection, in the order they came: asking, waiting their turn, or allowed. */
@@ -177,13 +184,78 @@ class AgentService {
       return;
     }
     this.inited = true;
-    Services.prefs.addObserver(PREF, () => this.#follow());
+    // Turning the setting off, or on, forgets everyone (AgentTrust.swift).
+    Services.prefs.addObserver(PREF, () => {
+      this.trust.forgetAll();
+      this.#follow();
+    });
+    this.#loadTrust();
     Services.obs.addObserver(() => this.#stopListening(), "quit-application-granted");
     this.#follow();
   }
 
   get on() {
     return Services.prefs.getBoolPref(PREF, false);
+  }
+
+  /* ---------- "Always allow" ---------- */
+
+  get #trustFile() {
+    return PathUtils.join(PathUtils.profileDir, "tranduil-agents-trusted.json");
+  }
+
+  async #loadTrust() {
+    try {
+      const list = await IOUtils.readJSON(this.#trustFile);
+      this.trust = new Trust(list, next => this.#saveTrust(next));
+    } catch (e) {
+      // None yet.
+    }
+    this.changed();
+  }
+
+  #saveTrust(list) {
+    const file = this.#trustFile;
+    const write = list.length
+      ? IOUtils.writeJSON(file, list.map(({ id, ...entry }) => entry), { tmpPath: file + ".tmp" })
+      : IOUtils.remove(file, { ignoreAbsent: true });
+    write.catch(e => console.error("Tranduil agents: who to always allow wasn't kept", e));
+    this.changed();
+  }
+
+  /** The programs an agent can be remembered as started by. */
+  get programs() {
+    let testing = false;
+    try {
+      testing = Cc["@mozilla.org/remote/marionette;1"].getService(Ci.nsIMarionette).running;
+    } catch (e) {
+      // No Marionette in this build.
+    }
+    return testing && Array.isArray(this.programsForTest) ? this.programsForTest : AGENT_PROGRAMS;
+  }
+
+  /** The program that started the client at the other end, by its signature: off the main thread. */
+  #examine(session) {
+    if (!this.#worker) {
+      this.#worker = new ChromeWorker("chrome://browser/content/zen-styles/tranduil-agent-launcher.js");
+      this.#worker.onmessage = event => {
+        const done = this.#examined.get(event.data?.id);
+        this.#examined.delete(event.data?.id);
+        done?.(event.data);
+      };
+      this.#worker.onerror = event => {
+        console.error("Tranduil agents: the launcher check failed", event.message);
+        for (const done of this.#examined.values()) {
+          done({ launcher: null, why: "the check failed" });
+        }
+        this.#examined.clear();
+      };
+    }
+    const id = this.#nextExamine++;
+    return new Promise(resolve => {
+      this.#examined.set(id, resolve);
+      this.#worker.postMessage({ id, clientPort: session.transport.port, serverPort: this.#server?.port });
+    });
   }
 
   /** The window side draws from this; it is told when anything changes. */
@@ -327,11 +399,19 @@ class AgentService {
   /* ---------- the question ---------- */
 
   /** Your answer, from a click in the window (tranduil-agents.js). */
-  answer(session, allow, { seesTabs = false, all = false } = {}) {
+  answer(session, allow, { seesTabs = false, all = false, always = false } = {}) {
     if (!session?.asking) {
       return;
     }
     session.consent.answer(allow, seesTabs);
+    // Remembered only as ticked, only when allowed, and only a program that can be; ticked again,
+    // whatever Stop suspended under its name is let in again next time.
+    if (allow && always) {
+      this.trust.resume(session.client);
+      if (!session.noAlways && this.trust.remember(session.client, session.launcher, Date.now(), this.programs)) {
+        console.info(`Tranduil agent: always allowed from now on: ${session.client}, started by ${session.launcher.path}, signed by ${session.launcher.signer}`);
+      }
+    }
     if (allow) {
       session.last = Date.now();
       session.busy = true;
@@ -376,6 +456,10 @@ class AgentService {
   /** Stop: from the card, File › Stop Agent, or the setting. Its tabs stay. */
   stop(session) {
     this.#gate.refused(Date.now());
+    // Stopped, let in without asking or not: asked again next time, until "Always allow" is ticked again.
+    if (session.allowed) {
+      this.trust.suspend(session.client, session.admittedBy);
+    }
     this.end(session, "you stopped it");
   }
 
@@ -472,13 +556,51 @@ class AgentService {
       this.end(session, "no window", { quiet: true });
       return;
     }
+    if (session.examining) {
+      reply(null, new Refusal("said_hello", REFUSALS.said_hello));
+      return;
+    }
     session.client = clientName(message.client);
     session.window = win;
-    session.helloed = true;
     session.waiting = (value, refusal) => reply(value, refusal);
-    if (!this.asking) {
-      session.consent.hello();
+    session.examining = true;
+    // Who started it, by its signature, away from the window; then let in if remembered, or asked.
+    this.#examine(session).then(seen => {
+      session.examining = false;
+      if (!this.sessions.includes(session) || session.consent.state != "connected") {
+        return;
+      }
+      session.launcher = seen?.launcher ?? null;
+      session.noAlways = launcherRefusal(session.launcher, this.programs);
+      if (!session.launcher && seen?.why) {
+        session.noAlways = `Tranduil couldn't tell which program started it (${seen.why})`;
+      }
+      this.#greet(session);
+    });
+  }
+
+  /** Let in at once if you said to always allow it and it still is what you said that to, checked afresh on
+   * every connection; or the question goes up, in its turn. */
+  #greet(session) {
+    const entry = this.trust.match(session.client, session.launcher, Date.now(), this.programs);
+    if (!entry || session.window.closed) {
+      session.helloed = true;
+      if (!this.asking) {
+        session.consent.hello();
+      }
+      this.changed();
+      return;
     }
+    session.consent.hello();
+    // Your tabs never without a click of yours in the question.
+    session.consent.answer(true, false);
+    session.auto = true;
+    session.admittedBy = entry.id;
+    this.trust.used(entry.id, session.launcher.path);
+    console.info(`Tranduil agent: allowed automatically: ${session.client}, started by ${session.launcher.path}`);
+    session.last = Date.now();
+    session.busy = true;
+    this.#release(session, { allowed: true, seesTabs: false, client: session.client, remembered: true });
     this.changed();
   }
 

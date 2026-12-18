@@ -91,6 +91,29 @@ function pick(label, pref, options, opts = {}) {
   };
 }
 
+const AGENTS_SWITCH = sw("Let coding agents use Tranduil", "tranduil.agents.enabled", {
+  detail: "Claude Code or Codex can ask to browse in tabs of its own, while you watch",
+});
+
+/** The coding agents you said to always allow, each with who signed the program that starts it, when it was
+ * last let in, and Forget. */
+function rememberedAgents() {
+  if (!getPref("tranduil.agents.enabled", false)) {
+    return [];
+  }
+  const { TranduilAgents } = ChromeUtils.importESModule("chrome://browser/content/zen-styles/tranduil-agents.sys.mjs");
+  const { Trust } = ChromeUtils.importESModule("chrome://browser/content/zen-styles/tranduil-agent-rules.sys.mjs");
+  const day = when => new Date(when).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return TranduilAgents.trust.remembered.map(entry => button(entry.client, "Forget", () => {
+    TranduilAgents.trust.forget(entry.id);
+    render();
+  }, {
+    icon: G + "security.svg",
+    detail: `${entry.suspended ? "Asked again since you stopped it" : "Allowed without asking"} · signed by ${entry.signer}` +
+      ` · last used ${day(entry.used)} · until ${day(Trust.expires(entry))}`,
+  }));
+}
+
 function button(label, text, action, opts = {}) {
   return { type: "button", label, text, action, ...opts };
 }
@@ -833,12 +856,11 @@ const SECTIONS = [
       },
       {
         title: "Developer",
-        rows: [
-          // Search's About › Developer (SettingsIndex.swift; docs/agents.md).
-          sw("Let coding agents use Tranduil", "tranduil.agents.enabled", {
-            detail: "Claude Code or Codex can ask to browse in tabs of its own, while you watch",
-          }),
-        ],
+        // Search's About › Developer (SettingsIndex.swift; docs/agents.md), and under the switch the agents
+        // you said to always allow, each with Forget (Settings.swift RememberedAgents).
+        get rows() {
+          return [AGENTS_SWITCH, ...rememberedAgents()];
+        },
       },
     ],
     advanced: [

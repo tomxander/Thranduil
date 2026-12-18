@@ -1694,7 +1694,7 @@ def test_a_hover_card_shows_a_tabs_page_as_searchs():
 
 def test_coding_agents_may_use_tranduil_as_searchs():
     """AgentControl.swift, AgentBanner.swift and search-mcp: off until switched on; each connection asks."""
-    assert zapply.AGENTS_FILES == ("tranduil-agent-rules.sys.mjs", "tranduil-agents.sys.mjs", "tranduil-agent-child.sys.mjs")
+    assert zapply.AGENTS_FILES[:3] == ("tranduil-agent-rules.sys.mjs", "tranduil-agents.sys.mjs", "tranduil-agent-child.sys.mjs")
     assert "tranduil-agents.js" in zapply.WINDOW_SCRIPTS
     assert zapply.PREFS["tranduil.agents.enabled"] is False
     settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
@@ -1858,4 +1858,24 @@ def test_windows_hello_is_asked_before_a_password_fills_as_searchs():
     assert '"sleep_notification"' in proof
     settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
     assert 'sw("Ask for Windows Hello before filling", "tranduil.passwords.askBeforeFill"' in settings
+
+def test_an_agent_can_be_always_allowed_by_the_program_that_started_it_as_searchs():
+    """AgentTrust.swift, AgentBanner.swift and Settings.swift RememberedAgents: offered only for Claude Code's own
+    claude.exe, signed by Anthropic, as Windows checks it; 30 days at most, 7 after last use; never with your tabs;
+    Stop asks again; forgotten in Settings, and when the switch is turned."""
+    assert "tranduil-agent-launcher.js" in zapply.AGENTS_FILES
+    worker = (ROOT / "zen" / "agents" / "tranduil-agent-launcher.js").read_text(encoding="utf-8")
+    for part in ("GetExtendedTcpTable", "CreateToolhelp32Snapshot", "GetProcessTimes", "QueryFullProcessImageNameW",
+                 "WinVerifyTrust", "WTD_REVOKE_NONE", "WTD_CACHE_ONLY_URL_RETRIEVAL", "CertGetNameStringW"):
+        assert part in worker, part
+    service = (ROOT / "zen" / "agents" / "tranduil-agents.sys.mjs").read_text(encoding="utf-8")
+    for part in ("new Trust(", ".suspend(", ".match(", "forgetAll()", "ChromeWorker", "seesTabs: false"):
+        assert part in service, part
+    window = (ROOT / "zen" / "tranduil-agents.js").read_text(encoding="utf-8")
+    for part in ("Always allow ", "Can't be remembered: ", '"Always allowed"', "30 days at most"):
+        assert part in window, part
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert '"Forget"' in settings and "Allowed without asking" in settings
+    network = (ROOT / "docs" / "network.md").read_text(encoding="utf-8")
+    assert "WinVerifyTrust" in network
 

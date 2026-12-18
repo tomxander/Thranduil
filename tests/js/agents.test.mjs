@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   Consent, address, mayLoad, key, secretField, Gate, LIMITS, clientName, sameSecret, redactAddress, scrubbed,
-  typeable, settled, shotWidth, paintedBoxes,
+  typeable, settled, shotWidth, paintedBoxes, TRUST, AGENT_PROGRAMS, launcherRefusal, requirementOf, Trust,
 } from "../../zen/agents/tranduil-agent-rules.sys.mjs";
 
 test("a connection says hello once, then waits for your answer", () => {
@@ -147,3 +147,79 @@ test("what a picture blacks out: each box scaled to its pixels and kept inside i
   assert.deepEqual(paintedBoxes([[1.5, 1.5, 2, 2]], 1, 100, 100), [[1, 1, 3, 3]]);
 });
 
+
+// AgentTrust.swift (AgentTrustTests.swift): "Always allow", by the program that started the client.
+const DAY = 86400000;
+const CLAUDE = { path: "C:\\Users\\a\\.local\\bin\\claude.exe", signed: true, signer: "Anthropic, PBC" };
+
+test("only an agent's own program, signed by its maker, can be remembered", () => {
+  assert.deepEqual(AGENT_PROGRAMS, [{ name: "claude.exe", signer: "Anthropic, PBC" }]);
+  assert.equal(launcherRefusal(CLAUDE), null);
+  assert.equal(requirementOf(CLAUDE), "claude.exe signed by Anthropic, PBC");
+  assert.equal(launcherRefusal({ ...CLAUDE, signed: false }), "claude.exe, which started it, isn't signed");
+  assert.equal(launcherRefusal({ ...CLAUDE, signer: "" }), "claude.exe, which started it, isn't signed");
+  assert.equal(launcherRefusal({ path: "C:\\Python\\python.exe", signed: true, signer: "Python Software Foundation" }),
+    "it was started by python.exe, which isn't an agent's own program Tranduil knows");
+  // The name alone is never enough, nor the signer alone.
+  assert.match(launcherRefusal({ ...CLAUDE, signer: "Someone Else" }), /isn't an agent's own program/);
+  assert.match(launcherRefusal({ path: "C:\\x\\node.exe", signed: true, signer: "Anthropic, PBC" }), /node\.exe/);
+  assert.equal(launcherRefusal(null), "Tranduil couldn't tell which program started it");
+  assert.equal(requirementOf({ ...CLAUDE, signed: false }), null);
+});
+
+test("remembered for 30 days at most, and 7 after it was last let in", () => {
+  assert.equal(TRUST.lasts, 30 * DAY);
+  assert.equal(TRUST.idleLasts, 7 * DAY);
+  const trust = new Trust();
+  assert.equal(trust.remember("Claude Code", CLAUDE, 0), true);
+  assert.ok(trust.match("Claude Code", CLAUDE, 6 * DAY));
+  trust.used(trust.remembered[0].id, CLAUDE.path, 6 * DAY);
+  assert.ok(trust.match("Claude Code", CLAUDE, 12 * DAY));
+  assert.equal(trust.match("Claude Code", CLAUDE, 13 * DAY + 1), null);
+  const again = new Trust();
+  again.remember("Claude Code", CLAUDE, 0);
+  for (let day = 6; day < 30; day += 6) {
+    again.used(again.remembered[0].id, CLAUDE.path, day * DAY);
+  }
+  assert.equal(again.match("Claude Code", CLAUDE, 30 * DAY), null);
+});
+
+test("let in only by the same name and a program that still passes", () => {
+  const trust = new Trust();
+  trust.remember("Claude Code", CLAUDE, 0);
+  assert.equal(trust.match("Codex", CLAUDE, 1), null);
+  assert.equal(trust.match("Claude Code", { ...CLAUDE, signed: false }, 1), null);
+  assert.equal(trust.match("Claude Code", { ...CLAUDE, signer: "Someone Else" }, 1), null);
+  assert.equal(trust.match("Claude Code", null, 1), null);
+  // Updated in place: a new folder is still the same program.
+  assert.ok(trust.match("Claude Code", { ...CLAUDE, path: "D:\\other\\claude.exe" }, 1));
+  // What can't be remembered isn't.
+  assert.equal(trust.remember("Python", { path: "C:\\p\\python.exe", signed: true, signer: "Python Software Foundation" }, 0), false);
+  assert.equal(trust.remembered.length, 1);
+});
+
+test("Stop asks again until Always allow is ticked again; Forget forgets", () => {
+  const saved = [];
+  const trust = new Trust([], list => saved.push(list));
+  trust.remember("Claude Code", CLAUDE, 0);
+  trust.suspend("Claude Code");
+  assert.equal(trust.match("Claude Code", CLAUDE, 1), null);
+  assert.equal(trust.remembered[0].suspended, true);
+  trust.resume("Claude Code");
+  assert.ok(trust.match("Claude Code", CLAUDE, 1));
+  trust.forget(trust.remembered[0].id);
+  assert.equal(trust.remembered.length, 0);
+  assert.equal(saved.length, 4);
+  trust.remember("Claude Code", CLAUDE, 0);
+  trust.forgetAll();
+  assert.deepEqual(saved.at(-1), []);
+});
+
+test("what has run out is forgotten when read back; a list that isn't one is nobody", () => {
+  const kept = [{ client: "Claude Code", requirement: "claude.exe signed by Anthropic, PBC", signer: "Anthropic, PBC",
+    path: "x", added: 0, used: 0 }];
+  assert.equal(new Trust(kept, () => {}, 8 * DAY).remembered.length, 0);
+  assert.equal(new Trust(kept, () => {}, DAY).remembered.length, 1);
+  assert.equal(new Trust("nonsense").remembered.length, 0);
+  assert.equal(new Trust([{ client: 1 }, null]).remembered.length, 0);
+});

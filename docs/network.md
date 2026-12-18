@@ -63,7 +63,7 @@ subscriptions are the one exception, and only when you add one (below).
 | DNS over HTTPS | Your chosen provider | Off unless you turn it on |
 | Safe Browsing | Google | Off unless you turn it on |
 | Filter subscriptions | The https addresses you add yourself | Settings › Privacy › Blocking › Your own filters › Filter subscriptions. None is there to begin with. Each list you add is fetched when added and once a day after, without cookies, at most 50 MB, and kept in the profile's `Shield Filters` folder; removing it deletes the copy. Update now fetches them all at once |
-| Coding agents using Tranduil | None: Tranduil listens on `127.0.0.1` only, on a port the system picks | Only with Settings › About › Developer › Let coding agents use Tranduil on (off by default). Nothing goes out and nothing from the network can reach it; a coding agent on this PC connects with the secret in `%APPDATA%\Tranduil\Agent` (docs/agents.md) |
+| Coding agents using Tranduil | None: Tranduil listens on `127.0.0.1` only, on a port the system picks | Only with Settings › About › Developer › Let coding agents use Tranduil on (off by default). Nothing goes out and nothing from the network can reach it; a coding agent on this PC connects with the secret in `%APPDATA%\Tranduil\Agent` (docs/agents.md). Checking the signature of the program that started it (WinVerifyTrust, for Always allow) asks the network nothing: no revocation check, cached addresses only |
 
 ### Not measured yet
 

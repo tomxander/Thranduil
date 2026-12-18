@@ -3696,6 +3696,12 @@ tab-group:not([split-view-group]) > .tab-group-label-container > .tranduil-numbe
   background: var(--tr-ink);
   box-shadow: none;
 }
+/* AgentBanner.swift: why "Always allow" isn't offered, 10.5 muted, under the boxes. */
+.tranduil-agent-question-why {
+  padding-left: 23px;
+  font-size: 10.5px;
+  color: var(--tr-muted);
+}
 .tranduil-agent-question-buttons {
   display: flex;
   justify-content: flex-end;
@@ -3749,6 +3755,19 @@ tab-group:not([split-view-group]) > .tab-group-label-container > .tranduil-numbe
 }
 .tranduil-agent-card[busy] .tranduil-agent-mark {
   color: AccentColor;
+}
+/* The name, and "Always allowed" under it in 10, for one let in without asking. */
+.tranduil-agent-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.tranduil-agent-always {
+  font-size: 10px;
+  color: var(--tr-muted);
+  opacity: 0.8;
+  white-space: nowrap;
 }
 .tranduil-agent-name {
   flex: 1;
