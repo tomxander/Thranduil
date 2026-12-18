@@ -31,6 +31,8 @@ class Locked:
 
 # The network rule (spec 7a, 9a) and Search's look (Z2 first pass). See docs/network.md.
 PREFS: dict[str, object] = {
+    # Search's tab groups (TabGroups.swift) ride on Firefox's own, which Zen leaves off.
+    "browser.tabs.groups.enabled": True,
     # Telemetry, studies, Pocket and recommendations: off for good.
     "toolkit.telemetry.enabled": Locked(False),
     "toolkit.telemetry.unified": Locked(False),
@@ -771,7 +773,7 @@ WINDOW_SCRIPTS = ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js", "
                   "tranduil-splitpick.js", "tranduil-undoclose.js",
                   "tranduil-player.js", "tranduil-unread.js", "tranduil-swipe.js",
                   "tranduil-downloads.js", "tranduil-sidepanel.js",
-                  "tranduil-sidemarks.js")
+                  "tranduil-sidemarks.js", "tranduil-groups.js")
 SETTINGS_FILES = ("tranduil-settings.xhtml", "tranduil-settings.css", "tranduil-settings.mjs")
 SYNC_FILES = ("tranduil-sync-merge.sys.mjs", "tranduil-sync.sys.mjs")
 DUSK_FILES = ("tranduil-dusk-page.sys.mjs", "tranduil-dusk-child.sys.mjs", "tranduil-dusk.sys.mjs")

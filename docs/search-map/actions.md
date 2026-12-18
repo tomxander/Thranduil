@@ -113,9 +113,28 @@ shadow, the others make way, and it lands where it is let go; Escape puts it bac
 out of the strip it fades to 40%, and let go there it becomes a window of its own. Pins stay put.
 Zen's own dragging still serves the column.
 
-Not done yet: groups as bands in the strip (Tranduil has no tab groups for ordinary tabs yet),
-dropping a carried tab into another window, the wider split view item, editing the address inside the
+Not done yet: carrying a tab into or out of a group along the strip, dropping a carried tab into
+another window, the wider split view item, editing the address inside the
 live tab, and the cross on a narrow live tab after a rest.
+
+## Tab groups
+
+Search's groups (TabGroup.swift, TabGroups.swift, Side.swift), carried by Firefox's own tab groups,
+which Zen left off (`tranduil-groups.js`, `browser.tabs.groups.enabled`). A tab's menu has Move to
+Group first: New Group, the space's groups (greyed for the one it's in), Remove from Group; with
+several tabs picked it moves them all. A new group is "Group N", without a colour, its name ready to
+type in place (Enter keeps it, Esc leaves it). Groups sit above the tabs in none and stay there. In
+the column a group is a heading 24 high, the name at 12.5 medium in the muted grey, a chevron at its
+end under the pointer, its tabs set in 14; a group with a colour sits on it at 7% (11% dark). A click
+on the heading folds it; folded, only the tab you're on stays. Its right-click menu: New Tab in Group,
+Rename Group, Expand or Collapse Group, Colour (None, Blue, Green, Orange, Red, Violet), Ungroup Tabs,
+Close Group. Across the top a group is its name then its tabs on one band with round ends, its colour
+or the tile grey, 8 of air after it. View › Fold All Groups and Unfold All Groups, Ctrl+Alt+[ and ].
+Groups, their colours and which are folded come back after a restart. Checked headless 18 Dec 2026,
+in the column and across the top, through the real menus.
+
+Not done: Move Group to Space, dragging a group by its heading, the group's tabs' shortcut numbers,
+the group bracket in the column of icons, and FolderPeek.
 
 ## Right-click menus
 
