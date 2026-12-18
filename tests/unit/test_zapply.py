@@ -1507,3 +1507,18 @@ def test_a_tab_is_carried_into_and_out_of_groups_along_the_strip():
     for part in ("function frames(", "function resolve(", "TranduilGroups?.moveToGroup", "TranduilGroups?.removeFromGroup",
                  "labelContainerElement", "collapsed"):
         assert part in column, part
+
+
+def test_profiles_as_searchs_on_firefoxs_own():
+    """Search's Profiles (Profiles.swift; App.swift:106-118): Firefox's profile service back on; a
+    badge at the foot and File › Profile once there's a second; Settings' New Profile and Manage."""
+    assert zapply.PREFS["browser.profiles.enabled"] is True
+    assert "tranduil-profiles.js" in zapply.WINDOW_SCRIPTS
+    assert zapply.PROFILES_FILES == ("tranduil-profiles.sys.mjs",)
+    script = (ROOT / "zen" / "tranduil-profiles.js").read_text(encoding="utf-8")
+    assert "SPS.launchInstance(entry.profile);" in script
+    assert '"sps-profiles-updated"' in script
+    menu = (ROOT / "zen" / "tranduil-menu.js").read_text(encoding="utf-8")
+    assert '{ label: "Profile", items: [], profiles: true' in menu
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'button("Profiles", "New Profile…", () => profileCommand("Profiles:CreateProfile")' in settings

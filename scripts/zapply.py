@@ -139,6 +139,8 @@ PREFS: dict[str, object] = {
     # The downloads door only while files come in, unless Settings says always (Search's
     # alwaysShowsDownloads, off unless asked for; tranduil-downloads.js).
     "browser.download.autohideButton": True,
+    # Profiles, as Search's: Firefox's own (tranduil-profiles.js). Zen had them off.
+    "browser.profiles.enabled": True,
     "zen.downloads.download-animation": False,  # Search's flight is off unless asked for (DownloadFlight.swift)
     "zen.mediacontrols.enabled": False,  # Search's own rows stand there (tranduil-player.js)
     "zen.view.show-clear-tabs-button": False,
@@ -843,7 +845,7 @@ WINDOW_SCRIPTS = ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js", "
                   "tranduil-downloads.js", "tranduil-sidepanel.js",
                   "tranduil-sidemarks.js", "tranduil-groups.js", "tranduil-trouble.js",
                   "tranduil-bar.js", "tranduil-little.js", "tranduil-markdown.js",
-                  "tranduil-private.js")
+                  "tranduil-private.js", "tranduil-profiles.js")
 SETTINGS_FILES = ("tranduil-settings.xhtml", "tranduil-settings.css", "tranduil-settings.mjs")
 SYNC_FILES = ("tranduil-sync-merge.sys.mjs", "tranduil-sync.sys.mjs")
 DUSK_FILES = ("tranduil-dusk-page.sys.mjs", "tranduil-dusk-child.sys.mjs", "tranduil-dusk.sys.mjs")
@@ -864,6 +866,7 @@ TROUBLE_FILES = ("tranduil-trouble.sys.mjs", "tranduil-trouble-child.sys.mjs")
 LITTLE_FILES = ("tranduil-little.sys.mjs",)
 MARKDOWN_FILES = ("tranduil-markdown.sys.mjs", "tranduil-markdown-child.sys.mjs")
 PRIVATE_FILES = ("tranduil-private.sys.mjs",)
+PROFILES_FILES = ("tranduil-profiles.sys.mjs",)
 ARCHIVE_FILES = ("tranduil-archive.sys.mjs", "tranduil-archive.xhtml", "tranduil-archive.css", "tranduil-archive.mjs")
 
 
@@ -917,6 +920,8 @@ def apply(zen: Path = ZEN) -> None:
         add_content_file(zen, name, (ROOT / "zen" / "markdown" / name).read_text(encoding="utf-8"))
     for name in PRIVATE_FILES:
         add_content_file(zen, name, (ROOT / "zen" / "private" / name).read_text(encoding="utf-8"))
+    for name in PROFILES_FILES:
+        add_content_file(zen, name, (ROOT / "zen" / "profiles" / name).read_text(encoding="utf-8"))
 
 
 def main() -> int:
