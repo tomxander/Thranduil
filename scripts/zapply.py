@@ -843,7 +843,7 @@ WINDOW_SCRIPTS = ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js", "
                   "tranduil-splitpick.js", "tranduil-undoclose.js",
                   "tranduil-player.js", "tranduil-unread.js", "tranduil-swipe.js",
                   "tranduil-downloads.js", "tranduil-sidepanel.js",
-                  "tranduil-sidemarks.js", "tranduil-groups.js", "tranduil-trouble.js",
+                  "tranduil-sidemarks.js", "tranduil-groups.js", "tranduil-trouble.js", "tranduil-numbers.js",
                   "tranduil-bar.js", "tranduil-little.js", "tranduil-markdown.js",
                   "tranduil-private.js", "tranduil-profiles.js")
 SETTINGS_FILES = ("tranduil-settings.xhtml", "tranduil-settings.css", "tranduil-settings.mjs")

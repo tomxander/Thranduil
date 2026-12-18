@@ -1543,3 +1543,21 @@ def test_a_group_is_dragged_by_its_name_as_searchs():
         assert part in groups, part
     look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
     assert "[tranduil-dropping]" in look
+
+
+def test_tab_numbers_show_while_ctrl_is_held_as_searchs():
+    # SettingsIndex.swift:578-580, Browser.swift:8096-8160, TabShortcutHint.swift, Shortcuts.swift:149-164:
+    # Settings > Tabs > Advanced has Show tab numbers while Ctrl is held, off at first. While Ctrl alone is
+    # held each place Ctrl+1-9 goes to shows its number: 1-8 the first eight, 9 the last. Pins count, a
+    # folded group counts once (its heading is numbered) and is passed over when none of its tabs holds a
+    # page, an open group's sleeping tabs are passed over but the tab you're on, and a split counts once.
+    # Ctrl+1-9 go where the numbers say, with the setting on or off.
+    assert "tranduil-numbers.js" in zapply.WINDOW_SCRIPTS
+    numbers = (ROOT / "zen" / "tranduil-numbers.js").read_text(encoding="utf-8")
+    for part in ('"tranduil.tabs.numbers"', "function targets(", "selectTabAtIndex", "lastAccessed", "collapsed",
+                 "split-view-group", '"pending"', "window.TranduilNumbers = "):
+        assert part in numbers, part
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert '"Show tab numbers while Ctrl is held"' in settings
+    look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
+    assert ".tranduil-number" in look
