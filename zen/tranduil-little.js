@@ -27,7 +27,9 @@
     window.addEventListener("keydown", event => {
       const action = littleKey({
         key: event.key, ctrlKey: event.ctrlKey, altKey: event.altKey, shiftKey: event.shiftKey,
-        metaKey: event.metaKey, defaultPrevented: event.defaultPrevented, tabs: gBrowser.tabs.length,
+        metaKey: event.metaKey, defaultPrevented: event.defaultPrevented,
+        // Its pages: not Zen's empty tab, kept in every window, nor a peek.
+        tabs: gBrowser.tabs.filter(t => !t.hasAttribute("zen-empty-tab") && !t.hasAttribute("zen-glance-tab")).length,
       });
       if (!action || (action == "close" && typing())) {
         return;
