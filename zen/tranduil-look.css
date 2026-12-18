@@ -2196,6 +2196,29 @@ zen-workspace {
     margin: 0 !important;
     padding: 0 !important;
   }
+  /* The square itself: the column's 34 tile drawn 30 by 28, radius 9, the faint tile grey at rest and
+   * the darker grey live (greys.tile, greys.pinLive; TabBar.swift:1365-1414). */
+  #zen-essentials .zen-essentials-container > .tabbrowser-tab :is(.tab-stack, .tab-background) {
+    width: var(--tr-pin-width) !important;
+    min-width: 0 !important;
+    max-width: var(--tr-pin-width) !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    margin: 0 !important;
+    inset: 0 !important;
+  }
+  #zen-essentials .zen-essentials-container > .tabbrowser-tab .tab-background {
+    border-radius: 9px !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: color-mix(in srgb, var(--tr-ink) 3.5%, transparent) !important;
+  }
+  #zen-essentials .zen-essentials-container > .tabbrowser-tab:hover .tab-background {
+    background: color-mix(in srgb, var(--tr-ink) 6.3%, transparent) !important;
+  }
+  #zen-essentials .zen-essentials-container > .tabbrowser-tab[selected] .tab-background {
+    background: var(--tr-pin-live) !important;
+  }
   #zen-essentials .zen-essentials-container:has(> .tabbrowser-tab:not([hidden]))::after {
     content: "";
     flex: none;
