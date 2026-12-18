@@ -243,4 +243,7 @@ Advanced › Move and resize with Hide Elements. Checked headless 17 Dec 2026 wi
 inside the page and the drawn page's pixels: a click hides and says so; a thing the page keeps on
 screen is refused with Search's words; Ctrl+Z brings the last one back; Alt-click took all three
 cards alike; Esc ends pointing; a reload keeps them hidden; the list's rows, peek, leaving the list,
-and Restore all. Not checked: moving and resizing by drag, and the arrow keys.
+and Restore all. Checked 19 Dec 2026 with Move and resize on: the up arrow widened the outline from
+a word to its card and to the box around that, the down arrow stepped back in; a drag moved the
+outlined thing 50 by 30 and its right edge showed the resize cursor and took it from 200 to 240
+wide; both held after a reload.

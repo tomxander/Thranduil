@@ -66,3 +66,29 @@ test("the drawing: two arcs of 140 on the squircle, the mark hatched and outline
   assert.match(svg, /mask="url\(#tr-bands\)"/);
   assert.doesNotMatch(svg, /<script|on\w+=/i);
 });
+
+// The certificate question, as Search's (Dialogs.untrusted, Dialogs.swift:333-400).
+import { certWording, loopback } from "../../zen/trouble/tranduil-trouble.sys.mjs";
+
+test("a certificate it can't hold up: Search's question, with this PC", () => {
+  const w = certWording("bad.example", true);
+  assert.equal(w.lead, "bad.example");
+  assert.equal(w.tail, "can't prove who it is");
+  assert.equal(w.detail, "Its certificate isn't trusted by this PC. Someone could be reading what you send. Continue only if you know why it looks like this.");
+  assert.deepEqual(w.buttons, ["Go Back", "Continue Anyway"]);
+});
+
+test("a site that insists on a secure connection can't be continued to", () => {
+  const w = certWording("strict.example", false);
+  assert.deepEqual(w.buttons, ["Go Back"]);
+  assert.match(w.detail, /only ever be reached securely/);
+});
+
+test("this PC's own addresses are taken on trust; a .local name or a private address isn't", () => {
+  for (const host of ["localhost", "127.0.0.1", "127.8.9.1", "[::1]", "::1"]) {
+    assert.equal(loopback(host), true, host);
+  }
+  for (const host of ["printer.local", "192.168.1.1", "10.0.0.2", "localhost.example.com", "example.com"]) {
+    assert.equal(loopback(host), false, host);
+  }
+});
