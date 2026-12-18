@@ -1339,3 +1339,31 @@ def test_window_buttons_stay_in_the_column_on_the_right():
     new = "".join(n for rel, _, n, *_ in zapply.SOURCE_EDITS if rel.endswith("ZenVerticalTabsManager.mjs"))
     assert "Tranduil: on the right the window's buttons stay in the column" in new
     assert "topButtons.prepend(windowButtons)" in new
+
+
+def test_remote_settings_lists_replace_an_older_copy(tmp_path):
+    # An older Tranduil's list block (5 lists) already in the file, as a build from an older
+    # checkout leaves it: applying today's must leave one block, today's, not two side by side
+    # ("redeclaration of const" stopped Remote Settings and the add-on manager at startup).
+    z = zen_tree(tmp_path)
+    f = z / "engine" / "services" / "settings" / "RemoteSettingsClient.sys.mjs"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    older = (
+        "const lazy = {};\n\n"
+        "// Tranduil: the only lists fetched from Remote Settings (design section 4, docs/network.md).\n"
+        "const TRANDUIL_SECURITY_LISTS = new Set([\n"
+        '  "security-state/onecrl",\n'
+        "]);\n"
+        "function tranduilSecurityList(client) {\n"
+        "  return TRANDUIL_SECURITY_LISTS.has(`${client.bucketName}/${client.collectionName}`);\n"
+        "}\n"
+        "\nmore();\n")
+    f.write_text(older, encoding="utf-8")
+    edit = tuple(e for e in zapply.ENGINE_EDITS
+                 if e[0] == "services/settings/RemoteSettingsClient.sys.mjs" and "TRANDUIL_SECURITY_LISTS = " in e[2])
+    zapply.apply_engine_edits(z, edit)
+    zapply.apply_engine_edits(z, edit)
+    text = f.read_text(encoding="utf-8")
+    assert text.count("const TRANDUIL_SECURITY_LISTS") == 1
+    assert '"main/translations-models-v2"' in text
+    assert text.endswith("\nmore();\n")

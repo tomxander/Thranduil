@@ -630,12 +630,34 @@ def _applied(text: str, old: str, new: str, times: int) -> bool:
     return old not in text and text.count(new) == times
 
 
+# Blocks an insertion leaves behind. When an insertion's own text changes, an older copy of it is
+# still in the file and Firefox's anchor still there, so the new copy went in beside it: a build from
+# an older checkout and then a newer one left two Remote Settings list blocks ("redeclaration of
+# const"). An edit whose new text has the block's first line replaces the older copy first.
+STALE_BLOCKS = {
+    "services/settings/RemoteSettingsClient.sys.mjs": re.compile(
+        r"\n// Tranduil: the only lists fetched from Remote Settings[^\n]*\n.*?"
+        r"\nfunction tranduilSecurityList\(client\) \{\n.*?\n\}\n", re.S),
+}
+
+
+def _drop_stale(rel: str, text: str, new: str) -> str:
+    stale = STALE_BLOCKS.get(rel)
+    if not stale or new in text:
+        return text
+    first = stale.pattern.split("[^")[0].replace("\\n", "").lstrip("\n")
+    if first not in new:
+        return text
+    return stale.sub("", text)
+
+
 def apply_engine_edits(zen: Path, edits=ENGINE_EDITS) -> None:
     """Edits Firefox's files under engine/; each must find Firefox's text once, or ours already."""
     for rel, old, new, *count in edits:
         times = count[0] if count else 1
         path = zen / "engine" / rel
         text, crlf = _read(path)
+        text = _drop_stale(rel, text, new)
         if _applied(text, old, new, times):
             continue
         if text.count(old) != times:
