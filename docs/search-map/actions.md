@@ -101,9 +101,16 @@ at the top edge it comes down over the page with a shadow, and goes when the poi
 Checked headless 18 Dec 2026: switching both ways while running, 30 tabs, pins, the address field,
 fold and peek, light and dark.
 
-Not done yet: groups and folders as bands in the strip, dragging a tab along the row, Search's held
-width after closing a tab from the row, the wider split view item, Shorter tab bar, and back,
-forward and reload on the left.
+The empty strip moves the window; on Windows a double-click there maximizes it, as any title bar
+does (Search opens a new tab, a Mac habit). Tabs closed from the row with the cross or a middle-click
+leave the rest at their width until half a second passes with no other close, then they settle. The
+plus grows in from 0.7. A right-click on the empty strip gives Search's strip menu: New Tab, Reopen
+Closed Tab, Paste and Go when the clipboard holds an address, then Tab Settings…. Settings ›
+Appearance › Advanced has Shorter tab bar (36 high) and Back, forward and reload on the left.
+
+Not done yet: groups and folders as bands in the strip, dragging a tab along the row and out of it,
+the wider split view item, editing the address inside the live tab, and the cross on a narrow live
+tab after a rest.
 
 ## Right-click menus
 
