@@ -9,7 +9,11 @@
   const { TranduilDusk } = ChromeUtils.importESModule("chrome://browser/content/zen-styles/tranduil-dusk.sys.mjs");
   TranduilDusk.register();
 
-  const frameIsDark = () => window.matchMedia("(prefers-color-scheme: dark)").matches;
+  // Tranduil's own Appearance decides (zen.view.window.scheme: 0 dark, 1 light, 2 as Windows).
+  const frameIsDark = () => {
+    const scheme = Services.prefs.getIntPref("zen.view.window.scheme", 2);
+    return scheme == 0 || (scheme == 2 && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  };
 
   // A line of Tranduil's own words in Zen's toast (Browser.announce).
   function announce(text) {

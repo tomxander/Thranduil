@@ -1240,3 +1240,102 @@ def test_tab_groups_are_searchs():
     assert "tab-group:not([split-view-group])" in look
     strip = look.split('@media not -moz-pref("zen.tabs.vertical")', 1)[1]
     assert "tab-group:not([split-view-group])" in strip
+
+
+SETTINGS = ROOT / "zen" / "settings" / "tranduil-settings.mjs"
+
+
+def test_firefox_startup_finds_the_install_time_pref():
+    # BrowserGlue.sys.mjs:475 reads app.update.checkInstallTime.days with no fallback. Firefox's
+    # branding sets it; Tranduil's didn't, so that startup step threw and took Firefox's content
+    # blocking switcher (Settings > Block trackers: Strict) down with it.
+    assert zapply.PREFS["app.update.checkInstallTime.days"] == 63
+
+
+def test_click_trackers_have_a_list_to_remove():
+    # Settings > Remove click trackers: Firefox's list only comes over Remote Settings, which
+    # Tranduil's network rule keeps closed, so it was empty. Search's own list (CleanLink.swift:12-15).
+    names = set(zapply.PREFS["privacy.query_stripping.strip_list"].split(" "))
+    assert names == {"fbclid", "gclid", "dclid", "gbraid", "wbraid", "msclkid", "yclid", "twclid",
+                     "ttclid", "mc_eid", "igshid", "igsh", "_hsenc", "_hsmi", "mkt_tok"}
+
+
+def test_settings_buttons_reach_what_they_say():
+    settings = SETTINGS.read_text(encoding="utf-8")
+    # Proxy details: the pane with the connection settings, not Account and sync.
+    assert 'openInBrowser("about:preferences#connectionSecurity")' in settings
+    # Developer Tools: gDevToolsBrowser isn't a window global; the window's own command is.
+    assert "gDevToolsBrowser" not in settings
+    assert 'getElementById("key_toggleToolbox")' in settings
+    # Zen reads the tab-drop pref once, when the window opens (ZenViewSplitter.mjs:154).
+    drop = settings[settings.index('"zen.splitView.enable-tab-drop"'):]
+    assert "after a restart" in drop[:200]
+
+
+def test_closing_a_tab_switch_sets_zens_own_choice_too():
+    # Zen's zen.tabs.select-recently-used-on-close (zen.yaml, on) is checked before Firefox's
+    # selectOwnerOnClose (Tabbrowser.sys.mjs:7572), so the row has to set both or it does nothing.
+    settings = SETTINGS.read_text(encoding="utf-8")
+    row = settings[settings.index('sw("Closing a tab goes back to the one before"'):]
+    row = row[:row.index("}),") + 3]
+    assert '"browser.tabs.selectOwnerOnClose"' in row
+    assert '"zen.tabs.select-recently-used-on-close"' in row
+
+
+def test_translation_can_fetch_its_language_list():
+    # Settings > Offer to translate pages: the copy built into Firefox has only version 1 and 2
+    # models; Firefox 162 needs 3 (TranslationsParent.sys.mjs:791), so the lists must be fetched.
+    edits = "".join(new for _, _, new in zapply.ENGINE_EDITS if "TRANDUIL_SECURITY_LISTS" in new)
+    assert '"main/translations-models-v2"' in edits
+    assert '"main/translations-wasm-v2"' in edits
+    network = (ROOT / "docs" / "network.md").read_text(encoding="utf-8")
+    assert "main/translations-models-v2" in network
+
+
+def test_spaces_switch_says_when_it_stays_on():
+    settings = SETTINGS.read_text(encoding="utf-8")
+    row = settings[settings.index('sw("Spaces", "tranduil.spaces.on"'):]
+    assert "more than one space" in row[:400]
+
+
+def test_bring_things_over_opens_from_settings():
+    # Opened with the Settings page's own window, Firefox's wizard threw NS_ERROR_ILLEGAL_VALUE.
+    settings = SETTINGS.read_text(encoding="utf-8")
+    assert "showMigrationWizard(window," not in settings
+    assert settings.count("showMigrationWizard(null,") == 2
+
+
+def test_dark_follows_tranduils_appearance_not_windows():
+    # Ctrl+Shift+D and the home wall asked Windows whether it's dark; Tranduil's Appearance
+    # (zen.view.window.scheme: 0 dark, 1 light, 2 as Windows) is what decides.
+    for name in ("tranduil-dusk.js", "tranduil-wall.js"):
+        text = (ROOT / "zen" / name).read_text(encoding="utf-8")
+        assert "zen.view.window.scheme" in text, name
+
+
+def test_glass_tints_the_frame_once():
+    # The tint lay on the wrapper and again on Zen's background layers under it: 28.6%, not 15.5%.
+    look = zapply.LOOK.read_text(encoding="utf-8")
+    glass = look[look.index("@media (-moz-windows-mica)"):]
+    glass = glass[:glass.index("\n}\n") + 3] if "\n}\n" in glass else glass
+    assert glass.count("15.5%") == 1
+    assert "background: transparent !important" in glass
+
+
+def test_bookmarks_bar_row_shows_at_once_and_on_blank_tabs():
+    settings = SETTINGS.read_text(encoding="utf-8")
+    row = settings[settings.index('"Show the bookmarks bar"'):]
+    row = row[:row.index("}),") + 3]
+    assert "setToolbarVisibility" in row
+    # Tranduil's new tab is about:blank, which Firefox doesn't count as a new-tab page.
+    edits = [new for rel, old, new, *_ in zapply.ENGINE_EDITS if rel.endswith("browser-places.js")]
+    assert any('"about:blank"' in new and "isOnNewTabPage" in new for new in edits)
+
+
+def test_window_buttons_stay_in_the_column_on_the_right():
+    # Settings > Tabs: Right. Zen moves the window's buttons into the bar above the page, which
+    # Tranduil keeps 8 high, so they vanished. Search keeps them in the column, at its own left
+    # (App.swift:1821-1825).
+    new = "".join(n for rel, _, n, *_ in zapply.SOURCE_EDITS if rel.endswith("ZenVerticalTabsManager.mjs"))
+    assert "Tranduil: on the right the window's buttons stay in the column" in new
+    assert "topButtons.prepend(windowButtons)" in new

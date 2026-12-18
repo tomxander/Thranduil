@@ -2902,8 +2902,12 @@ tab-group:not([split-view-group]) > .tab-group-label-container[tranduil-renaming
  * the window. */
 @media (-moz-windows-mica) {
   :root:not([inFullscreen]) {
+    /* Once: the wrapper wears the tint, Zen's background layers under it none (stacked, they made
+     * 28.6%). */
     .zen-browser-generic-background::before,
-    .zen-browser-generic-background::after,
+    .zen-browser-generic-background::after {
+      background: transparent !important;
+    }
     #zen-main-app-wrapper {
       background: color-mix(in srgb, var(--tr-frame) 15.5%, transparent) !important;
     }
