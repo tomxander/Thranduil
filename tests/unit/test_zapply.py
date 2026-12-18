@@ -1574,3 +1574,15 @@ def test_tab_numbers_show_while_ctrl_is_held_as_searchs():
     assert '"Show tab numbers while Ctrl is held"' in settings
     look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
     assert ".tranduil-number" in look
+
+
+def test_every_pin_across_the_top_is_a_square_as_searchs():
+    # TabBar.swift:131-137, 1101-1105 and 794-806: across the top every pin is a 30 square (Metrics.pinWidth),
+    # a pinned tab in a space as much as one kept in every space, all in one run 2 apart, with one line
+    # after the last of them.
+    look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
+    block = look[look.index("/* Every pin a square"):]
+    for part in (".zen-workspace-pinned-tabs-section > .tabbrowser-tab", "var(--tr-pin-width)", "var(--tr-pin-live)",
+                 ".zen-workspace-pinned-tabs-section:has(> .tabbrowser-tab:not([hidden]))::after"):
+        assert part in block, part
+    assert "#tabbrowser-tabs .zen-workspace-pinned-tabs-section .tabbrowser-tab:not([zen-essential]) {\n    flex: 0 0 var(--tr-tab-width)" not in look.replace("\r\n", "\n")

@@ -2688,9 +2688,88 @@ tab-group:not([split-view-group]) > .tab-group-label-container[tranduil-renaming
     margin: 0 !important;
     padding: 0 !important;
   }
-  #tabbrowser-tabs .zen-workspace-pinned-tabs-section .tabbrowser-tab:not([zen-essential]) {
-    flex: 0 0 var(--tr-tab-width) !important;
-    width: var(--tr-tab-width) !important;
+  /* Every pin a square (TabBar.swift:1101-1105): a pinned tab in a space is drawn as one kept in every
+   * space is, 30 by 28, radius 9, the faint tile grey at rest and the darker grey live, its mark alone,
+   * all the pins in one run 2 apart with one line after the last of them (TabBar.swift:131-137). */
+  #tabbrowser-tabs .zen-workspace-pinned-tabs-section > .tabbrowser-tab:not([zen-essential]) {
+    flex: 0 0 var(--tr-pin-width) !important;
+    width: var(--tr-pin-width) !important;
+    min-width: var(--tr-pin-width) !important;
+    max-width: var(--tr-pin-width) !important;
+  }
+  #tabbrowser-tabs .zen-workspace-pinned-tabs-section > .tabbrowser-tab:not([zen-essential]) :is(.tab-stack, .tab-background) {
+    width: var(--tr-pin-width) !important;
+    min-width: 0 !important;
+    max-width: var(--tr-pin-width) !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    margin: 0 !important;
+    inset: 0 !important;
+  }
+  #tabbrowser-tabs .zen-workspace-pinned-tabs-section > .tabbrowser-tab:not([zen-essential]) .tab-content {
+    justify-content: center !important;
+    padding-inline: 0 !important;
+  }
+  #tabbrowser-tabs .zen-workspace-pinned-tabs-section > .tabbrowser-tab:not([zen-essential]) :is(.tab-label-container, .tab-close-button) {
+    display: none !important;
+  }
+  #tabbrowser-tabs .zen-workspace-pinned-tabs-section > .tabbrowser-tab:not([zen-essential]) .tab-icon-stack {
+    margin-inline: 0 !important;
+  }
+  #tabbrowser-tabs .zen-workspace-pinned-tabs-section > .tabbrowser-tab:not([zen-essential]) .tab-background {
+    border-radius: 9px !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: color-mix(in srgb, var(--tr-ink) 3.5%, transparent) !important;
+  }
+  #tabbrowser-tabs .zen-workspace-pinned-tabs-section > .tabbrowser-tab:not([zen-essential]):hover .tab-background {
+    background: color-mix(in srgb, var(--tr-ink) 6.3%, transparent) !important;
+  }
+  /* :root:root outranks the gliding highlight's step aside: a pin is its own live square. */
+  :root:root #tabbrowser-tabs .zen-workspace-pinned-tabs-section > .tabbrowser-tab:not([zen-essential])[selected] .tab-background {
+    background: var(--tr-pin-live) !important;
+  }
+  /* With no icon its letter, as a pin kept in every space shows it: 12 medium, muted, 70% ink under the
+   * pointer, full ink live (TabBar.swift:1120-1128), not a row's small tile. */
+  #tabbrowser-tabs .zen-workspace-pinned-tabs-section > .tabbrowser-tab:not([zen-essential]) {
+    position: relative;
+  }
+  #tabbrowser-tabs .zen-workspace-pinned-tabs-section > .tabbrowser-tab:not([zen-essential])[tranduil-letter]:not([image], [busy], [tranduil-blank]) .tab-icon-stack::after {
+    display: none !important;
+  }
+  #tabbrowser-tabs .zen-workspace-pinned-tabs-section > .tabbrowser-tab:not([zen-essential], [tranduil-numbered])[tranduil-letter]:not([image], [busy], [tranduil-blank])::after {
+    content: var(--tr-letter);
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: 500 12px/1 system-ui, sans-serif;
+    color: var(--tr-muted);
+    pointer-events: none;
+    transition: color var(--tr-quick);
+  }
+  #tabbrowser-tabs .zen-workspace-pinned-tabs-section > .tabbrowser-tab:not([zen-essential], [tranduil-numbered])[tranduil-letter]:not([image], [busy], [tranduil-blank]):hover::after {
+    color: color-mix(in srgb, var(--tr-ink) 70%, transparent);
+  }
+  #tabbrowser-tabs .zen-workspace-pinned-tabs-section > .tabbrowser-tab:not([zen-essential], [tranduil-numbered])[tranduil-letter]:not([image], [busy], [tranduil-blank])[visuallyselected]::after {
+    color: var(--tr-ink);
+  }
+  /* One line after the last pin: after the space's pinned tabs when it has any, else after the ones
+   * kept in every space. */
+  #tabbrowser-tabs .zen-workspace-pinned-tabs-section > .pinned-tabs-container-separator {
+    display: none !important;
+  }
+  #tabbrowser-tabs:has(zen-workspace[active] .zen-workspace-pinned-tabs-section > .tabbrowser-tab:not([hidden])) #zen-essentials .zen-essentials-container::after {
+    display: none !important;
+  }
+  #tabbrowser-tabs .zen-workspace-pinned-tabs-section:has(> .tabbrowser-tab:not([hidden]))::after {
+    content: "";
+    flex: none;
+    width: 1px;
+    height: 20px;
+    margin-inline: 0 2px;
+    background: var(--tr-hairline);
   }
   #tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) :is(.tab-stack, .tab-content) {
     min-width: 0 !important;
