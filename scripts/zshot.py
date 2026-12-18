@@ -32,6 +32,15 @@ PAGES = "https://example.com|https://www.wikipedia.org"
 APPDATA_DIR = Path(os.environ.get("APPDATA", str(Path.home() / "AppData" / "Roaming"))) / "Tranduil"
 
 
+def app_env() -> dict:
+    """The environment a check starts the app in. A dev build's files are links into the engine
+    folder, which a page's sandbox reads only when MOZ_DEVELOPER_REPO_DIR names it; a shell opened
+    before that was set for the account lacks it (docs/build-notes.md)."""
+    env = {**os.environ, "MOZ_REMOTE_ALLOW_SYSTEM_ACCESS": "1", "MOZ_CRASHREPORTER_DISABLE": "1"}
+    env.setdefault("MOZ_DEVELOPER_REPO_DIR", str(workdir.ZEN / "engine"))
+    return env
+
+
 def user_js(port: int, scheme: str | None) -> str:
     prefs = {
         "zen.welcome-screen.seen": True,
@@ -121,8 +130,7 @@ def main(argv: list[str] | None = None) -> int:
     appdata_existed = APPDATA_DIR.exists()
     proc = subprocess.Popen([str(EXE), "--headless", "--marionette", "-no-remote", "-profile",
                              str(profile), "--window-size=1440,900"],
-                            env={**os.environ, "MOZ_REMOTE_ALLOW_SYSTEM_ACCESS": "1",
-                                 "MOZ_CRASHREPORTER_DISABLE": "1"})
+                            env=app_env())
     try:
         m = Marionette(port)
         m.call("WebDriver:NewSession", {"capabilities": {}})

@@ -37,7 +37,7 @@ def main() -> int:
     prof.mkdir(parents=True)
     port = zshot.free_port()
     (prof / "user.js").write_text(zshot.user_js(port, None), encoding="ascii")
-    env = {**os.environ, "MOZ_REMOTE_ALLOW_SYSTEM_ACCESS": "1", "MOZ_CRASHREPORTER_DISABLE": "1"}
+    env = zshot.app_env()
     proc = subprocess.Popen([str(zshot.EXE), "--headless", "--marionette", "-no-remote", "-profile", str(prof)], env=env)
     try:
         m = zshot.Marionette(port, timeout=180)
