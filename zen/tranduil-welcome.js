@@ -1,6 +1,6 @@
 /* Tranduil: the welcome over the whole window, the first time Tranduil opens (Search's
  * WelcomePanel, shown while browser.welcoming). The page itself is welcome/tranduil-welcome.*.
- * Not in a private window. Leaving it (Skip, or Start browsing) sets tranduil.welcomed, and it fades
+ * Only on a new profile (made in the last ten minutes), and not in a private window. Leaving it (Skip, or Start browsing) sets tranduil.welcomed, and it fades
  * away; it never comes back on its own.
  * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
 "use strict";
@@ -25,8 +25,27 @@
     }
   }
 
-  function start() {
+  // A profile made more than this long ago was in use before: no welcome for it.
+  const NEW_FOR = 10 * 60 * 1000;
+
+  async function isNewProfile() {
+    try {
+      const { ProfileAge } = ChromeUtils.importESModule("resource://gre/modules/ProfileAge.sys.mjs");
+      const created = await (await ProfileAge()).created;
+      return Date.now() - created < NEW_FOR;
+    } catch (e) {
+      console.error("Tranduil welcome:", e);
+      return false;
+    }
+  }
+
+  async function start() {
     if (Services.prefs.getBoolPref(PREF, false) || PrivateBrowsingUtils.isWindowPrivate(window)) {
+      return;
+    }
+    // Search's welcome is for the first launch only. A profile already in use is marked welcomed.
+    if (!(await isNewProfile())) {
+      Services.prefs.setBoolPref(PREF, true);
       return;
     }
     // Only one window wears it: the first one open.
