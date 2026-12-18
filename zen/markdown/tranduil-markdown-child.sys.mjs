@@ -5,7 +5,7 @@
  * put in its place. Search can edit and save the file there too; Tranduil only shows it.
  * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
 
-import { render, isMarkdown } from "chrome://browser/content/zen-styles/tranduil-markdown.sys.mjs";
+import { render, isMarkdown, twinPlaces, twinFits } from "chrome://browser/content/zen-styles/tranduil-markdown.sys.mjs";
 
 /** The most text drawn: a larger file is left as text (Search's LocalText.largest). */
 const LARGEST = 4000000;
@@ -43,6 +43,89 @@ html, body { background: var(--r-ground) !important; margin: 0 !important; paddi
 `;
 
 export class TranduilMarkdownChild extends JSWindowActorChild {
+  /** Reading mode (tranduil-markdown.js): the page's own Markdown drawn in its place, if it has some
+   *  ("drawn"); a twin drawn already, to be put back ("undo"); or nothing ("none"). */
+  async receiveMessage(message) {
+    if (message.name != "Markdown:Twin") {
+      return undefined;
+    }
+    const doc = this.document;
+    if (doc.documentElement?.hasAttribute("tranduil-twin")) {
+      return "undo";
+    }
+    if (doc.getElementById("tranduil-reader") || !/^https?:$/.test(doc.location?.protocol ?? "")) {
+      return "none";
+    }
+    const links = [...doc.querySelectorAll('link[rel~="alternate" i][type]')]
+      .map(link => ({ type: link.type, href: link.href }));
+    for (const place of twinPlaces(doc.location.href, links)) {
+      const text = await this.#read(place);
+      if (text != null && this.document == doc) {
+        const heading = doc.querySelector("h1")?.textContent.trim();
+        this.#bare(doc);
+        this.#draw(text, heading || doc.title, true);
+        this.contentWindow.scrollTo(0, 0);
+        doc.documentElement.setAttribute("tranduil-twin", "");
+        return "drawn";
+      }
+      if (place.named && text == null) {
+        // The page named one and it didn't come: the guess is still worth a try, as Search's.
+        continue;
+      }
+    }
+    return "none";
+  }
+
+  /** A web page cleared of its own look before its twin is drawn there: its style sheets, and the
+   *  classes and styles on html and body. Put back by loading the page again. */
+  #bare(doc) {
+    for (const sheet of doc.querySelectorAll('style, link[rel~="stylesheet" i]')) {
+      sheet.remove();
+    }
+    try {
+      doc.adoptedStyleSheets = Cu.cloneInto([], this.contentWindow);
+    } catch (e) {
+      // None to take off.
+    }
+    for (const element of [doc.documentElement, doc.body]) {
+      for (const name of ["class", "style", "hidden"]) {
+        element?.removeAttribute(name);
+      }
+    }
+  }
+
+  /** One place asked, from the page itself and with its cookies, never cached: its text if it fits. */
+  async #read({ url, named, patience }) {
+    const win = this.contentWindow;
+    let timer = null;
+    try {
+      const stop = new win.AbortController();
+      timer = win.setTimeout(() => stop.abort(), patience);
+      const answer = await win.fetch(url, Cu.cloneInto({
+        headers: { Accept: "text/markdown, text/plain;q=0.5" },
+        cache: "no-store", credentials: "same-origin",
+      }, win));
+      // An answer that went to another site is not this site's say-so.
+      if (answer.url && new URL(answer.url).origin != win.location.origin) {
+        answer.body?.cancel();
+        return null;
+      }
+      const type = answer.headers.get("content-type");
+      if (!answer.ok || !twinFits({ ok: true, type, text: "" }, named)) {
+        answer.body?.cancel();
+        return null;
+      }
+      const text = await answer.text();
+      return twinFits({ ok: answer.ok, type, text }, named) ? text : null;
+    } catch (e) {
+      return null;
+    } finally {
+      if (timer != null) {
+        win.clearTimeout(timer);
+      }
+    }
+  }
+
   handleEvent(event) {
     if (event.type == "DOMContentLoaded") {
       this.show();
@@ -67,7 +150,13 @@ export class TranduilMarkdownChild extends JSWindowActorChild {
       return;
     }
     const web = protocol != "file:";
-    const name = path.split("/").pop() || doc.location.hostname;
+    this.#draw(text, path.split("/").pop() || doc.location.hostname, web);
+  }
+
+  /** Markdown drawn in the reading look in place of the page, under its own title. */
+  #draw(text, name, web) {
+    const doc = this.document;
+    const win = this.contentWindow;
     const page = render(text, name, { web });
     try {
       win.windowUtils.loadSheetUsingURIString("data:text/css," + encodeURIComponent(SHEET), win.windowUtils.AUTHOR_SHEET);

@@ -95,3 +95,34 @@ test("on the web, a link may go anywhere on the site; still never a script", () 
   // From this PC, a link still never climbs out of the folder.
   assert.doesNotMatch(html("[up](../guide.md)"), /href/);
 });
+
+// Reading mode's twin, as Search's (Reader.swift's `twin`).
+import { twinPlaces, twinFits } from "../../zen/markdown/tranduil-markdown.sys.mjs";
+
+test("the twin: a link the page names first, then the address with .md, never another site", () => {
+  const page = "https://docs.example.com/guide/start?x=1#top";
+  assert.deepEqual(twinPlaces(page, [{ type: "text/markdown", href: "https://docs.example.com/guide/start.md" }]), [
+    { url: "https://docs.example.com/guide/start.md", named: true, patience: 5000 },
+    { url: "https://docs.example.com/guide/start.md?x=1", named: false, patience: 1500 },
+  ]);
+  // Another site's, or a link of another type, is not the site's say-so.
+  assert.deepEqual(twinPlaces(page, [{ type: "text/markdown", href: "https://other.example/x.md" },
+    { type: "application/rss+xml", href: "/feed" }]).map(p => p.url), ["https://docs.example.com/guide/start.md?x=1"]);
+  // A folder's address asks for its index.
+  assert.deepEqual(twinPlaces("https://a.example/docs/", []).map(p => p.url), ["https://a.example/docs/index.html.md"]);
+  // Only the first named link is tried.
+  assert.equal(twinPlaces(page, [{ type: "text/markdown", href: "/a.md" }, { type: "text/x-markdown", href: "/b.md" }])
+    .filter(p => p.named).length, 1);
+  // A page already ending .md, or not on the web, has no guess.
+  assert.deepEqual(twinPlaces("https://a.example/x.md", []), []);
+  assert.deepEqual(twinPlaces("file:///C:/x.html", []), []);
+});
+
+test("an answer counts only when it says it is Markdown, or plain text for a named link", () => {
+  assert.equal(twinFits({ ok: true, type: "text/markdown; charset=utf-8", text: "# Hi" }, false), true);
+  assert.equal(twinFits({ ok: true, type: "text/plain", text: "# Hi" }, false), false);
+  assert.equal(twinFits({ ok: true, type: "text/plain", text: "# Hi" }, true), true);
+  assert.equal(twinFits({ ok: false, type: "text/markdown", text: "# Hi" }, true), false);
+  assert.equal(twinFits({ ok: true, type: "text/markdown", text: "<!DOCTYPE html><p>404" }, true), false);
+  assert.equal(twinFits({ ok: true, type: "text/html", text: "# Hi" }, true), false);
+});
