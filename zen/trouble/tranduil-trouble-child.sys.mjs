@@ -1,10 +1,13 @@
 /* Tranduil: the page side of what a page says when it doesn't load (tranduil-trouble.sys.mjs).
  * Firefox's network error page is left loaded underneath, its body hidden, and Tranduil's drawn beside
  * it, as Search's Trouble (Trouble.swift): the brand, the two-tone heading, the sentence, Try again,
- * and Go back when there is a page to go back to. A failed lookup is tried again on its own.
+ * and Go back when there is a page to go back to. A failed lookup is tried again on its own. Over
+ * Firefox's certificate warning, Search's question: the site can't prove who it is, Go Back or
+ * Continue Anyway (a temporary exception, gone when Tranduil quits); this PC's own addresses are let
+ * through without asking (Dialogs.untrusted).
  * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
 
-import { kindOf, wording, siteLabel, mayRetry, delay, artSvg } from "chrome://browser/content/zen-styles/tranduil-trouble.sys.mjs";
+import { kindOf, wording, siteLabel, mayRetry, delay, artSvg, certWording, loopback } from "chrome://browser/content/zen-styles/tranduil-trouble.sys.mjs";
 
 // The tries each tab's failed page has had: one map for the page's process, by tab and address.
 const tries = new Map();
@@ -86,6 +89,9 @@ export class TranduilTroubleChild extends JSWindowActorChild {
     }
     const query = new URLSearchParams(doc.documentURI.split("?")[1] ?? "");
     const url = query.get("u") ?? "";
+    if (doc.documentURI.startsWith("about:certerror")) {
+      return this.drawCertificate(doc, win, query, url);
+    }
     let kind = kindOf(query.get("e"));
     const key = `${this.browsingContext.id} ${url}`;
     let wait = null;
@@ -176,6 +182,87 @@ export class TranduilTroubleChild extends JSWindowActorChild {
   }
 }
 
+/** The certificate question drawn into the error page (Search's alert, as a page). */
+TranduilTroubleChild.prototype.drawCertificate = function (doc, win, query, url) {
+  let host = "";
+  try {
+    host = new URL(url).hostname;
+  } catch (e) {
+    return;
+  }
+  const top = this.browsingContext.parent == null;
+  let overridable = false;
+  try {
+    overridable = !!doc.getFailedCertSecurityInfo().errorIsOverridable;
+  } catch (e) {}
+  // Firefox's own rule: never for a site that asked to only ever be reached securely, or in a frame.
+  const canContinue = top && overridable && query.get("s") != "badStsCert";
+  const proceed = () => doc.addCertException(true).then(() => win.location.reload(), () => {});
+  // This PC itself is taken on trust: nothing on the network can stand in for it.
+  if (canContinue && loopback(host)) {
+    proceed();
+    return;
+  }
+  try {
+    win.windowUtils.loadSheetUsingURIString("data:text/css," + encodeURIComponent(SHEET), win.windowUtils.AUTHOR_SHEET);
+  } catch (e) {
+    return;
+  }
+  const words = certWording(host, canContinue);
+  const el = (tag, cls, text) => {
+    const node = doc.createElement(tag);
+    if (cls) {
+      node.className = cls;
+    }
+    if (text != null) {
+      node.textContent = text;
+    }
+    return node;
+  };
+  const root = el("div");
+  root.id = "tranduil-trouble";
+  const column = el("div", "column");
+  const brand = el("div", "brand");
+  const logo = el("img");
+  logo.src = "chrome://branding/content/about-logo.png";
+  logo.alt = "";
+  brand.append(logo, el("span", null, "Tranduil"));
+  const h1 = el("h1");
+  h1.append(el("span", "lead", words.lead), el("span", "tail", words.tail));
+  const p = el("p", null, words.detail);
+  const actions = el("div", "actions");
+  const button = (cls, label, run) => {
+    const b = el("button", cls);
+    b.type = "button";
+    b.append(el("span", "glyph"), el("span", null, label));
+    b.addEventListener("click", run);
+    return b;
+  };
+  actions.append(button("back filled", "Go Back", () => {
+    if (win.history.length > 1) {
+      win.history.back();
+    } else {
+      win.location.replace("about:blank");
+    }
+  }));
+  if (canContinue) {
+    actions.append(button("onward", "Continue Anyway", proceed));
+  }
+  column.append(brand, h1, p, actions);
+  const row = el("div", "row");
+  row.append(column);
+  root.append(row);
+  doc.documentElement.append(root);
+  // Firefox names the tab after its own warning once its words come in: ours stays.
+  const title = `${words.lead} ${words.tail}`;
+  doc.title = title;
+  new win.MutationObserver(() => {
+    if (doc.title != title) {
+      doc.title = title;
+    }
+  }).observe(doc.head ?? doc.documentElement, { subtree: true, childList: true, characterData: true });
+};
+
 /** The window side: nothing to do. */
 export class TranduilTroubleParent extends JSWindowActorParent {}
 
@@ -188,7 +275,7 @@ export const TranduilTrouble = {
           esModuleURI: "chrome://browser/content/zen-styles/tranduil-trouble-child.sys.mjs",
           events: { DOMContentLoaded: {} },
         },
-        matches: ["about:neterror?*"],
+        matches: ["about:neterror?*", "about:certerror?*"],
         allFrames: false,
         messageManagerGroups: ["browsers"],
         // Error pages live in the site's own process, as Firefox's NetError actor does there.

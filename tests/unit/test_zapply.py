@@ -1389,12 +1389,15 @@ def test_a_pref_zen_sets_only_sometimes_is_set_always(tmp_path):
 
 def test_a_page_that_does_not_load_says_so_as_searchs():
     """Search's Trouble and DNSRetry (Trouble.swift; DNSRetry.swift): Tranduil's page over Firefox's
-    network error page, a failed lookup tried again on its own; the certificate warning page stays."""
+    network error page, a failed lookup tried again on its own; over the certificate warning page,
+    Search's question (Dialogs.untrusted): Go Back or Continue Anyway, a temporary exception only, never
+    where Firefox forbids one, and this PC's own addresses let through."""
     assert "tranduil-trouble.js" in zapply.WINDOW_SCRIPTS
     assert zapply.TROUBLE_FILES == ("tranduil-trouble.sys.mjs", "tranduil-trouble-child.sys.mjs")
     child = (ROOT / "zen" / "trouble" / "tranduil-trouble-child.sys.mjs").read_text(encoding="utf-8")
-    assert 'matches: ["about:neterror?*"],' in child
-    assert "about:certerror" not in child
+    assert 'matches: ["about:neterror?*", "about:certerror?*"],' in child
+    assert "doc.addCertException(true)" in child and "addCertException(false)" not in child
+    assert 'query.get("s") != "badStsCert"' in child and "errorIsOverridable" in child
     assert "safeForUntrustedWebProcess: true," in child
 
 
