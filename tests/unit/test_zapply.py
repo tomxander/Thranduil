@@ -1816,3 +1816,19 @@ def test_an_agent_takes_pictures_with_secrets_blacked_out_as_searchs():
                  'case "Agent:find"'):
         assert part in child, part
 
+def test_the_sidebar_button_folds_the_column_as_searchs():
+    """Search's Sidebar button (Prefs.foldButton, SettingsIndex.swift:434-437; Side.swift:295-318,
+    4176-4191): off unless asked for; a 26 door between the window's buttons and Back that hides
+    the sidebar as the key does, only with titles, and gone where the row has no room for it."""
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'sw("Sidebar button", "tranduil.sidebar.foldButton"' in settings
+    assert "Beside the window's buttons, to hide the sidebar" in settings
+    column = (ROOT / "zen" / "tranduil-column.js").read_text(encoding="utf-8")
+    assert 'door.id = "tranduil-fold-door"' in column
+    assert '"cmd_toggleCompactModeIgnoreHover"' in column
+    assert '"Keep the Sidebar Out"' in column and '"Hide Sidebar"' in column
+    assert "FOLD_ROOM = 238" in column and "FOLD_EASY = 246" in column
+    look = zapply.LOOK.read_text(encoding="utf-8")
+    assert "#tranduil-fold-door" in look
+    assert ':root:not([tranduil-fold-door]) #tranduil-fold-door' in look
+

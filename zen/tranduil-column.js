@@ -561,3 +561,70 @@
     window.addEventListener("load", start, { once: true });
   }
 })();
+
+/* Search's Sidebar button (Prefs.foldButton; FoldDoor, Side.swift:4176-4191): off unless turned on
+ * in Settings › Appearance › advanced. A door between the window's buttons and Back that hides the
+ * sidebar as the key does; with the sidebar out over the page, the same click keeps it out. Only
+ * with titles in the column, and only where the row has room for it beside the lights and the
+ * three doors (Side.swift:303-318): narrower, it goes, and the key and the column's menu still fold
+ * the column. */
+(() => {
+  const PREF = "tranduil.sidebar.foldButton";
+  // The row's 216 (tranduil-options.js) and the door with its 4 of air; the lights may give back
+  // 8 of their 80 for it, down to Search's 72, the door 3 clear of the last light
+  // (Metrics.sideLightsLeast). Tranduil's menu door, which Search's row doesn't have, takes 30 more.
+  const FOLD_ROOM = 238;
+  const FOLD_EASY = 246;
+  const root = document.documentElement;
+  const folded = () => !!window.gZenCompactModeManager?.preference;
+
+  function keyText() {
+    const key = document.getElementById("zen-compact-mode-toggle");
+    try {
+      return key ? ShortcutUtils.prettifyShortcut(key) : "";
+    } catch (e) {
+      return "";
+    }
+  }
+
+  function words(door) {
+    const said = folded() ? "Keep the Sidebar Out" : "Hide Sidebar";
+    const key = keyText();
+    door.setAttribute("tooltiptext", key ? `${said}   ${key}` : said);
+    door.setAttribute("aria-label", folded() ? "Show Sidebar" : "Hide Sidebar");
+  }
+
+  function start() {
+    const row = document.getElementById("zen-sidebar-top-buttons-customization-target");
+    const toolbox = document.getElementById("navigator-toolbox");
+    if (!row || !toolbox) {
+      return;
+    }
+    const door = document.createXULElement("toolbarbutton");
+    door.id = "tranduil-fold-door";
+    door.className = "toolbarbutton-1 chromeclass-toolbar-additional";
+    door.setAttribute("removable", "false");
+    door.addEventListener("command", () => document.getElementById("cmd_toggleCompactModeIgnoreHover")?.doCommand());
+    door.addEventListener("mouseenter", () => words(door));
+    row.prepend(door);
+    words(door);
+
+    const mark = () => {
+      const width = toolbox.getBoundingClientRect().width;
+      const on = Services.prefs.getBoolPref(PREF, false) && width >= FOLD_ROOM;
+      root.toggleAttribute("tranduil-fold-door", on);
+      root.toggleAttribute("tranduil-fold-tight", on && width < FOLD_EASY);
+    };
+    const observer = { observe: mark };
+    Services.prefs.addObserver(PREF, observer);
+    const room = new ResizeObserver(mark);
+    room.observe(toolbox);
+    mark();
+    window.addEventListener("unload", () => {
+      Services.prefs.removeObserver(PREF, observer);
+      room.disconnect();
+    }, { once: true });
+  }
+
+  window.addEventListener("load", start, { once: true });
+})();

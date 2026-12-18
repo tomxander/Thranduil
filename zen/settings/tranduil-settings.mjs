@@ -362,6 +362,10 @@ const SECTIONS = [
     ],
     advanced: [
       sw("Narrow to icons", "tranduil.sidebar.narrowIcons", { def: true, detail: "Dragging the column narrower than 96 turns it into icons." }),
+      // Search's sidebar.foldButton (SettingsIndex.swift:434-437).
+      sw("Sidebar button", "tranduil.sidebar.foldButton", {
+        detail: "Beside the window's buttons, to hide the sidebar as the key does. Only with titles in the column.",
+      }),
       sw("Back button", "tranduil.helm.back.hidden", { on: false, off: true, def: false }),
       sw("Forward button", "tranduil.helm.forward.hidden", { on: false, off: true, def: false }),
       sw("Reload button", "tranduil.helm.reload.hidden", { on: false, off: true, def: false }),
