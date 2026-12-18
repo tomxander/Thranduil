@@ -4,7 +4,7 @@
  * and Go back when there is a page to go back to. A failed lookup is tried again on its own.
  * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
 
-import { kindOf, wording, siteLabel, mayRetry, delay } from "chrome://browser/content/zen-styles/tranduil-trouble.sys.mjs";
+import { kindOf, wording, siteLabel, mayRetry, delay, artSvg } from "chrome://browser/content/zen-styles/tranduil-trouble.sys.mjs";
 
 // The tries each tab's failed page has had: one map for the page's process, by tab and address.
 const tries = new Map();
@@ -29,7 +29,9 @@ html { background: light-dark(#ffffff, #1c1c1c) !important; }
   color: var(--ink);
   background: var(--ground);
 }
+#tranduil-trouble .row { display: flex; align-items: center; gap: 0; max-width: 460px; width: 100%; }
 #tranduil-trouble .column { max-width: 460px; width: 100%; }
+#tranduil-trouble .art { display: none; color: var(--ink); flex: none; width: clamp(210px, 27vw, 310px); aspect-ratio: 320 / 248; }
 #tranduil-trouble .brand { display: flex; align-items: center; gap: 7px; margin-bottom: 28px; font-size: 12.5px; font-weight: 500; }
 #tranduil-trouble .brand img { height: 15px; width: 15px; }
 #tranduil-trouble h1 { margin: 0; font-size: 28px; font-weight: 500; line-height: 1.25; }
@@ -51,7 +53,14 @@ html { background: light-dark(#ffffff, #1c1c1c) !important; }
 #tranduil-trouble button .glyph { width: 10.5px; height: 10.5px; background: currentColor; }
 #tranduil-trouble button.again .glyph { mask: url("chrome://global/skin/icons/reload.svg") center / contain no-repeat; }
 #tranduil-trouble button.back .glyph { mask: url("chrome://global/skin/icons/arrow-left.svg") center / contain no-repeat; }
-@media (min-width: 740px) and (min-height: 420px) { #tranduil-trouble h1 { font-size: 34px; } }
+/* Wide: the drawing beside the words, 44 apart, the words 440 (Trouble.swift:20-37). */
+@media (min-width: 740px) and (min-height: 420px) {
+  #tranduil-trouble { padding: 36px 40px; }
+  #tranduil-trouble h1 { font-size: 34px; }
+  #tranduil-trouble .row { gap: 44px; max-width: calc(440px + 44px + clamp(210px, 27vw, 310px)); }
+  #tranduil-trouble .column { max-width: none; flex: 1; }
+  #tranduil-trouble .art { display: block; }
+}
 @media (max-height: 359px) {
   #tranduil-trouble { padding: 22px 26px; font-size: 12.5px; }
   #tranduil-trouble h1 { font-size: 21px; }
@@ -129,7 +138,15 @@ export class TranduilTroubleChild extends JSWindowActorChild {
       actions.append(button("back", "Go back", () => win.history.back()));
     }
     column.append(brand, h1, p, actions);
-    root.append(column);
+    const row = el("div", "row");
+    row.append(column);
+    try {
+      const art = new win.DOMParser().parseFromString(artSvg(), "image/svg+xml").documentElement;
+      row.append(doc.importNode(art, true));
+    } catch (e) {
+      // The words stand on their own.
+    }
+    root.append(row);
     // Beside the page's body, not in it: Firefox draws its error page into the body after it
     // loads, which took anything put there with it. The body is hidden; this stays.
     doc.documentElement.append(root);

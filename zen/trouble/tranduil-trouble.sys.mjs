@@ -104,3 +104,77 @@ export function wording(kind, site = null) {
   }
   return { lead, tail, detail };
 }
+
+/* The drawing beside the words on a wide page (Trouble.swift:291-420): on a 320 × 248 canvas, the
+ * mark, hatched inside and outlined round, and two dashed arcs on a squircle round it, each ten whole
+ * dash periods long so no dash is cut short. Search's mark is its own; Tranduil's is drawn in its
+ * place, its rim and two crossing ellipses as bands. It stands still: a failed page can stay up for
+ * hours, and a drawing redrawn sixty times a second costs the PC as long as it shows. */
+
+/** The squircle |x/116|^5 + |y/116|^5 = 1 round (160, 124), sampled at even distances along it. */
+function squircle() {
+  const centre = [160, 124];
+  const half = 116;
+  const exponent = 2 / 5;
+  const samples = 1024;
+  const raw = [];
+  for (let i = 0; i <= samples; i++) {
+    const a = (2 * Math.PI * (i % samples)) / samples;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    raw.push([centre[0] + Math.sign(c) * Math.abs(c) ** exponent * half, centre[1] + Math.sign(s) * Math.abs(s) ** exponent * half]);
+  }
+  const lengths = [0];
+  for (let i = 1; i < raw.length; i++) {
+    lengths.push(lengths[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]));
+  }
+  const perimeter = lengths.at(-1);
+  const at = distance => {
+    let d = distance % perimeter;
+    if (d < 0) {
+      d += perimeter;
+    }
+    let i = 0;
+    while (i + 1 < raw.length && lengths[i + 1] < d) {
+      i++;
+    }
+    const f = (d - lengths[i]) / (lengths[i + 1] - lengths[i] || 1);
+    return [raw[i][0] + (raw[i + 1][0] - raw[i][0]) * f, raw[i][1] + (raw[i + 1][1] - raw[i][1]) * f];
+  };
+  return { perimeter, at };
+}
+
+/** The two arcs' paths: 140 long, centred an eighth and five eighths of the way round. */
+export function artArcs() {
+  const { perimeter, at } = squircle();
+  return [0.125, 0.625].map(where => {
+    const start = perimeter * where - 70;
+    const steps = 70;
+    const points = [];
+    for (let i = 0; i <= steps; i++) {
+      points.push(at(start + (140 * i) / steps).map(n => n.toFixed(2)).join(" "));
+    }
+    return "M" + points.join("L");
+  });
+}
+
+/** The drawing as SVG markup (Tranduil's own, nothing from the page). */
+export function artSvg() {
+  const k = 0.21; // The mark, 712 across in its own 1024, at about 150 on the canvas.
+  const mark = `translate(160 124) scale(${k}) translate(-512 -512)`;
+  const bands = `<circle cx="512" cy="512" r="330"/><ellipse cx="512" cy="512" rx="330" ry="137" transform="rotate(45 512 512)"/><ellipse cx="512" cy="512" rx="330" ry="137" transform="rotate(-45 512 512)"/>`;
+  const edges = [-26, 26].map(o =>
+    `<circle cx="512" cy="512" r="${330 + o}"/><ellipse cx="512" cy="512" rx="${330 + o}" ry="${137 + o}" transform="rotate(45 512 512)"/><ellipse cx="512" cy="512" rx="${330 + o}" ry="${137 + o}" transform="rotate(-45 512 512)"/>`).join("");
+  let hatch = "";
+  for (let x = 160 - 75 - 160; x < 160 + 75 + 12; x += 8.5) {
+    hatch += `M${x.toFixed(1)} 210L${(x + 160).toFixed(1)} 38`;
+  }
+  const arcs = artArcs().map(d => `<path d="${d}"/>`).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 248" class="art" aria-hidden="true">` +
+    `<defs><mask id="tr-bands" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="248">` +
+    `<g transform="${mark}" fill="none" stroke="white" stroke-width="52">${bands}</g></mask></defs>` +
+    `<g fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 10">${arcs}</g>` +
+    `<path d="${hatch}" fill="none" stroke="currentColor" stroke-opacity="0.20" stroke-width="1" mask="url(#tr-bands)"/>` +
+    `<g transform="${mark}" fill="none" stroke="currentColor" stroke-opacity="0.33" stroke-width="1.25" vector-effect="non-scaling-stroke">${edges}</g>` +
+    `</svg>`;
+}
