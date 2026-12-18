@@ -891,6 +891,52 @@
   color: var(--tr-ink);
 }
 
+/* Counts on pins (UnreadBadge.swift:27-82; tranduil-unread.js): the count hung with its middle a
+ * touch outside the icon's top right corner (+0.15 and -0.12 of the icon), bold white at 0.45 of
+ * the icon on red, at least 0.7 of the icon each way, ringed in the square's own grey so it stands
+ * clear of the icon. Drawn only: a click on it is a click on the pin. Growing in from 0.6. */
+.tabbrowser-tab[zen-essential="true"] {
+  --tr-pin-ground: var(--tr-tile);
+}
+.tabbrowser-tab[zen-essential="true"]:hover {
+  --tr-pin-ground: var(--tr-live);
+}
+.tabbrowser-tab[zen-essential="true"][selected] {
+  --tr-pin-ground: var(--tr-pin-live);
+}
+.tabbrowser-tab[zen-essential="true"][tranduil-unread] .tab-icon-stack {
+  position: relative;
+  overflow: visible !important;
+}
+.tabbrowser-tab[zen-essential="true"][tranduil-unread] .tab-icon-stack::after {
+  content: var(--tr-unread);
+  position: absolute;
+  left: calc(100% + 2.4px);
+  top: -1.92px;
+  translate: -50% -50%;
+  box-sizing: border-box;
+  min-width: 11.2px;
+  height: 11.2px;
+  padding: 0 2.24px;
+  border-radius: 999px;
+  background: rgb(237, 61, 54);
+  box-shadow: 0 0 0 1.5px var(--tr-pin-ground);
+  color: white;
+  font: 700 7.2px/11.2px system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 2;
+  transition: scale var(--tr-quick), opacity var(--tr-quick), box-shadow var(--tr-quick);
+}
+@starting-style {
+  .tabbrowser-tab[zen-essential="true"][tranduil-unread] .tab-icon-stack::after {
+    scale: 0.6;
+    opacity: 0;
+  }
+}
+
 /* A row's icon (Icons.swift:823-838): clipped to 22% of its size (3.3 at 15). With none, the site's
  * letter at 0.56 of the size, medium, muted, on ink at 6%; a blank tab shows no mark. */
 #tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) .tab-icon-image {
@@ -2059,6 +2105,224 @@ zen-workspace {
 .tranduil-player-button.put-away { --tr-glyph: url("chrome://global/skin/icons/close.svg"); }
 .tranduil-player-row:not(:hover) .tranduil-player-button.put-away {
   display: none;
+}
+
+/* The downloads door (Fetching.swift:831-1000; tranduil-downloads.js): after the space, before the
+ * +. A muted arrow in a circle at rest, 70% ink under the pointer; the ring while files come in, its
+ * track muted at 30% and the arc ink at 70%, turning when a file doesn't say its size; an arrow
+ * down in 75% ink once they are in. It swells to 1.35 as a download begins and grows in from 0.6. */
+#tranduil-downloads-button {
+  order: 1 !important;
+  position: relative;
+  color: var(--tr-muted) !important;
+  transition: scale var(--tr-quick), opacity var(--tr-quick);
+}
+@starting-style {
+  #tranduil-downloads-button {
+    scale: 0.6;
+    opacity: 0;
+  }
+}
+#tranduil-downloads-button:hover {
+  color: color-mix(in srgb, var(--tr-ink) 70%, transparent) !important;
+}
+#tranduil-downloads-button > .toolbarbutton-icon,
+#tranduil-downloads-button > .toolbarbutton-text {
+  display: none !important;
+}
+#tranduil-downloads-button .tranduil-dl-glyph {
+  width: 12px;
+  height: 12px;
+  overflow: visible;
+  pointer-events: none;
+}
+#tranduil-downloads-button .tranduil-dl-glyph > g {
+  display: none;
+  stroke: currentColor;
+}
+#tranduil-downloads-button[tranduil-state="rest"] .tranduil-dl-rest,
+#tranduil-downloads-button:is([tranduil-state="ring"], [tranduil-state="spin"]) .tranduil-dl-ring,
+#tranduil-downloads-button[tranduil-state="done"] .tranduil-dl-done {
+  display: inline;
+}
+#tranduil-downloads-button .tranduil-dl-track {
+  stroke: color-mix(in srgb, var(--tr-muted) 30%, transparent);
+}
+#tranduil-downloads-button .tranduil-dl-arc {
+  stroke: color-mix(in srgb, var(--tr-ink) 70%, transparent);
+  transition: stroke-dasharray 0.2s ease-out;
+}
+#tranduil-downloads-button[tranduil-state="done"] .tranduil-dl-done {
+  stroke: color-mix(in srgb, var(--tr-ink) 75%, transparent);
+}
+#tranduil-downloads-button[tranduil-state="spin"] .tranduil-dl-ring {
+  transform-origin: 6px 6px;
+  animation: tr-dl-turn 0.9s linear infinite;
+}
+@keyframes tr-dl-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+#tranduil-downloads-button[tranduil-pulse] .tranduil-dl-glyph {
+  animation: tr-dl-pulse 0.3s;
+}
+@keyframes tr-dl-pulse {
+  40% {
+    scale: 1.35;
+    animation-timing-function: ease-in-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tranduil-downloads-button[tranduil-pulse] .tranduil-dl-glyph {
+    animation: none;
+  }
+}
+
+/* The downloads card (DownloadsFloat.swift): the list of Downloads' tab as a card by its door, on
+ * the window's ground, the card's edge and corners, a soft shadow (radius 9, 3 down, 12%). It
+ * grows in from 0.9 at its corner by the door, fading; at once with Reduce Motion. */
+#tranduil-downloads-card {
+  --panel-padding: 0;
+  --panel-background: var(--tr-ground);
+  --panel-border-color: var(--tr-hairline);
+  --panel-border-radius: var(--tr-card-radius);
+  --panel-shadow: 0 3px 9px rgba(0, 0, 0, 0.12);
+  --panel-shadow-margin: 18px;
+  appearance: none !important;
+  transform-origin: bottom left;
+  transition: scale var(--tr-quick), opacity var(--tr-quick);
+}
+:root[zen-right-side="true"] #tranduil-downloads-card {
+  transform-origin: bottom right;
+}
+#tranduil-downloads-card:not([panelopen]) {
+  scale: 0.9;
+  opacity: 0;
+}
+#tranduil-downloads-frame {
+  border: none;
+  display: block;
+  border-radius: var(--tr-card-radius);
+  background: var(--tr-ground);
+}
+
+/* Search's bookmarks door carries nothing of downloads: Zen's ring on its Library door and the list
+ * of recent files under it stand down for the downloads door. */
+#zen-library-button .zen-library-download-badge,
+#zen-library-download-list {
+  display: none !important;
+}
+
+/* The side panel (SidePanel.swift:789-990; App.swift:1040-1070; tranduil-sidepanel.js): on the
+ * side away from the column, a card of its own after the card's gap, on the window's ground with
+ * the card's edge and corners. The gap is its handle: under the pointer, or held, a 4 wide pill
+ * in the middle of it, 40 long in the muted grey. Folded away, it meets the page at a hairline. */
+#tranduil-sidepanel {
+  flex: none;
+  min-width: 0;
+}
+#tranduil-sidepanel[tranduil-left] {
+  order: -1;
+  flex-direction: row-reverse;
+}
+#tranduil-sidepanel-edge {
+  width: var(--tr-card-gap, 8px);
+  cursor: ew-resize;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tranduil-sidepanel-grip {
+  width: 4px;
+  height: 28px;
+  border-radius: 2px;
+  background: var(--tr-faint);
+  opacity: 0;
+  transition: opacity var(--tr-quick), height var(--tr-quick), background-color var(--tr-quick);
+  pointer-events: none;
+}
+#tranduil-sidepanel-edge:hover > .tranduil-sidepanel-grip,
+#tranduil-sidepanel[tranduil-held] .tranduil-sidepanel-grip {
+  opacity: 1;
+  height: 40px;
+  background: var(--tr-muted);
+}
+#tranduil-sidepanel-card {
+  width: var(--tr-sidepanel-width, 380px);
+  background: var(--tr-ground);
+  border-radius: var(--tr-card-radius);
+  outline: 1px solid var(--tr-hairline);
+  outline-offset: -1px;
+  overflow: hidden;
+}
+/* The panel's line: where it is, since it stays beside every tab, then into a tab of its own, and
+ * close. 12 at the sides, 8 above and below, 12.5 semibold ink, a hairline under it. */
+#tranduil-sidepanel-line {
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--tr-hairline);
+  min-height: 0;
+}
+#tranduil-sidepanel-name {
+  margin: 0;
+  font: 600 12.5px/1.3 system-ui, sans-serif;
+  color: var(--tr-ink);
+  min-width: 0;
+}
+#tranduil-sidepanel[tranduil-kind="downloads"] .tranduil-sidepanel-totab {
+  display: none;
+}
+.tranduil-sidepanel-door {
+  appearance: none !important;
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  margin: -4px 0;
+  padding: 0;
+  border-radius: 8px;
+  color: var(--tr-muted);
+  position: relative;
+  transition: background-color var(--tr-quick), color var(--tr-quick);
+}
+.tranduil-sidepanel-door > .toolbarbutton-icon,
+.tranduil-sidepanel-door > .toolbarbutton-text {
+  display: none;
+}
+.tranduil-sidepanel-door::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: currentColor;
+  mask: var(--tr-glyph) center / 14px 14px no-repeat;
+}
+.tranduil-sidepanel-door:hover {
+  background: var(--tr-hover);
+  color: color-mix(in srgb, var(--tr-ink) 70%, transparent);
+}
+#tranduil-sidepanel-page > :is(browser, iframe) {
+  border: none;
+  background: var(--tr-ground);
+  min-width: 0;
+  min-height: 0;
+}
+:root[zen-compact-mode="true"] #tranduil-sidepanel-edge {
+  width: 1px;
+  background: var(--tr-hairline);
+  position: relative;
+}
+:root[zen-compact-mode="true"] #tranduil-sidepanel-edge::after {
+  content: "";
+  position: absolute;
+  inset: 0 -3px;
+}
+:root[zen-compact-mode="true"] #tranduil-sidepanel-card {
+  outline: none;
+  border-radius: 0;
+}
+/* A page filling the screen has the window to itself. */
+:root[inDOMFullscreen] #tranduil-sidepanel {
+  display: none !important;
 }
 
 /* ---------- Tabs across the top (TabBar.swift; Design.swift, Metrics; Fold.swift) ----------

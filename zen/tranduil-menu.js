@@ -28,6 +28,7 @@
   const finding = () => !!window.gFindBarInitialized && !gFindBar.hidden;
   const isPrivate = () => PrivateBrowsingUtils.isWindowPrivate(window);
   const split = () => window.TranduilSplit;
+  const panel = () => window.TranduilSidePanel;
 
   function copy(text) {
     Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(text);
@@ -242,6 +243,17 @@
       item("Reload Page From Origin", "Browser:ReloadSkipCache"),
       item("Reading Mode", "View:ReaderView"),
       item("Float Video", "View:PictureInPicture"),
+      // Websites in the side panel, only once they are on (Settings › General; App.swift:276-289).
+      {
+        ...menu("Side Panel", [
+          item(() => panel()?.shown() ? "Close Side Panel" : "Show Side Panel", () => panel()?.toggle()),
+          SEP,
+          ...(panel()?.OFFERED ?? []).map(site => item(site.name, () => panel()?.site(site.url))),
+          SEP,
+          item("This Page", () => panel()?.thisPage(), { off: () => !["http", "https"].includes(uri().scheme) }),
+        ]),
+        when: () => !!panel()?.on(),
+      },
       // Only once darkening is on (Settings › Appearance).
       { ...SEP_ITEM, when: () => dusk.on },
       item("Darken This Site", "Tranduil:Darken", {

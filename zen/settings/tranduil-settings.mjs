@@ -219,6 +219,9 @@ const SECTIONS = [
             action: chooseDownloadsFolder,
           },
           sw("Ask where to save each file", "browser.download.useDownloadDir", { on: false, off: true, def: true }),
+          // Search's Open Downloads (Settings.swift:987; Prefs.swift:177-192).
+          pick("Open Downloads", "tranduil.downloads.open",
+            [["In a tab", "tab"], ["Floating by the button", "float"], ["In the side panel", "panel"]], { def: "tab" }),
         ],
       },
     ],
@@ -226,6 +229,11 @@ const SECTIONS = [
       sw("Confirm before quitting", "browser.warnOnQuitShortcut", { def: true }),
       sw("Always show the downloads button", "browser.download.autohideButton", { on: false, off: true, def: true }),
       sw("Close the window with its last tab", "browser.tabs.closeWindowWithLastTab", { def: true }),
+      // Search's sitesInPanel (Prefs.swift:1935; SidePanel.swift:16-22).
+      sw("Websites in the side panel", "tranduil.sidepanel.sites", {
+        def: true,
+        detail: "Claude, ChatGPT or any page kept beside the page, from View › Side Panel",
+      }),
       {
         type: "switch",
         label: "Sync through a folder",
@@ -373,6 +381,11 @@ const SECTIONS = [
       sw("Ctrl+Z reopens a closed tab", "tranduil.tabs.undoReopens", {
         def: true,
         detail: "Right after closing it, as Ctrl+Shift+T would",
+      }),
+      // Search's tabs.swipeBackCloses (SettingsIndex.swift:568-571).
+      sw("Swipe back closes a tab a link opened", "tranduil.tabs.swipeBackCloses", {
+        def: true,
+        detail: "Back to the tab you were on, as Safari and Arc do",
       }),
       sw("Ctrl+Tab goes through recent tabs", "browser.ctrlTab.sortByRecentlyUsed"),
       sw("Warn before closing several tabs", "browser.tabs.warnOnClose"),
@@ -523,6 +536,11 @@ const SECTIONS = [
       sw("A + after the last space", "tranduil.spaces.plus", {
         def: true,
         detail: "Makes a new space, as New Space… in the space's menu does",
+      }),
+      // Search's tabs.pinCounts (Prefs.swift:305, 1156-1161; UnreadBadge.swift).
+      sw("Show counts on pins", "tranduil.pins.counts", {
+        def: true,
+        detail: "What a site counts as waiting, as \"(3) WhatsApp\" in its title says it",
       }),
     ],
   },

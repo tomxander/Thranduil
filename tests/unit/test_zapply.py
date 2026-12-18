@@ -1036,6 +1036,76 @@ def test_the_bookmarks_menu_lists_the_bookmarks():
         assert part in menu, part
 
 
+def test_pins_show_the_count_a_page_puts_in_its_title_as_searchs():
+    """Search's UnreadBadge (UnreadBadge.swift; Side.swift:3172-3176): "(3) WhatsApp" hangs a red 3
+    from the pin's icon; not while it sleeps; Settings turns it off."""
+    assert "tranduil-unread.js" in zapply.WINDOW_SCRIPTS
+    assert zapply.UNREAD_FILES == ("tranduil-unread.sys.mjs",)
+    script = (ROOT / "zen" / "tranduil-unread.js").read_text(encoding="utf-8")
+    assert '"tranduil.pins.counts"' in script
+    assert 'tab.hasAttribute("zen-essential") && !tab.hasAttribute("pending")' in script
+    look = zapply.LOOK.read_text(encoding="utf-8")
+    assert '.tabbrowser-tab[zen-essential="true"][tranduil-unread] .tab-icon-stack::after' in look
+    assert "content: var(--tr-unread);" in look
+    assert "pointer-events: none;" in look
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'sw("Show counts on pins", "tranduil.pins.counts"' in settings
+
+
+def test_a_swipe_back_closes_a_tab_a_link_opened_as_searchs():
+    """Search's armSwipeClose (Browser.swift:6886-6910): only the swipe closes it, with a cross in
+    the disc, and lands on the tab viewed before; Zen's close on every kind of back is off."""
+    assert "tranduil-swipe.js" in zapply.WINDOW_SCRIPTS
+    assert zapply.SWIPE_FILES == ("tranduil-swipe.sys.mjs",)
+    assert zapply.PREFS["zen.tabs.close-on-back-with-no-history"] is False
+    script = (ROOT / "zen" / "tranduil-swipe.js").read_text(encoding="utf-8")
+    assert "animation.canGoBack = function" in script
+    assert "gestures.processSwipeEvent = function" in script
+    assert 'setAttribute("d", CROSS)' in script
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'sw("Swipe back closes a tab a link opened", "tranduil.tabs.swipeBackCloses"' in settings
+
+
+def test_downloads_open_as_searchs_from_a_door_at_the_foot():
+    """Search's FetchDoor and DownloadsFloat (Fetching.swift:831-1000; DownloadsFloat.swift): a door
+    while files come in, and Downloads in a tab, floating by the button, or in the side panel."""
+    assert "tranduil-downloads.js" in zapply.WINDOW_SCRIPTS
+    assert zapply.DOWNLOADS_FILES == ("tranduil-downloads.sys.mjs",)
+    assert zapply.PREFS["zen.downloads.download-animation"] is False
+    assert zapply.PREFS["browser.download.autohideButton"] is True
+    script = (ROOT / "zen" / "tranduil-downloads.js").read_text(encoding="utf-8")
+    # Ctrl+Shift+J and Downloads… in the menu run Tools:Downloads, which runs this.
+    assert "BrowserCommands.downloadsUI = () => show();" in script
+    # Zen's Library takes Tools:Downloads on the way down (zen-sets.js): the window hears it first.
+    assert 'window.addEventListener("command", event => {' in script
+    assert 'switchToTabHavingURI("about:downloads", true' in script
+    look = zapply.LOOK.read_text(encoding="utf-8")
+    assert "#tranduil-downloads-button {" in look
+    assert "#zen-library-download-list {" in look
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'pick("Open Downloads", "tranduil.downloads.open"' in settings
+
+
+def test_websites_open_in_a_side_panel_as_searchs():
+    """Search's SidePanel (SidePanel.swift; App.swift:276-289; TabBar.swift:2622-2624): View › Side
+    Panel and Open in Side Panel put a site beside the page, signed in as the space is."""
+    assert "tranduil-sidepanel.js" in zapply.WINDOW_SCRIPTS
+    assert zapply.SIDEPANEL_FILES == ("tranduil-sidepanel.sys.mjs",)
+    script = (ROOT / "zen" / "tranduil-sidepanel.js").read_text(encoding="utf-8")
+    assert 'b.setAttribute("remote", "true");' in script
+    assert 'b.setAttribute("usercontextid", String(userContextId));' in script
+    assert "tabbox.after(outer);" in script
+    menu = (ROOT / "zen" / "tranduil-menu.js").read_text(encoding="utf-8")
+    assert 'menu("Side Panel", [' in menu
+    tabmenu = (ROOT / "zen" / "tranduil-tabmenu.js").read_text(encoding="utf-8")
+    assert 'item("tranduil-tab-sidepanel", "Open in Side Panel"' in tabmenu
+    assert '"tranduil-tab-sidepanel"' in tabmenu.split("const ORDER = [")[1].split("];")[0]
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'sw("Websites in the side panel", "tranduil.sidepanel.sites"' in settings
+    look = zapply.LOOK.read_text(encoding="utf-8")
+    assert "#tranduil-sidepanel-card {" in look
+
+
 def test_tabs_across_the_top_are_searchs_strip():
     # TabBar.swift and Design.swift (Metrics): with Show Tabs in Sidebar off (zen.tabs.vertical
     # false) the tabs run across the top in a 52-high strip, after 100 kept for the window's

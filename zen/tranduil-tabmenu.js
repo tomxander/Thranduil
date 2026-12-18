@@ -49,7 +49,8 @@
     "context_zen-remove-essential", "context_zen-reset-pinned-tab",
     "context_zen-edit-pinned-page", "context_zenSplitTabs", "context_openTabInWindow", "-",
     "context_zen-edit-tab-title", "context_duplicateTab", "tranduil-tab-info", "tranduil-tab-shield", "tranduil-tab-awake", "tranduil-tab-copy",
-    "tranduil-tab-copy-markdown", "tranduil-tab-copy-clean", "context_shareTabURL", "context_toggleMuteTab",
+    "tranduil-tab-copy-markdown", "tranduil-tab-copy-clean", "context_shareTabURL", "tranduil-tab-sidepanel",
+    "context_toggleMuteTab",
     "context_unloadTab", "-",
     "context_closeTab", "context_closeOtherTabs", "context_closeTabsToTheStart", "context_closeTabsToTheEnd",
     "context_undoCloseTab",
@@ -108,6 +109,8 @@
       item("tranduil-tab-copy-markdown", "Copy as Markdown Link", () =>
         copy(tabs().map(t => `[${t.label}](${t.linkedBrowser.currentURI.displaySpec})`).join("\n"))),
       item("tranduil-tab-copy-clean", "Copy Clean Link", () => copy(tabs().map(t => cleanLink(t.linkedBrowser.currentURI)).join("\n"))),
+      // Search's Open in Side Panel (TabBar.swift:2622-2624).
+      item("tranduil-tab-sidepanel", "Open in Side Panel", () => window.TranduilSidePanel?.thisPage(tab())),
     ];
     for (const el of own) {
       menu.append(el);
@@ -190,6 +193,15 @@
       shield.hidden = !single || !web || !TranduilShield.on;
       shield.setAttribute("type", "checkbox");
       shield.setAttribute("checked", String(web && !TranduilShield.isPaused(uri.host)));
+    }
+    // Open in Side Panel: with websites in the side panel on; greyed for a page not of the web or
+    // a private tab's.
+    const panel = document.getElementById("tranduil-tab-sidepanel");
+    if (panel) {
+      const browser = tab()?.linkedBrowser;
+      panel.hidden = !single || !window.TranduilSidePanel?.on();
+      panel.disabled = !/^https?$/.test(browser?.currentURI?.scheme ?? "") ||
+        (!!browser && PrivateBrowsingUtils.isBrowserPrivate(browser));
     }
     const awake = document.getElementById("tranduil-tab-awake");
     if (awake) {
