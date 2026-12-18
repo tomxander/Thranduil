@@ -86,6 +86,25 @@ Edit Site Style, Developer Mode, Previous and Next Visited Tab, Change Letter
 and pins as rows, Open in Small Window, Add This Page to New Tabs, Show Bookmarks Bar, Archived Tabs,
 What's New, Welcome, the Window menu and Help.
 
+## Tabs across the top
+
+View › Show Tabs in Sidebar off (Ctrl+Shift+S, or Settings › Appearance) lays the tabs out as
+Search's strip (TabBar.swift, Metrics in Design.swift; `tranduil-look.css`, `tranduil-column.js`).
+Zen no longer lays tabs out on top itself: before this, the tab list was 0 wide and the window
+came up empty. The strip is 52 high, with the first 100 kept for the window's buttons. Pins come
+first as 30 squares with a line after them. Tabs follow, 186 wide, 28 high, radius 9, 2 apart; they
+give way together down to 36, then the row scrolls and keeps the tab you pick in view. Narrower than
+104 a tab is its mark on a faint square. The plus comes right after the tabs, seen only while the
+pointer is in the strip. Back, forward, reload and the other buttons sit at the far end. The page
+runs edge to edge under the strip, with no card. Hide Tab Bar folds the strip up; with the pointer
+at the top edge it comes down over the page with a shadow, and goes when the pointer leaves.
+Checked headless 18 Dec 2026: switching both ways while running, 30 tabs, pins, the address field,
+fold and peek, light and dark.
+
+Not done yet: groups and folders as bands in the strip, dragging a tab along the row, Search's held
+width after closing a tab from the row, the wider split view item, Shorter tab bar, and back,
+forward and reload on the left.
+
 ## Right-click menus
 
 | Menu | State |

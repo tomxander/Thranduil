@@ -1104,3 +1104,25 @@ def test_websites_open_in_a_side_panel_as_searchs():
     assert 'sw("Websites in the side panel", "tranduil.sidepanel.sites"' in settings
     look = zapply.LOOK.read_text(encoding="utf-8")
     assert "#tranduil-sidepanel-card {" in look
+
+
+def test_tabs_across_the_top_are_searchs_strip():
+    # TabBar.swift and Design.swift (Metrics): with Show Tabs in Sidebar off (zen.tabs.vertical
+    # false) the tabs run across the top in a 52-high strip, after 100 kept for the window's
+    # buttons, each 186 wide down to 36, 28 high, radius 9, 2 apart; the plus right after them,
+    # seen only while the pointer is in the strip; back, forward, reload and the rest at the far
+    # end; the page under it edge to edge, not a card (Browser.asCards needs the sidebar). Zen no
+    # longer lays tabs out on top itself: left alone the tab list was 0 wide and the window empty.
+    look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
+    assert '@media not -moz-pref("zen.tabs.vertical")' in look
+    block = look.split('@media not -moz-pref("zen.tabs.vertical")', 1)[1]
+    for part in ("#browser", "flex-direction: column", "--tr-strip: 52px", "--tr-lights: 100px",
+                 "--tr-tab-width: 186px", "--tr-tab-least: 36px", "#tabs-newtab-button",
+                 "--zen-element-separation: 0px", "#zen-tabs-wrapper", "toolbarspring"):
+        assert part in block, part
+    for part in ("--tr-pin-width: 30px", "::part(items-wrapper)", ':root[zen-compact-mode="true"] #navigator-toolbox',
+                 "zen-has-hover"):
+        assert part in block, part
+    column = (ROOT / "zen" / "tranduil-column.js").read_text(encoding="utf-8")
+    assert ".workspace-arrowscrollbox" in column and 'setAttribute("orient", orient)' in column
+    assert "ensureElementIsVisible" in column

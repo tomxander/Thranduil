@@ -179,3 +179,46 @@
     window.addEventListener("load", ready, { once: true });
   }
 })();
+
+/* Tabs across the top (TabBar.swift; tranduil-look.css): Zen turns the outer tab list on its side
+ * when zen.tabs.vertical is off, but not each space's own list, so its tabs stayed in a column out
+ * of sight. Each space's list is turned with it, spaces made later too, and the tab you pick is
+ * brought into view when the row scrolls (TabBar.reveal). */
+(() => {
+  const PREF = "zen.tabs.vertical";
+  const across = () => !Services.prefs.getBoolPref(PREF, true);
+
+  function turn() {
+    const orient = across() ? "horizontal" : "vertical";
+    for (const box of document.querySelectorAll("#tabbrowser-tabs .workspace-arrowscrollbox")) {
+      if (box.getAttribute("orient") != orient) {
+        box.setAttribute("orient", orient);
+      }
+    }
+  }
+
+  function reveal() {
+    if (!across()) {
+      return;
+    }
+    const tab = gBrowser.selectedTab;
+    tab?.closest(".workspace-arrowscrollbox")?.ensureElementIsVisible?.(tab, true);
+  }
+
+  function start() {
+    turn();
+    Services.prefs.addObserver(PREF, turn);
+    window.addEventListener("unload", () => Services.prefs.removeObserver(PREF, turn), { once: true });
+    const list = document.getElementById("tabbrowser-arrowscrollbox");
+    if (list) {
+      new MutationObserver(turn).observe(list, { childList: true });
+    }
+    gBrowser.tabContainer.addEventListener("TabSelect", () => requestAnimationFrame(reveal));
+  }
+
+  if (document.readyState == "complete") {
+    start();
+  } else {
+    window.addEventListener("load", start, { once: true });
+  }
+})();
