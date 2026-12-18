@@ -141,6 +141,8 @@ PREFS: dict[str, object] = {
     "browser.download.autohideButton": True,
     # Profiles, as Search's: Firefox's own (tranduil-profiles.js). Zen had them off.
     "browser.profiles.enabled": True,
+    # Coding agents using Tranduil, off until switched on (Settings › About › Developer; docs/agents.md).
+    "tranduil.agents.enabled": False,
     "zen.downloads.download-animation": False,  # Search's flight is off unless asked for (DownloadFlight.swift)
     "zen.mediacontrols.enabled": False,  # Search's own rows stand there (tranduil-player.js)
     "zen.view.show-clear-tabs-button": False,
@@ -845,7 +847,7 @@ WINDOW_SCRIPTS = ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js", "
                   "tranduil-downloads.js", "tranduil-sidepanel.js",
                   "tranduil-sidemarks.js", "tranduil-groups.js", "tranduil-trouble.js", "tranduil-numbers.js", "tranduil-folderpeek.js", "tranduil-tabcard.js",
                   "tranduil-bar.js", "tranduil-little.js", "tranduil-markdown.js",
-                  "tranduil-private.js", "tranduil-profiles.js")
+                  "tranduil-private.js", "tranduil-profiles.js", "tranduil-agents.js")
 SETTINGS_FILES = ("tranduil-settings.xhtml", "tranduil-settings.css", "tranduil-settings.mjs")
 SYNC_FILES = ("tranduil-sync-merge.sys.mjs", "tranduil-sync.sys.mjs")
 DUSK_FILES = ("tranduil-dusk-page.sys.mjs", "tranduil-dusk-child.sys.mjs", "tranduil-dusk.sys.mjs")
@@ -867,6 +869,7 @@ LITTLE_FILES = ("tranduil-little.sys.mjs",)
 MARKDOWN_FILES = ("tranduil-markdown.sys.mjs", "tranduil-markdown-child.sys.mjs")
 PRIVATE_FILES = ("tranduil-private.sys.mjs",)
 PROFILES_FILES = ("tranduil-profiles.sys.mjs",)
+AGENTS_FILES = ("tranduil-agent-rules.sys.mjs", "tranduil-agents.sys.mjs", "tranduil-agent-child.sys.mjs")
 ARCHIVE_FILES = ("tranduil-archive.sys.mjs", "tranduil-archive.xhtml", "tranduil-archive.css", "tranduil-archive.mjs")
 
 
@@ -922,6 +925,8 @@ def apply(zen: Path = ZEN) -> None:
         add_content_file(zen, name, (ROOT / "zen" / "private" / name).read_text(encoding="utf-8"))
     for name in PROFILES_FILES:
         add_content_file(zen, name, (ROOT / "zen" / "profiles" / name).read_text(encoding="utf-8"))
+    for name in AGENTS_FILES:
+        add_content_file(zen, name, (ROOT / "zen" / "agents" / name).read_text(encoding="utf-8"))
 
 
 def main() -> int:

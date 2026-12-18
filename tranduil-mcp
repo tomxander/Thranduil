@@ -1,0 +1,414 @@
+#!/usr/bin/env python3
+"""The Tranduil you have open, for a coding agent: an MCP server over stdio, as Search's search-mcp.
+
+    claude mcp add tranduil -- python C:\\path\\to\\Thranduil\\tranduil-mcp
+    codex mcp add tranduil -- python C:\\path\\to\\Thranduil\\tranduil-mcp
+
+Turn on Settings > About > Developer > "Let coding agents use Tranduil" first. Tranduil then listens
+on 127.0.0.1 only, and writes its port and a secret to %APPDATA%\\Tranduil\\Agent\\<profile>.json,
+which only your Windows account can read. This server reads that file, connects at the first tool
+call (not before), and passes requests along: one JSON message per line, nothing but the standard
+library.
+
+That first call puts a question in Tranduil's window: "<agent> wants to use Tranduil", Allow or
+Don't Allow. It waits for the answer (45 seconds at a time; a call after that goes on waiting).
+Allowed, the agent works in tabs of its own, and the window says so until the agent is done or the
+person presses Stop. Everything that matters is decided in Tranduil, not here: what an agent may
+read or touch, which tabs, which addresses, what is kept back (passwords, card numbers, one-time
+codes, private windows). docs/agents.md says more.
+
+    tranduil-mcp --profile NAME   the Tranduil running that profile (else the newest one listening)
+"""
+
+from __future__ import annotations
+
+import glob
+import json
+import os
+import socket
+import sys
+
+VERSIONS = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"]
+# How long a call waits for the person to answer the question in the window: under the 60 s a
+# client such as Codex gives a tool call. The question stays up; the next call goes on waiting.
+ASKING = 45.0
+NAMES = {"claude-code": "Claude Code", "claude": "Claude Code", "codex": "Codex", "codex-mcp-client": "Codex"}
+
+
+def flag(name):
+    args = sys.argv[1:]
+    if name in args and args.index(name) + 1 < len(args):
+        return args[args.index(name) + 1]
+    return None
+
+
+def folder():
+    base = os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Roaming")
+    return os.path.join(base, "Tranduil", "Agent")
+
+
+class Refusal(Exception):
+    def __init__(self, code, message, hint=""):
+        super().__init__(message)
+        self.code, self.message, self.hint = code, message, hint
+
+    def said(self):
+        out = {"code": self.code, "message": self.message}
+        if self.hint:
+            out["hint"] = self.hint
+        return {"error": out}
+
+
+def log(*words):
+    print("tranduil-mcp:", *words, file=sys.stderr, flush=True)
+
+
+NOT_LISTENING = Refusal(
+    "not_listening", "Tranduil isn't open for coding agents",
+    'Ask the person to open Tranduil and turn on Settings > About > Developer > "Let coding agents use Tranduil".')
+
+
+def where():
+    """The port and secret of the Tranduil asked for: its profile's file, or the newest."""
+    wanted = flag("--profile")
+    files = [f for f in glob.glob(os.path.join(folder(), "*.json")) if os.path.isfile(f)]
+    if wanted:
+        files = [f for f in files if os.path.splitext(os.path.basename(f))[0].lower() == wanted.lower()]
+    if not files:
+        raise NOT_LISTENING
+    newest = max(files, key=os.path.getmtime)
+    try:
+        with open(newest, encoding="utf-8") as f:
+            data = json.load(f)
+        return int(data["port"]), str(data["secret"])
+    except (OSError, ValueError, KeyError, TypeError):
+        raise NOT_LISTENING from None
+
+
+# MARK: - the connection
+
+
+class Tranduil:
+    """One connection to Tranduil, opened when first needed, and the question it puts to the person."""
+
+    def __init__(self):
+        self.sock = None
+        self.buffer = b""
+        self.counter = 0
+        self.client = "A coding agent"
+        # The hello whose answer hasn't come: the person hasn't answered yet.
+        self.asking = None
+        self.page = None
+
+    def connect(self):
+        port, secret = where()
+        try:
+            s = socket.create_connection(("127.0.0.1", port), timeout=5)
+        except OSError:
+            raise NOT_LISTENING from None
+        self.sock, self.buffer = s, b""
+        self.asking = self.send({"verb": "hello", "client": self.client, "secret": secret})
+
+    def drop(self):
+        if self.sock:
+            try:
+                self.sock.close()
+            except OSError:
+                pass
+        self.sock, self.asking, self.buffer = None, None, b""
+
+    def send(self, request):
+        self.counter += 1
+        request = dict(request, id=self.counter)
+        try:
+            self.sock.sendall((json.dumps(request) + "\n").encode())
+        except OSError:
+            self.drop()
+            raise Refusal("stopped", "The connection to Tranduil is gone", "Call again to ask once more.") from None
+        return self.counter
+
+    def receive(self, n, patience):
+        """The answer to request n, or None if it hasn't come in time."""
+        self.sock.settimeout(patience)
+        while True:
+            while b"\n" in self.buffer:
+                line, self.buffer = self.buffer.split(b"\n", 1)
+                try:
+                    answer = json.loads(line)
+                except ValueError:
+                    continue
+                if answer.get("id") in (n, None):
+                    return answer
+            try:
+                chunk = self.sock.recv(1 << 20)
+            except socket.timeout:
+                return None
+            except OSError:
+                chunk = b""
+            if not chunk:
+                self.drop()
+                raise Refusal(
+                    "stopped",
+                    "Tranduil ended the connection: the person pressed Stop, said no, or turned the setting off",
+                    "Don't ask again unless the person says so.")
+            self.buffer += chunk
+
+    def wait_for_answer(self):
+        if self.asking is None:
+            return
+        answer = self.receive(self.asking, ASKING)
+        if answer is None:
+            raise Refusal("waiting_for_person", "Tranduil is still asking the person whether you may use it",
+                          "Tell the person to look at Tranduil's window, then call again.")
+        self.asking = None
+        if "error" in answer:
+            self.drop()
+            error = answer["error"]
+            raise Refusal(error.get("code", "not_allowed"), error.get("message", ""), error.get("hint", ""))
+
+    def let_go(self):
+        """Whether Tranduil let this connection go while nothing was asked (it says "idle", then
+        closes): then the next request connects afresh, rather than taking it for Stop."""
+        if self.sock is None or self.asking is not None:
+            return False
+        self.sock.setblocking(False)
+        try:
+            chunk = self.sock.recv(1 << 16)
+        except (BlockingIOError, InterruptedError):
+            return False
+        except OSError:
+            chunk = b""
+        finally:
+            if self.sock is not None:
+                self.sock.setblocking(True)
+        self.buffer += chunk
+        return b'"code":"idle"' in self.buffer or b'"code": "idle"' in self.buffer
+
+    def ask(self, request, patience=60.0):
+        if self.let_go():
+            self.drop()
+        if self.sock is None:
+            self.connect()
+        self.wait_for_answer()
+        answer = self.receive(self.send(request), patience)
+        if answer is None:
+            raise Refusal("no_answer", f"{request.get('verb')} got no answer within {int(patience)} s")
+        if "error" in answer:
+            error = answer["error"] or {}
+            raise Refusal(error.get("code", "tranduil"), error.get("message", ""), error.get("hint", ""))
+        result = answer.get("result") or {}
+        if isinstance(result, dict) and result.get("page") and result.get("own"):
+            self.page = result["page"]
+        return result
+
+
+tranduil = Tranduil()
+
+
+# MARK: - the tools
+
+
+def page_of(args):
+    page = args.get("page") or tranduil.page
+    if not page:
+        raise Refusal("no_page", "Which page?", "Open one with open_tab, or name one from list_tabs.")
+    return page
+
+
+def look(answer, page, args, default):
+    """The answer, with the page's outline after the action when asked (look)."""
+    if not args.get("look", default) or not page:
+        return answer
+    try:
+        seen = tranduil.ask({"verb": "see", "page": page, "max_lines": int(args.get("max_lines", 60))})
+        answer["outline"] = seen.get("outline", "")
+    except Refusal as refusal:
+        answer["outline_error"] = refusal.said()["error"]
+    return answer
+
+
+def passing(verb, keys, needs_page=True):
+    def tool(args):
+        request = {"verb": verb, **{k: args[k] for k in keys if k in args}}
+        if needs_page:
+            request["page"] = page_of(args)
+        return tranduil.ask(request, float(args.get("timeout", 20)) + 30)
+
+    return tool
+
+
+def acting(verb, keys, needs_page=True, default_look=False):
+    """A verb that changes the page, then looks at it: by default, or when it went elsewhere."""
+
+    def tool(args):
+        answer = passing(verb, keys, needs_page)(args)
+        default = answer.get("moved", False) if default_look is None else default_look
+        return look(answer, answer.get("page") or args.get("page"), args, default)
+
+    return tool
+
+
+def tool_fill(args):
+    page = page_of(args)
+    fields = args.get("fields") or {}
+    done = {}
+    for element, value in fields.items():
+        if isinstance(value, bool):
+            done[element] = tranduil.ask({"verb": "check", "page": page, "element": element, "checked": value})
+            continue
+        try:
+            done[element] = tranduil.ask({"verb": "type", "page": page, "element": element, "text": str(value)})
+        except Refusal as refusal:
+            if refusal.code != "not_a_field":
+                raise
+            done[element] = tranduil.ask({"verb": "pick", "page": page, "element": element, "option": str(value)})
+    answer = {"filled": list(done)}
+    if args.get("then"):
+        answer.update(tranduil.ask({"verb": "click", "page": page, "element": args["then"],
+                                    "timeout": args.get("timeout", 20)}, float(args.get("timeout", 20)) + 30))
+    elif args.get("submit"):
+        answer.update(tranduil.ask({"verb": "press", "page": page, "key": "Enter"}))
+    return look(answer, page, args, answer.get("moved", False))
+
+
+def tool_disconnect(_args):
+    if tranduil.sock is None:
+        return {"bye": True}
+    try:
+        answer = tranduil.ask({"verb": "bye"}, 5)
+    finally:
+        tranduil.drop()
+    return answer
+
+
+SECONDS = {"type": "number", "description": "Seconds to wait (default 20)"}
+LOOK = {"type": "boolean", "description": "Return the page's outline after (default: the tool's own)"}
+ELEMENT = {"type": "string", "description": "An element's handle from an outline or read_page (e12)"}
+
+
+def page_arg(props=None, required=()):
+    properties = {"page": {"type": "string", "description": "Page handle (p1); default: the last of yours"}}
+    properties.update(props or {})
+    return {"type": "object", "properties": properties, "required": list(required)}
+
+
+TOOLS = [
+    ("open_tab", acting("open", ["url", "timeout"], needs_page=False, default_look=True),
+     "Open an http(s) address in a new tab of yours. Returns its page handle and outline (look: false to skip).",
+     {"type": "object", "properties": {"url": {"type": "string"}, "timeout": SECONDS, "look": LOOK},
+      "required": ["url"]}),
+    ("outline_page", passing("see", ["words", "max_lines"]),
+     "The page in a few lines: headings, text, and controls with handles. words filters.",
+     page_arg({"words": {"type": "string"}, "max_lines": {"type": "integer"}})),
+    ("read_section", passing("read", ["max_chars"]),
+     "The words of the whole page.",
+     page_arg({"max_chars": {"type": "integer"}})),
+    ("find_in_page", passing("seek", ["words", "max_lines"]),
+     "Where words are on the page, with the controls that say them.",
+     page_arg({"words": {"type": "string"}, "max_lines": {"type": "integer"}}, ("words",))),
+    ("fill", tool_fill,
+     "Fill a form: fields maps el to text (a list option by label) or true/false; then clicks then, or submit: true sends.",
+     page_arg({"fields": {"type": "object", "additionalProperties": {"type": ["string", "boolean"]}},
+               "then": ELEMENT, "submit": {"type": "boolean"}, "look": LOOK, "timeout": SECONDS}, ("fields",))),
+    ("click", acting("click", ["element", "timeout"], default_look=None),
+     "Real click on an element (checked visible, not covered). Returns the outline if it went to another page.",
+     page_arg({"element": ELEMENT, "timeout": SECONDS, "look": LOOK}, ("element",))),
+    ("type", passing("type", ["element", "text", "replace", "keys", "submit", "timeout"]),
+     "Replace a field's text (replace: false appends; keys: true real keys; submit: true sends its form).",
+     page_arg({"element": ELEMENT, "text": {"type": "string"}, "replace": {"type": "boolean"},
+               "keys": {"type": "boolean"}, "submit": {"type": "boolean"}, "timeout": SECONDS}, ("element", "text"))),
+    ("press", acting("press", ["key"], default_look=None),
+     "Press a key: Enter, Tab, Escape, Backspace, arrows, Space, a character; shift+/alt+/ctrl+, never the Windows key.",
+     page_arg({"key": {"type": "string"}, "look": LOOK}, ("key",))),
+    ("wait_for", passing("wait_for", ["text", "url", "role", "name", "gone", "timeout"]),
+     "Wait until text, url, or role/name holds (gone: until not); none: until loaded.",
+     page_arg({"text": {"type": "string"}, "url": {"type": "string"}, "role": {"type": "string"},
+               "name": {"type": "string"}, "gone": {"type": "boolean"}, "timeout": SECONDS})),
+    ("navigate", acting("go", ["url", "timeout"], default_look=True),
+     "Send a tab of yours to another address; returns its outline (look: false to skip).",
+     page_arg({"url": {"type": "string"}, "timeout": SECONDS, "look": LOOK}, ("url",))),
+    ("back", acting("back", ["timeout"], default_look=True), "Go back; returns the outline.",
+     page_arg({"timeout": SECONDS, "look": LOOK})),
+    ("forward", acting("forward", ["timeout"], default_look=True), "Go forward; returns the outline.",
+     page_arg({"timeout": SECONDS, "look": LOOK})),
+    ("read_page", passing("controls", ["full", "max_nodes", "max_text", "text"]),
+     "Controls in view (role, name, value, handle) and the first 1500 chars of text. full: true for all, with boxes.",
+     page_arg({"max_nodes": {"type": "integer"}, "max_text": {"type": "integer"}, "text": {"type": "boolean"},
+               "full": {"type": "boolean"}})),
+    ("scroll", passing("scroll", ["dx", "dy", "to", "element"]),
+     "Scroll by dy/dx px, to top/bottom, or to an element.",
+     page_arg({"dx": {"type": "number"}, "dy": {"type": "number"}, "to": {"type": "string", "enum": ["top", "bottom"]},
+               "element": ELEMENT})),
+    ("list_tabs", passing("tabs", [], needs_page=False), "Your tabs, and the person's (read-only) if they allowed it.",
+     {"type": "object", "properties": {}}),
+    ("close_tab", passing("close", []), "Close a tab of yours.", page_arg()),
+    ("disconnect", tool_disconnect, "Let go of Tranduil when done.", {"type": "object", "properties": {}}),
+]
+HANDLERS = {name: handler for name, handler, _, _ in TOOLS}
+
+INSTRUCTIONS = (
+    "The person's own Tranduil browser, used with their permission: the first call asks them in Tranduil's window. "
+    "You work in tabs of your own; open one with open_tab, then use the handles the outline gives (p1 for a page, "
+    "e12 for an element). Handles fail rather than find a substitute: read the page again when one goes stale. "
+    "Passwords, card numbers and one-time codes read as (secret). Call disconnect when done."
+)
+
+
+# MARK: - MCP over stdio
+
+
+def reply(id, result=None, error=None):
+    message = {"jsonrpc": "2.0", "id": id}
+    if error is not None:
+        message["error"] = error
+    else:
+        message["result"] = result
+    sys.stdout.write(json.dumps(message) + "\n")
+    sys.stdout.flush()
+
+
+def call(name, args):
+    handler = HANDLERS.get(name)
+    if not handler:
+        return {"content": [{"type": "text", "text": f"No tool {name}"}], "isError": True}
+    try:
+        answer = handler(args or {})
+        return {"content": [{"type": "text", "text": json.dumps(answer, ensure_ascii=False, indent=1)}]}
+    except Refusal as refusal:
+        return {"content": [{"type": "text", "text": json.dumps(refusal.said(), ensure_ascii=False)}], "isError": True}
+
+
+def main():
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            message = json.loads(line)
+        except ValueError:
+            continue
+        method, id = message.get("method"), message.get("id")
+        params = message.get("params") or {}
+        if method == "initialize":
+            who = str((params.get("clientInfo") or {}).get("name", "")).strip()
+            tranduil.client = NAMES.get(who.lower(), who) or "A coding agent"
+            wanted = params.get("protocolVersion")
+            reply(id, {
+                "protocolVersion": wanted if wanted in VERSIONS else VERSIONS[-1],
+                "capabilities": {"tools": {}},
+                "serverInfo": {"name": "tranduil", "version": "0.1.0"},
+                "instructions": INSTRUCTIONS,
+            })
+        elif method == "tools/list":
+            reply(id, {"tools": [{"name": n, "description": d, "inputSchema": schema} for n, _, d, schema in TOOLS]})
+        elif method == "tools/call":
+            reply(id, call(params.get("name"), params.get("arguments")))
+        elif method == "ping":
+            reply(id, {})
+        elif id is not None and method:
+            reply(id, error={"code": -32601, "message": f"No method {method}"})
+    tranduil.drop()
+
+
+if __name__ == "__main__":
+    main()

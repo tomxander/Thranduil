@@ -3562,3 +3562,145 @@ tab-group:not([split-view-group]) > .tab-group-label-container > .tranduil-numbe
     transition: none;
   }
 }
+
+/* A coding agent (AgentBanner.swift; tranduil-agents.js). The question at the foot of the page: a
+ * card 12.5 medium title, 11.5 muted detail, a 13 mark; Allow in ink on a capsule. The Stop card
+ * at the column's foot as the player's rows: 28 high, radius 9, a hairline, the name muted. The dot
+ * on an agent's tab's icon while it works, in the accent. */
+.tranduil-agent-question {
+  position: fixed;
+  z-index: 2147483000;
+  transform: translate(-50%, -100%);
+  width: min(420px, calc(100vw - 48px));
+  box-sizing: border-box;
+  padding: 14px 16px 12px;
+  border-radius: 12px;
+  background: var(--tr-ground);
+  color: var(--tr-ink);
+  box-shadow: 0 0 0 1px var(--tr-hairline), 0 12px 32px rgba(0, 0, 0, .18);
+  font: 400 12px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  user-select: none;
+}
+.tranduil-agent-question-head {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.tranduil-agent-question-title {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.tranduil-agent-question-detail {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--tr-muted);
+}
+.tranduil-agent-mark {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-top: 2px;
+  background: currentColor;
+  color: var(--tr-muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 2l9 5.2-4 .9 2.4 4.6-1.6.8-2.4-4.6L3 12z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.tranduil-agent-tick {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-left: 23px;
+}
+.tranduil-agent-tick-box {
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px var(--tr-muted);
+}
+.tranduil-agent-tick[aria-checked="true"] .tranduil-agent-tick-box {
+  background: var(--tr-ink);
+  box-shadow: none;
+}
+.tranduil-agent-question-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.tranduil-agent-question button,
+.tranduil-agent-stop {
+  appearance: none !important;
+  border: 0 !important;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 6px 8px;
+  border-radius: 999px;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+.tranduil-agent-question button.tranduil-agent-allow {
+  padding: 6px 12px;
+  background: var(--tr-ink);
+  color: var(--tr-ground);
+}
+.tranduil-agent-question button.tranduil-agent-quiet:hover {
+  background: var(--tr-hover);
+}
+#tranduil-agents {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 6px;
+}
+:root:not([zen-sidebar-expanded="true"]) #tranduil-agents,
+:root[tranduil-narrowed] #tranduil-agents {
+  display: none !important;
+}
+.tranduil-agent-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--tr-row);
+  padding: 0 6px 0 10px;
+  border-radius: var(--tr-row-radius);
+  box-shadow: inset 0 0 0 1px var(--tr-hairline);
+  font-size: var(--tr-title);
+  color: var(--tr-muted);
+  transition: background-color var(--tr-quick), color var(--tr-quick);
+}
+.tranduil-agent-card:hover {
+  background: var(--tr-hover);
+  color: color-mix(in srgb, var(--tr-ink) 70%, transparent);
+}
+.tranduil-agent-card[busy] .tranduil-agent-mark {
+  color: AccentColor;
+}
+.tranduil-agent-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tranduil-agent-stop {
+  padding: 3px 9px;
+  border-radius: 7px;
+  color: var(--tr-ink);
+  box-shadow: inset 0 0 0 1px var(--tr-hairline);
+}
+.tranduil-agent-stop:hover {
+  background: var(--tr-hover);
+}
+.tabbrowser-tab[tranduil-agent-busy] .tab-icon-stack::after {
+  content: "";
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: AccentColor;
+  box-shadow: 0 0 0 1.5px var(--tr-ground);
+}

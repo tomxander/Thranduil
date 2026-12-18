@@ -780,6 +780,15 @@ const SECTIONS = [
           button("Found something wrong?", "Report…", () => openInBrowser(ISSUES), { icon: G + "warning.svg" }),
         ],
       },
+      {
+        title: "Developer",
+        rows: [
+          // Search's About › Developer (SettingsIndex.swift; docs/agents.md).
+          sw("Let coding agents use Tranduil", "tranduil.agents.enabled", {
+            detail: "Claude Code or Codex can ask to browse in tabs of its own, while you watch",
+          }),
+        ],
+      },
     ],
     advanced: [
       button("Every setting", "Open…", () => openInBrowser("about:preferences"),
