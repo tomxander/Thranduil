@@ -970,6 +970,15 @@ def test_headless_profiles_skip_the_welcome():
     assert 'user_pref("tranduil.welcomed", true);' in zshot.user_js(1, None)
 
 
+def test_the_welcome_is_for_a_new_profile_only():
+    # Search shows its welcome on first launch only (browser.welcoming). A profile that was in use
+    # before the welcome came in never gets it: it is marked welcomed and nothing covers the window.
+    script = (ROOT / "zen" / "tranduil-welcome.js").read_text(encoding="utf-8")
+    assert "resource://gre/modules/ProfileAge.sys.mjs" in script
+    assert ".created" in script
+    assert 'Services.prefs.setBoolPref(PREF, true)' in script
+
+
 def test_second_batch_of_searchs_gaps():
     """Ctrl+Z reopens a closed tab (Search's tabs.undoReopens); a pin's Keep in Every Space; saved
     passwords offered under the field, not filled as the page opens; Capture… and Edit Site Style…
