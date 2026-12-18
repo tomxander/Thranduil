@@ -1,0 +1,109 @@
+/* Tranduil: the wall behind a blank tab (Search's HomeBackground, HomeTheme.swift); the rules are in
+ * wall/tranduil-wall.sys.mjs. Off unless chosen in Settings › Themes.
+ *
+ * A blank tab's page is empty and takes no clicks, so the wall is drawn in the window over it, one
+ * layer in each blank tab's stack, as Search draws its own under a blank tab, not as a page: nothing
+ * loads, and the field still floats over it. The wall comes off as soon as the tab goes somewhere.
+ *
+ *   tranduil.home.theme    off | solid | gradient | custom    (Search's home.theme)
+ *   tranduil.home.tuning   one line of JSON: intensity, solid, gradientA, gradientB, angle
+ *   tranduil.home.image    the kept copy of the picture, in the profile's Theme folder
+ * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
+
+(() => {
+  const { readTuning, wallLayers } = ChromeUtils.importESModule(
+    "chrome://browser/content/zen-styles/tranduil-wall.sys.mjs");
+  const PREFS = ["tranduil.home.theme", "tranduil.home.tuning", "tranduil.home.image"];
+  const dark = window.matchMedia("(prefers-color-scheme: dark)");
+
+  /** The picture as a file: URL, or null when it isn't there any more (a missing one is Off). */
+  function imageURL() {
+    const path = Services.prefs.getStringPref("tranduil.home.image", "");
+    if (!path) {
+      return null;
+    }
+    try {
+      const file = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+      file.initWithPath(path);
+      return file.exists() ? Services.io.newFileURI(file).spec + "#" + file.lastModifiedTime : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  let layers = null;
+
+  function readWall() {
+    layers = wallLayers(
+      Services.prefs.getStringPref("tranduil.home.theme", "off"),
+      readTuning(Services.prefs.getStringPref("tranduil.home.tuning", "")),
+      imageURL());
+    const root = document.documentElement;
+    if (layers) {
+      root.style.setProperty("--tr-wall", dark.matches ? layers.dark : layers.light);
+      root.style.setProperty("--tr-wall-veil", String(layers.veil));
+    } else {
+      root.style.removeProperty("--tr-wall");
+      root.style.removeProperty("--tr-wall-veil");
+    }
+    for (const browser of gBrowser.browsers) {
+      mark(browser);
+    }
+  }
+
+  function blank(browser) {
+    const spec = browser.currentURI?.spec ?? "about:blank";
+    return isBlankPageURL(spec) && !browser.webProgress?.isLoadingDocument;
+  }
+
+  /** One wall per blank tab, laid over its (empty) page in the tab's stack. */
+  function mark(browser) {
+    const stack = browser.parentNode;
+    if (!stack) {
+      return;
+    }
+    let wall = stack.querySelector(":scope > .tranduil-wall");
+    const show = !!layers && blank(browser);
+    if (show && !wall) {
+      wall = document.createElement("div");
+      wall.className = "tranduil-wall";
+      wall.setAttribute("aria-hidden", "true");
+      stack.append(wall);
+    }
+    wall?.toggleAttribute("shown", show);
+  }
+
+  const listener = {
+    onLocationChange(browser) {
+      mark(browser);
+    },
+    onStateChange(browser, webProgress, request, flags) {
+      if (webProgress.isTopLevel && flags & (Ci.nsIWebProgressListener.STATE_START | Ci.nsIWebProgressListener.STATE_STOP)) {
+        mark(browser);
+      }
+    },
+  };
+
+  function start() {
+    gBrowser.addTabsProgressListener(listener);
+    gBrowser.tabContainer.addEventListener("TabOpen", e => Promise.resolve().then(() => mark(e.target.linkedBrowser)));
+    for (const pref of PREFS) {
+      Services.prefs.addObserver(pref, readWall);
+    }
+    dark.addEventListener("change", readWall);
+    window.addEventListener("unload", () => {
+      gBrowser.removeTabsProgressListener(listener);
+      for (const pref of PREFS) {
+        Services.prefs.removeObserver(pref, readWall);
+      }
+      dark.removeEventListener("change", readWall);
+    }, { once: true });
+    readWall();
+  }
+
+  if (document.readyState === "complete") {
+    start();
+  } else {
+    window.addEventListener("load", start, { once: true });
+  }
+})();

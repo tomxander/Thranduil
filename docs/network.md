@@ -48,6 +48,11 @@ Folder sync (off unless turned on) only reads and writes files in the folder you
 already syncs that folder, such as OneDrive or Dropbox, moves them. Tranduil has no sync server, and
 Firefox Sync stays removed.
 
+### The ad blocker makes no connections
+
+The ad blocker (on unless turned off) uses a list that is part of Tranduil, the same short list Search
+carries. Nothing is downloaded, and blocked requests are stopped before they leave the PC.
+
 ### Only when you ask
 
 | What | Host | Notes |

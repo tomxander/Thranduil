@@ -6,7 +6,9 @@
  *   a tab left alone for tranduil.tabs.sleep.minutes is put to sleep (it keeps its place and reloads
  *   when you go back), and one left alone for tranduil.tabs.closeAfter.hours is closed. Neither
  *   touches the tab you're on, one playing sound or loading, or a tab in a split; closing also leaves
- *   pinned tabs and tabs in a folder or group alone.
+ *   pinned tabs and tabs in a folder or group alone. A site kept awake (Keep This Site Awake, in the
+ *   tab's menu; Search's Sleep.keepsAwake) is never slept or closed by these; its exact host is kept
+ *   in tranduil.tabs.awakeSites, or, in a private window, for that window only.
  * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
 "use strict";
 
@@ -30,8 +32,49 @@
     }
   }
 
+  /** The host Keep This Site Awake goes by: an http or https page's, exact, lower case (Tab.awakeHost). */
+  function awakeHost(tab) {
+    const uri = tab.linkedBrowser?.currentURI;
+    return uri && /^https?$/.test(uri.scheme) && uri.host ? uri.host.toLowerCase() : null;
+  }
+
+  const privateAwake = new Set();
+
+  function awakeSites() {
+    if (PrivateBrowsingUtils.isWindowPrivate(window)) {
+      return privateAwake;
+    }
+    try {
+      return new Set(JSON.parse(Services.prefs.getStringPref("tranduil.tabs.awakeSites", "[]")));
+    } catch (e) {
+      return new Set();
+    }
+  }
+
+  window.TranduilAwake = {
+    host: awakeHost,
+    keeps(tab) {
+      const host = awakeHost(tab);
+      return !!host && awakeSites().has(host);
+    },
+    keep(tab, on) {
+      const host = awakeHost(tab);
+      if (!host) {
+        return;
+      }
+      const sites = awakeSites();
+      on ? sites.add(host) : sites.delete(host);
+      if (!PrivateBrowsingUtils.isWindowPrivate(window)) {
+        Services.prefs.setStringPref("tranduil.tabs.awakeSites", JSON.stringify([...sites].sort()));
+      }
+    },
+  };
+
   /** How long the tab has been left alone, or 0 when it isn't one to put away. */
   function idleFor(tab, now) {
+    if (window.TranduilAwake.keeps(tab)) {
+      return 0;
+    }
     if (tab.selected || tab.soundPlaying || tab.hasAttribute("busy") || tab.splitView || !(tab.lastAccessed > 0)) {
       return 0;
     }

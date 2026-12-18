@@ -56,7 +56,7 @@
     }
     const newTab = document.getElementById("toolbar-context-openANewTab");
     const live = document.getElementById("zen-panel-ui-live-folder-create") ?? document.getElementById("zen-context-menu-new-folder-toolbar") ?? newTab;
-    newTab?.after(item("tranduil-column-reopen", "Reopen Closed Tab", () => undoCloseTab(), { key: "key_undoCloseTab" }));
+    newTab?.after(item("tranduil-column-reopen", "Reopen Closed Tab", () => document.getElementById("History:UndoCloseTab")?.doCommand(), { key: "key_undoCloseTab" }));
     const tail = [
       separator("tranduil-column-paste-sep"),
       item("tranduil-column-paste", "Paste and Go", () => {

@@ -168,6 +168,22 @@
   // An item: its words (or a function giving them), and a command id or a function to run.
   // off: greyed. when: left out when false. check: a tick. key: the key whose letters it shows.
   const item = (label, action, more = {}) => ({ label, action, ...more });
+
+  /** Edit Site Style…: Zen's Boosts editor for the site in front (Search's editSiteStyle). */
+  function editSiteStyle() {
+    let domain = "";
+    try {
+      domain = gBrowser.currentURI.host;
+    } catch (e) {}
+    if (!domain) {
+      return;
+    }
+    const { gZenBoostsManager } = ChromeUtils.importESModule("resource:///modules/zen/boosts/ZenBoostsManager.sys.mjs");
+    const boost = gZenBoostsManager.createNewBoost(domain);
+    if (boost) {
+      gZenBoostsManager.openBoostWindow(window, boost, gBrowser.currentURI);
+    }
+  }
   const menu = (label, items) => ({ label, items });
   const heading = label => ({ label, heading: true });
   const page = (label, url, action) => ({ label, url, action });
@@ -233,8 +249,10 @@
       }),
       item("Pause Darkening", "Tranduil:PauseDarkening", { when: () => dusk.on, check: () => dusk.paused }),
       SEP,
+      item("Capture…", "Browser:Screenshot", { off: () => !isWeb() }),
       item("Hide Elements…", "Tranduil:HideElements"),
       item("Hidden on This Site…", "Tranduil:HiddenOnThisSite"),
+      item("Edit Site Style…", editSiteStyle, { off: () => !isWeb() || PrivateBrowsingUtils.isWindowPrivate(window) }),
       SEP,
       item("Zoom In", "cmd_fullZoomEnlarge"),
       item("Zoom Out", "cmd_fullZoomReduce"),

@@ -885,6 +885,133 @@ def test_the_tabs_menu_has_searchs_split_view_items():
     keys = (zapply.ROOT / "zen" / "tranduil-keys.js").read_text(encoding="utf-8")
     assert '["N", "accel,alt", "Tranduil:SplitPage"' in keys and '"zen-new-empty-split-view"' in keys
     assert "tranduil-split.js" in zapply.WINDOW_SCRIPTS
+def test_the_spaces_at_the_foot_are_searchs():
+    """Search's SpaceDot and SpaceButtons (Spaces.swift:1364-1900): Zen's row of space buttons drawn
+    Search's way, the dot by default, a button per space, dots and the + as switches in Settings."""
+    assert "tranduil-spacebar.js" in zapply.WINDOW_SCRIPTS
+    assert zapply.SPACEBAR_FILES == ("tranduil-spacebar.sys.mjs",)
+    script = (ROOT / "zen" / "tranduil-spacebar.js").read_text(encoding="utf-8")
+    assert "chrome://browser/content/zen-styles/tranduil-spacebar.sys.mjs" in script
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    for row in ('sw("One button per space", "tranduil.spaces.buttons"',
+                'sw("Other spaces as dots", "tranduil.spaces.dots"',
+                'sw("A + after the last space", "tranduil.spaces.plus"'):
+        assert row in settings
+    look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
+    assert '#zen-workspaces-button[tranduil-spacebar="dot"]' in look
+    assert "#zen-workspaces-button[tranduil-dots]" in look
+
+
+def test_spacebar_files_are_shipped(tmp_path):
+    zen = tmp_path / "zen"
+    (zen / "src" / "zen" / "common").mkdir(parents=True)
+    (zen / "src" / "zen" / "common" / "jar.inc.mn").write_text(
+        "        content/browser/zen-styles/zen-browser-ui.css    (x)\n", encoding="utf-8")
+    for name in zapply.SPACEBAR_FILES:
+        zapply.add_content_file(zen, name, (ROOT / "zen" / "spacebar" / name).read_text(encoding="utf-8"))
+    jar = (zen / "src" / "zen" / "common" / "jar.inc.mn").read_text(encoding="utf-8")
+    assert "content/browser/zen-styles/tranduil-spacebar.sys.mjs" in jar
+
+
+def test_the_wall_behind_a_blank_tab_is_searchs():
+    """Search's HomeTheme (HomeTheme.swift, ThemesPage.swift): off, a solid colour, a gradient or a
+    picture behind a blank tab, with Intensity, from a Themes section in Settings."""
+    assert "tranduil-wall.js" in zapply.WINDOW_SCRIPTS
+    assert zapply.WALL_FILES == ("tranduil-wall.sys.mjs",)
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'id: "themes"' in settings
+    assert 'pick("Behind the blank tab", "tranduil.home.theme"' in settings
+    assert "The blank tab stays plain." in settings
+    assert "chrome://browser/content/zen-styles/tranduil-wall.sys.mjs" in settings
+    look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
+    assert ".browserStack > .tranduil-wall[shown]" in look
+    script = (ROOT / "zen" / "tranduil-wall.js").read_text(encoding="utf-8")
+    # Nothing loads behind the wall: it is drawn in the window, over the empty page.
+    assert "isBlankPageURL" in script
+
+
+def test_the_ad_blocker_is_searchs_with_its_own_list():
+    """Search's Shield (Shield.swift): its own list, part of the browser, nothing downloaded; third
+    parties stopped before a request goes; off per site from the tab menu and Settings."""
+    assert "tranduil-shield.js" in zapply.WINDOW_SCRIPTS
+    assert set(zapply.SHIELD_FILES) == {"tranduil-shield-rules.sys.mjs", "tranduil-shield-child.sys.mjs",
+                                        "tranduil-shield.sys.mjs"}
+    parent = (ROOT / "zen" / "shield" / "tranduil-shield.sys.mjs").read_text(encoding="utf-8")
+    assert '"http-on-modify-request"' in parent
+    # The network rule: the blocker never fetches a list.
+    for code in (parent, (ROOT / "zen" / "shield" / "tranduil-shield-rules.sys.mjs").read_text(encoding="utf-8")):
+        body = code.split("*/", 1)[1]
+        assert "fetch(" not in body and "XMLHttpRequest" not in body and "newChannel" not in body
+    menu = (ROOT / "zen" / "tranduil-tabmenu.js").read_text(encoding="utf-8")
+    assert '"tranduil-tab-info", "tranduil-tab-shield"' in menu
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'sw("Block ads and trackers", "tranduil.shield.on"' in settings
+    assert "Sites it's off for" in settings
+
+
+def test_the_welcome_and_set_up_like_arc_are_searchs():
+    """Search's WelcomePanel (Welcome.swift) over the window on first start, and Set Up Like Arc
+    (SettingsIndex.swift) in the welcome and in Settings › Spaces & Pins, with one Undo."""
+    assert "tranduil-welcome.js" in zapply.WINDOW_SCRIPTS
+    assert zapply.ARC_FILES == ("tranduil-arc.sys.mjs", "tranduil-arc-prefs.sys.mjs")
+    assert zapply.WELCOME_FILES == ("tranduil-welcome.xhtml", "tranduil-welcome.css", "tranduil-welcome.mjs")
+    page = (ROOT / "zen" / "welcome" / "tranduil-welcome.xhtml").read_text(encoding="utf-8")
+    for words in ("Bring things over.", "Two ways to hold it.", "Coming from Arc?", "Links from other apps."):
+        assert words in page
+    script = (ROOT / "zen" / "tranduil-welcome.js").read_text(encoding="utf-8")
+    assert '"tranduil.welcomed"' in script
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'label: "Set Up Like Arc"' in settings
+    assert 'migratorKey: "arc"' in settings
+
+
+def test_headless_profiles_skip_the_welcome():
+    import zshot
+    assert 'user_pref("tranduil.welcomed", true);' in zshot.user_js(1, None)
+
+
+def test_second_batch_of_searchs_gaps():
+    """Ctrl+Z reopens a closed tab (Search's tabs.undoReopens); a pin's Keep in Every Space; saved
+    passwords offered under the field, not filled as the page opens; Capture… and Edit Site Style…
+    in View (App.swift:316-333)."""
+    assert "tranduil-undoclose.js" in zapply.WINDOW_SCRIPTS
+    assert zapply.PREFS["signon.autofillForms"] is False
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'sw("Ctrl+Z reopens a closed tab", "tranduil.tabs.undoReopens"' in settings
+    assert 'sw("Fill in sign-ins as the page opens", "signon.autofillForms"' in settings
+    menu = (ROOT / "zen" / "tranduil-tabmenu.js").read_text(encoding="utf-8")
+    assert '"context_zen-add-essential": "Keep in Every Space"' in menu
+    assert '"context_zen-remove-essential": "Only in This Space"' in menu
+    view = (ROOT / "zen" / "tranduil-menu.js").read_text(encoding="utf-8")
+    assert 'item("Capture…", "Browser:Screenshot"' in view
+    assert 'item("Edit Site Style…", editSiteStyle' in view
+
+
+def test_third_batch_of_searchs_gaps():
+    """What plays in other tabs at the column's foot (Player.swift); Keep This Site Awake in the tab
+    menu, never slept or closed on its own (Sleep.swift); the video floating out of a tab you leave,
+    also in Set Up Like Arc."""
+    assert "tranduil-player.js" in zapply.WINDOW_SCRIPTS
+    player = (ROOT / "zen" / "tranduil-player.js").read_text(encoding="utf-8")
+    assert "mediaController" in player
+    menu = (ROOT / "zen" / "tranduil-tabmenu.js").read_text(encoding="utf-8")
+    assert '"tranduil-tab-awake", "Keep This Site Awake"' in menu
+    options = (ROOT / "zen" / "tranduil-options.js").read_text(encoding="utf-8")
+    assert "window.TranduilAwake.keeps(tab)" in options
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert 'pick("Float the video on its own", "media.videocontrols.picture-in-picture.enable-when-switching-tabs.enabled"' in settings
+
+
+def test_an_empty_split_page_offers_open_tabs_as_searchs():
+    """Search's OpenTabs (SplitView.swift:424-523): "Or bring in an open tab" under the field on the
+    empty page of a split, picked as a result of the field is, so Zen fills the page with it."""
+    assert "tranduil-splitpick.js" in zapply.WINDOW_SCRIPTS
+    assert zapply.SPLITPICK_FILES == ("tranduil-splitpick.sys.mjs",)
+    script = (ROOT / "zen" / "tranduil-splitpick.js").read_text(encoding="utf-8")
+    assert '"Or bring in an open tab"' in script
+    assert "gURLBar._zenHandleUrlbarClose?.(true, true);" in script
+    # The pick is told to the field before the tab changes, or Zen reads the switch as leaving.
+    assert script.index("_zenHandleUrlbarClose?.(true, true)") < script.index("gBrowser.selectedTab = tab;")
 
 
 def test_the_bookmarks_menu_lists_the_bookmarks():
