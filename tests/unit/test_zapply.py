@@ -1384,6 +1384,24 @@ def test_a_pref_zen_sets_only_sometimes_is_set_always(tmp_path):
     assert '  condition: "defined(X)"' in text  # others keep theirs
 
 
+def test_a_page_that_does_not_load_says_so_as_searchs():
+    """Search's Trouble and DNSRetry (Trouble.swift; DNSRetry.swift): Tranduil's page over Firefox's
+    network error page, a failed lookup tried again on its own; the certificate warning page stays."""
+    assert "tranduil-trouble.js" in zapply.WINDOW_SCRIPTS
+    assert zapply.TROUBLE_FILES == ("tranduil-trouble.sys.mjs", "tranduil-trouble-child.sys.mjs")
+    child = (ROOT / "zen" / "trouble" / "tranduil-trouble-child.sys.mjs").read_text(encoding="utf-8")
+    assert 'matches: ["about:neterror?*"],' in child
+    assert "about:certerror" not in child
+    assert "safeForUntrustedWebProcess: true," in child
+
+
+def test_soundcloud_ads_are_stopped_as_searchs():
+    """Search's SoundCloudAds (SoundCloudAds.swift): its own audio-ads address, its ad scripts on its
+    pages only, its empty banner box."""
+    shield = (ROOT / "zen" / "shield" / "tranduil-shield.sys.mjs").read_text(encoding="utf-8")
+    assert "siteBlocked(host, channel.URI.filePath, topHost(channel))" in shield
+
+
 def test_the_bookmarks_bar_is_searchs():
     # BookmarksBar.swift, Shortcuts.swift:399, SettingsIndex.swift:422-432: Bookmarks › Show Bookmarks
     # Bar turns the bar on and off; the bar is 30 high, its bookmarks 22 high, radius 6, 2 apart, 10 in

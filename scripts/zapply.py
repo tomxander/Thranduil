@@ -841,7 +841,7 @@ WINDOW_SCRIPTS = ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js", "
                   "tranduil-splitpick.js", "tranduil-undoclose.js",
                   "tranduil-player.js", "tranduil-unread.js", "tranduil-swipe.js",
                   "tranduil-downloads.js", "tranduil-sidepanel.js",
-                  "tranduil-sidemarks.js", "tranduil-groups.js",
+                  "tranduil-sidemarks.js", "tranduil-groups.js", "tranduil-trouble.js",
                   "tranduil-bar.js")
 SETTINGS_FILES = ("tranduil-settings.xhtml", "tranduil-settings.css", "tranduil-settings.mjs")
 SYNC_FILES = ("tranduil-sync-merge.sys.mjs", "tranduil-sync.sys.mjs")
@@ -858,6 +858,7 @@ SWIPE_FILES = ("tranduil-swipe.sys.mjs",)
 DOWNLOADS_FILES = ("tranduil-downloads.sys.mjs",)
 SIDEPANEL_FILES = ("tranduil-sidepanel.sys.mjs",)
 SIDEMARKS_FILES = ("tranduil-sidemarks.sys.mjs",)
+TROUBLE_FILES = ("tranduil-trouble.sys.mjs", "tranduil-trouble-child.sys.mjs")
 ARCHIVE_FILES = ("tranduil-archive.sys.mjs", "tranduil-archive.xhtml", "tranduil-archive.css", "tranduil-archive.mjs")
 
 
@@ -903,6 +904,8 @@ def apply(zen: Path = ZEN) -> None:
         add_content_file(zen, name, (ROOT / "zen" / "archive" / name).read_text(encoding="utf-8"))
     for name in SIDEMARKS_FILES:
         add_content_file(zen, name, (ROOT / "zen" / "sidemarks" / name).read_text(encoding="utf-8"))
+    for name in TROUBLE_FILES:
+        add_content_file(zen, name, (ROOT / "zen" / "trouble" / name).read_text(encoding="utf-8"))
 
 
 def main() -> int:

@@ -166,3 +166,16 @@ throwaway profile): `AppConstants.MOZILLA_OFFICIAL` true, no crash reporter,
 (not restart), `datareporting.usage.uploadEnabled` false and locked, `zen.watermark.enabled` false,
 `browser.bypassAutoTriggerActions` true. `TRANDUIL_RELEASE=1 python scripts/znetaudit.py 180` found the
 same hosts as the dev build, nothing more: no telemetry host, no crash-report host.
+
+## Blank pages in a dev build: MOZ_DEVELOPER_REPO_DIR (18 Dec 2026)
+
+A dev build's `dist/bin` is mostly links into `E:\tw\zen\engine` (about 8,000). The web pages'
+processes run in a sandbox that may read `dist/bin` but not where those links point, unless
+`MOZ_DEVELOPER_REPO_DIR` names the engine folder (`sandboxBroker.cpp`, AddDeveloperRepoDirToConfig);
+`mach run` sets it, but Tranduil started from the Start menu or a script didn't have it. Anything a
+page's process loads through a link then failed: a page that didn't load stayed a blank tab, with no
+error page at all, and Marionette's own page-side actor couldn't load, so its content side timed out.
+
+`MOZ_DEVELOPER_REPO_DIR=E:\tw\zen\engine` is set for Tom's Windows account (18 Dec, with his OK).
+Headless checks run from a shell opened before that, or on another machine, need it in their own
+environment. An installed Tranduil has real files (`dist/tranduil` holds no links) and needs nothing.

@@ -56,3 +56,16 @@ test("the slots everywhere, and the plainer ones only on their own sites", () =>
   assert.ok(hidingCss("old.reddit.com").includes("shreddit-ad-post"));
   assert.ok(!hidingCss("notreddit.com").includes("shreddit-ad-post"));
 });
+
+test("SoundCloud: its audio ads stopped anywhere, its ad scripts on SoundCloud only, its banner box hidden", async () => {
+  const { siteBlocked, hidingCss } = await import("../../zen/shield/tranduil-shield-rules.sys.mjs");
+  assert.equal(siteBlocked("api-v2.soundcloud.com", "/audio-ads", "soundcloud.com"), true);
+  assert.equal(siteBlocked("api-v2.soundcloud.com", "/audio-ads?track=1", "soundcloud.com"), true);
+  assert.equal(siteBlocked("api-v2.soundcloud.com", "/tracks/1", "soundcloud.com"), false);
+  assert.equal(siteBlocked("cdn.adswizz.com", "/x.js", "soundcloud.com"), true);
+  assert.equal(siteBlocked("htlbid.com", "/v3/soundcloud.js", "m.soundcloud.com"), true);
+  // Podcast players elsewhere fetch their episodes through AdsWizz.
+  assert.equal(siteBlocked("cdn.adswizz.com", "/episode.mp3", "pocketcasts.com"), false);
+  assert.equal(siteBlocked("adswizz.com.evil", "/", "soundcloud.com"), false);
+  assert.match(hidingCss("soundcloud.com"), /\.bannerAd/);
+});
