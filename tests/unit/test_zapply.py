@@ -934,7 +934,7 @@ def test_the_ad_blocker_is_searchs_with_its_own_list():
     """Search's Shield (Shield.swift): its own list, part of the browser, nothing downloaded; third
     parties stopped before a request goes; off per site from the tab menu and Settings."""
     assert "tranduil-shield.js" in zapply.WINDOW_SCRIPTS
-    assert set(zapply.SHIELD_FILES) == {"tranduil-shield-rules.sys.mjs", "tranduil-shield-child.sys.mjs",
+    assert set(zapply.SHIELD_FILES) == {"tranduil-filters.sys.mjs", "tranduil-shield-rules.sys.mjs", "tranduil-shield-child.sys.mjs",
                                         "tranduil-shield.sys.mjs"}
     parent = (ROOT / "zen" / "shield" / "tranduil-shield.sys.mjs").read_text(encoding="utf-8")
     assert '"http-on-modify-request"' in parent
