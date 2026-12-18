@@ -1653,3 +1653,29 @@ def test_a_folded_group_is_peeked_into_as_searchs():
     # It runs before the window has its tabs: nothing at the top reaches for gBrowser, or it stops there.
     top = "\n".join(line for line in peek.splitlines() if line.startswith("  ") and not line.startswith("   "))
     assert "gBrowser" not in top
+
+
+def test_a_hover_card_shows_a_tabs_page_as_searchs():
+    # PinPreview.swift, Side.swift:2869-2873 and 3297-3301, SideIcons.swift:231 and 323-327, FolderPeek.swift:271,
+    # SettingsIndex.swift:810-814 and 829-835: in the column, resting 0.6 on a pin (0.08 while one is up) shows a
+    # 260 wide card beside it, its page's picture 0.62 as high, its title at 12 medium, then its site and what
+    # is waiting or that it is asleep at 11. Pins always; any tab with Preview every tab on hover, off at first.
+    # Never the tab in front, never a private page's picture, nothing loaded or woken; drawn only, gone at a
+    # click, a key, a scroll or the window going to the back. Peek rows show it too.
+    assert "tranduil-tabcard.js" in zapply.WINDOW_SCRIPTS
+    card = (ROOT / "zen" / "tranduil-tabcard.js").read_text(encoding="utf-8")
+    for part in ('"tranduil.tabs.preview"', "FIRST = 600", "NEXT = 80", "WIDTH = 260", "0.62", "function refusal(",
+                 "captureTabPreviewThumbnail", "isWindowPrivate", '"pending"', "waiting(", "site(",
+                 "window.TranduilCard = "):
+        assert part in card, part
+    top = "\n".join(line for line in card.splitlines() if line.startswith("  ") and not line.startswith("   "))
+    assert "gBrowser" not in top
+    peek = (ROOT / "zen" / "tranduil-folderpeek.js").read_text(encoding="utf-8")
+    assert "TranduilCard?.hover(" in peek
+    settings = (ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    assert '"Preview every tab on hover"' in settings
+    look = (ROOT / "zen" / "tranduil-look.css").read_text(encoding="utf-8")
+    assert "#tranduil-card" in look
+    # Onto a tab that shows none, from one that does: the card still goes (the grace is kept).
+    on = card[card.index("function hover("):card.index("function capture(")]
+    assert on.index("refusal(tab, anchor)") < on.index("clearTimeout(leaving);\n    leaving = null;")
