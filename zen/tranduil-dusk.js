@@ -38,6 +38,12 @@
     dusked(browser = gBrowser.selectedBrowser) {
       return TranduilDusk.state(browser).dusked;
     },
+    /** A tab's site darkened or left as it is: the site card's switch (SiteCard.swift:534-537). */
+    dusk(on, browser) {
+      if (this.can(browser)) {
+        TranduilDusk.dusk(on, browser);
+      }
+    },
     toggle() {
       const browser = gBrowser.selectedBrowser;
       if (!this.can(browser)) {
@@ -54,4 +60,26 @@
     },
     announce,
   };
+
+  // A darkened page that moves to another address of its own, on the same site (history.pushState
+  // or a fragment), is watched again for a while (Tab.swift:1866-1870). Search's own test also
+  // asks that the path stay the same, which leaves out the pushState its comment is about; here
+  // only the site has to.
+  const moves = {
+    onLocationChange(browser, progress, request, location, flags) {
+      if (!progress.isTopLevel || !(flags & Ci.nsIWebProgressListener.LOCATION_CHANGE_SAME_DOCUMENT)) {
+        return;
+      }
+      if (!TranduilDusk.state(browser).dusked || !TranduilDusk.host(location)) {
+        return;
+      }
+      try {
+        browser.browsingContext?.currentWindowGlobal?.getActor("TranduilDusk").sendAsyncMessage("Dusk:Again");
+      } catch (e) {
+        // Not an http or https page: no actor.
+      }
+    },
+  };
+  window.addEventListener("load", () => gBrowser.addTabsProgressListener(moves), { once: true });
+  window.addEventListener("unload", () => gBrowser?.removeTabsProgressListener(moves), { once: true });
 })();

@@ -5,6 +5,7 @@
  *   Move to New Window
  *   ———
  *   Rename · Duplicate · Site Information… · [Block Ads and Trackers] · [Keep This Site Awake] ·
+ *   [Darken This Site] ·
  *   Copy Address · Copy as Markdown Link · Copy Clean Link ·
  *   Share… · Mute Tab · Put to Sleep
  *   ———
@@ -14,7 +15,8 @@
  * doesn't have are hidden (by name only: anything Zen adds later stays visible). With several tabs
  * picked, Firefox's own counted words ("Close 3 Tabs") are kept. Block Ads and Trackers is the
  * switch Search's site card has (SiteCard.swift:715-733), here until Tranduil has a site card: off
- * for the tab's site and its subdomains, and the page reloads.
+ * for the tab's site and its subdomains, and the page reloads. Darken This Site is the card's dark
+ * pages switch (SiteCard.swift:531-537, 694-718), with its key: on the page at once.
  * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
 "use strict";
 
@@ -50,7 +52,7 @@
     "tranduil-tab-group", "context_zenMoveToFolder", "context_pinTab", "context_unpinTab", "context_zen-add-essential",
     "context_zen-remove-essential", "context_zen-reset-pinned-tab",
     "context_zen-edit-pinned-page", "context_zenSplitTabs", "context_openTabInWindow", "-",
-    "context_zen-edit-tab-title", "context_duplicateTab", "tranduil-tab-info", "tranduil-tab-shield", "tranduil-tab-awake", "tranduil-tab-copy",
+    "context_zen-edit-tab-title", "context_duplicateTab", "tranduil-tab-info", "tranduil-tab-shield", "tranduil-tab-awake", "tranduil-tab-dusk", "tranduil-tab-copy",
     "tranduil-tab-copy-markdown", "tranduil-tab-copy-clean", "context_shareTabURL", "tranduil-tab-sidepanel",
     "context_toggleMuteTab",
     "context_unloadTab", "-",
@@ -106,6 +108,13 @@
       item("tranduil-tab-awake", "Keep This Site Awake", () => {
         const t = tab();
         window.TranduilAwake?.keep(t, !window.TranduilAwake.keeps(t));
+      }),
+      // Search's site card switch (SiteCard.swift:531-537): the site darkened, or left as it is.
+      item("tranduil-tab-dusk", "Darken This Site", () => {
+        const browser = tab()?.linkedBrowser;
+        if (browser && window.TranduilDuskUI) {
+          window.TranduilDuskUI.dusk(!window.TranduilDuskUI.dusked(browser), browser);
+        }
       }),
       item("tranduil-tab-copy", "Copy Address", () => copy(tabs().map(t => t.linkedBrowser.currentURI.displaySpec).join("\n"))),
       item("tranduil-tab-copy-markdown", "Copy as Markdown Link", () =>
@@ -211,6 +220,16 @@
       awake.hidden = !single || !host;
       awake.setAttribute("type", "checkbox");
       awake.setAttribute("checked", String(!!host && window.TranduilAwake.keeps(tab())));
+    }
+    // Darken This Site: only while dark pages are on and doing something (SiteCard.swift:534).
+    const dusk = document.getElementById("tranduil-tab-dusk");
+    if (dusk) {
+      const browser = tab()?.linkedBrowser;
+      const can = single && !!browser && !!window.TranduilDuskUI?.can(browser);
+      dusk.hidden = !can;
+      dusk.setAttribute("type", "checkbox");
+      dusk.setAttribute("acceltext", "Ctrl+Shift+D");
+      dusk.setAttribute("checked", String(can && window.TranduilDuskUI.dusked(browser)));
     }
     // Close Other / Above / Below are only offered where there's something to close.
     for (const id of ["context_closeOtherTabs", "context_closeTabsToTheStart", "context_closeTabsToTheEnd"]) {

@@ -70,6 +70,13 @@ export class TranduilDuskChild extends JSWindowActorChild {
           this.#run();
         }
         break;
+      case "Dusk:Again":
+        // The page moved to another address of its own (history.pushState): what it draws for it
+        // is looked at again, for a while, as at a load (Tab.swift:1866-1870).
+        if (this.#sandbox?.__tranduilHold.dusk) {
+          this.#call("__tranduilHold.dusk.again()");
+        }
+        break;
       case "Dusk:Top":
         // A frame: whether the page around it is darkened now.
         if (this.#sandbox?.__tranduilHold.dusk) {
