@@ -3737,6 +3737,13 @@ tab-group:not([split-view-group]) > .tab-group-label-container > .tranduil-numbe
   #tabbrowser-tabs#tabbrowser-tabs .tabbrowser-tab[tranduil-editing] .tab-content {
     visibility: hidden !important;
   }
+  #tabbrowser-tabs#tabbrowser-tabs .tabbrowser-tab[tranduil-editing] .tab-close-button {
+    display: none !important;
+  }
+  /* The field is the live grey now: the sliding one steps aside. */
+  :root:has(#urlbar[tranduil-in-tab][open]) #tranduil-glide {
+    opacity: 0 !important;
+  }
   #urlbar#urlbar[tranduil-in-tab][open] {
     position: fixed !important;
     top: var(--tr-intab-top) !important;
@@ -3752,6 +3759,9 @@ tab-group:not([split-view-group]) > .tab-group-label-container > .tranduil-numbe
     --urlbar-container-height: 28px !important;
     --urlbar-min-height: 28px !important;
     --urlbar-margin-inline: 0px !important;
+    /* Shown, though it doesn't float (the rule that hides a field not floating). */
+    opacity: 1 !important;
+    pointer-events: auto !important;
   }
   #urlbar#urlbar[tranduil-in-tab] .urlbar-background {
     background: transparent !important;

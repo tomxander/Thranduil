@@ -514,17 +514,20 @@
       if (bar.hasAttribute("zen-floating-urlbar")) {
         bar.removeAttribute("zen-floating-urlbar");
       }
-      if (opened && !bar.hasAttribute("open")) {
+      if (bar.hasAttribute("open")) {
+        opened = true;
+      } else if (opened) {
         done();
       }
     });
     watch.observe(bar, { attributes: true, attributeFilter: ["zen-floating-urlbar", "open"] });
     document.getElementById("Browser:OpenLocation").doCommand();
-    opened = bar.hasAttribute("open");
-    bar.removeAttribute("zen-floating-urlbar");
-    if (!opened) {
-      done();
-    }
+    // The field opens a moment after it is asked to; one that never does leaves the tab as it was.
+    setTimeout(() => {
+      if (!opened && !bar.hasAttribute("open")) {
+        done();
+      }
+    }, 1000);
   }
 
   // Firefox's own drag of a tab would start too: not while this one carries it.
