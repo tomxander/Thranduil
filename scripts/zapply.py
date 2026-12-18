@@ -623,6 +623,34 @@ function tranduilSecurityList(client) {
     ("toolkit/locales/en-US/toolkit/about/aboutAddons.ftl",
      "  .title = Firefox only recommends extensions that meet standards for security and performance",
      "  .title = Mozilla only recommends extensions that meet standards for security and performance"),
+    # AgentControl.swift: an agent works in tabs of its own, "never in your session". While a tab carries
+    # tranduil-agent it is left out of the session file and of the closed tabs; Stop gives it back, and then
+    # it is yours like any other.
+    ("browser/components/sessionstore/TabState.sys.mjs",
+     """    tabData.zenLiveFolderItemId = tab.getAttribute("zen-live-folder-item-id");
+""",
+     """    tabData.zenLiveFolderItemId = tab.getAttribute("zen-live-folder-item-id");
+    // Tranduil: a coding agent's tab, kept out of the session.
+    tabData.tranduilAgent = tab.hasAttribute("tranduil-agent");
+"""),
+    ("browser/components/sessionstore/SessionStore.sys.mjs",
+     """  #shouldSaveTabState(aTabState) {
+""",
+     """  #shouldSaveTabState(aTabState) {
+    // Tranduil: never a coding agent's tab.
+    if (aTabState.tranduilAgent) {
+      return false;
+    }
+"""),
+    ("browser/components/sessionstore/SessionStore.sys.mjs",
+     """  #shouldSaveTab(aTabState) {
+""",
+     """  #shouldSaveTab(aTabState) {
+    // Tranduil: never a coding agent's tab.
+    if (aTabState.tranduilAgent) {
+      return false;
+    }
+"""),
 )
 
 

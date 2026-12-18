@@ -433,6 +433,104 @@ export class TranduilAgentChild extends JSWindowActorChild {
     return true;
   }
 
+  /** One element by a CSS selector or by what it says, visible, first in the document: its handle.
+   * Words whole before a part of them, a control before a heading (PageHands.swift find). */
+  #find({ css, text }) {
+    const doc = this.document;
+    if (css != null) {
+      let all;
+      try {
+        all = doc.querySelectorAll(String(css));
+      } catch (e) {
+        return { refuse: "bad_selector", message: "Not a CSS selector" };
+      }
+      const el = [...all].find(e => this.#shown(e));
+      return el ? { element: this.#handle(el) } : { refuse: "not_found", message: `Nothing visible matches ${css}` };
+    }
+    const want = clip(text, 200).toLowerCase();
+    if (!want) {
+      return { refuse: "bad_request", message: "find needs css or text" };
+    }
+    const controls = [...doc.querySelectorAll(CONTROL)].filter(e => this.#shown(e));
+    const headings = [...doc.querySelectorAll("h1, h2, h3, h4, h5, h6, [role=heading]")].filter(e => this.#shown(e));
+    const said = el => (this.#name(el) || clip(el.textContent, 200)).toLowerCase();
+    for (const test of [el => said(el) == want, el => said(el).includes(want)]) {
+      const el = controls.find(test) ?? headings.find(test);
+      if (el) {
+        return { element: this.#handle(el) };
+      }
+    }
+    return { refuse: "not_found", message: `Nothing visible says “${clip(text, 60)}”`,
+      hint: "Read the page for handles, or name it by css:." };
+  }
+
+  /** What a picture must not show: secret fields, every frame, and what can't be read (an empty box that
+   * draws itself), as Search's masked(). */
+  #masked() {
+    const out = [];
+    const roots = [this.document];
+    const hosts = /^(ARTICLE|ASIDE|BLOCKQUOTE|DIV|FOOTER|H[1-6]|HEADER|MAIN|NAV|P|SECTION|SPAN)$/;
+    while (roots.length) {
+      for (const el of roots.shift().querySelectorAll("*")) {
+        const tag = el.tagName;
+        if (el.openOrClosedShadowRoot) {
+          roots.push(el.openOrClosedShadowRoot);
+        }
+        if (/^(IFRAME|FRAME|EMBED|OBJECT|PORTAL|FENCEDFRAME)$/.test(tag)) {
+          out.push(el);
+          continue;
+        }
+        if ((tag == "INPUT" || tag == "TEXTAREA") && this.#secret(el)) {
+          out.push(el);
+          continue;
+        }
+        if (el.openOrClosedShadowRoot || el.children.length || (el.textContent || "").trim()) {
+          continue;
+        }
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) {
+          continue;
+        }
+        if (tag.indexOf("-") > 0 || (hosts.test(tag) && r.width <= 800 && r.height <= 300)) {
+          out.push(el);
+        }
+      }
+    }
+    return out;
+  }
+
+  #hidden = [];
+
+  /** Made invisible for the time of a picture (opacity, which nothing inside can undo); where each was. */
+  #hide() {
+    this.#unhide();
+    const boxes = [];
+    for (const el of this.#masked()) {
+      this.#hidden.push([el, el.style.getPropertyValue("opacity"), el.style.getPropertyPriority("opacity")]);
+      el.style.setProperty("opacity", "0", "important");
+      const r = el.getBoundingClientRect();
+      if (r.width && r.height) {
+        boxes.push([r.left - 2, r.top - 2, r.width + 4, r.height + 4]);
+      }
+    }
+    const win = this.contentWindow;
+    return { boxes, width: win.innerWidth, height: win.innerHeight, scrollX: win.scrollX, scrollY: win.scrollY };
+  }
+
+  /** Each put back as it was. */
+  #unhide() {
+    const kept = this.#hidden;
+    this.#hidden = [];
+    for (const [el, value, priority] of kept) {
+      if (value) {
+        el.style.setProperty("opacity", value, priority);
+      } else {
+        el.style.removeProperty("opacity");
+      }
+    }
+    return { shown: kept.length };
+  }
+
   receiveMessage(message) {
     const data = message.data ?? {};
     switch (message.name) {
@@ -446,6 +544,12 @@ export class TranduilAgentChild extends JSWindowActorChild {
         return this.#controls(data);
       case "Agent:holds":
         return this.#holds(data);
+      case "Agent:find":
+        return this.#find(data);
+      case "Agent:hide":
+        return this.#hide();
+      case "Agent:unhide":
+        return this.#unhide();
       case "Agent:press":
         return this.#press(data);
       case "Agent:scroll":

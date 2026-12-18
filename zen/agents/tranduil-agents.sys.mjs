@@ -19,6 +19,7 @@
 
 import {
   Consent, Gate, LIMITS, address, mayLoad, key, clientName, sameSecret, redactAddress, scrubbed, typeable,
+  shotWidth, paintedBoxes,
 } from "chrome://browser/content/zen-styles/tranduil-agent-rules.sys.mjs";
 
 const lazy = {};
@@ -597,7 +598,8 @@ class AgentService {
       case "close": {
         const tab = this.#tab(session, m.page, "drive");
         session.pages.delete(String(m.page));
-        tab.ownerDocument.defaultView.gBrowser.removeTab(tab, { animate: true });
+        // Never among your closed tabs: it was never in your session.
+        tab.ownerDocument.defaultView.gBrowser.removeTab(tab, { animate: true, skipSessionStore: true });
         return { closed: String(m.page) };
       }
       case "see":
@@ -643,6 +645,19 @@ class AgentService {
         const after = await this.#settled(session, tab, 10);
         return { ...after, moved: after.url != before };
       }
+      case "find": {
+        // One element by what it says or a CSS selector: its handle, for click, type and the rest.
+        const tab = this.#tab(session, m.page, "read");
+        const result = await this.#ask(tab, "find", { css: m.css, text: m.text });
+        if (result?.refuse) {
+          throw new Refusal(result.refuse, result.message, result.hint);
+        }
+        return { ...this.#describe(session, tab), ...result };
+      }
+      case "shot": {
+        const tab = this.#tab(session, m.page, "drive");
+        return this.#shot(session, tab, m);
+      }
       case "wait_for":
         return this.#waitFor(session, m);
       case "bye":
@@ -650,6 +665,47 @@ class AgentService {
         return { bye: true };
       default:
         throw new Refusal("no_verb", `Tranduil doesn't do “${verb}” for an agent`);
+    }
+  }
+
+  /** A picture of its own tab only, as Search's shot: every secret field, every frame and whatever can't be
+   * read hidden in the page for the time of the picture, and painted over as well. Put back whatever happens. */
+  async #shot(session, tab, m) {
+    const width = shotWidth(m.width);
+    let found;
+    try {
+      found = await this.#ask(tab, "hide", {});
+      if (!this.sessions.includes(session) || !session.allowed) {
+        throw new Refusal("stopped", REFUSALS.stopped);
+      }
+      const win = tab.ownerDocument.defaultView;
+      const across = found?.width || tab.linkedBrowser.clientWidth || 1;
+      const scale = (width ? width / across : 1) * (win.devicePixelRatio || 1);
+      const global = tab.linkedBrowser.browsingContext?.currentWindowGlobal;
+      if (!global) {
+        throw new Refusal("not_ready", "The page isn't ready", "Wait for it with wait_for.");
+      }
+      const bitmap = await global.drawSnapshot(null, scale, "white");
+      const canvas = win.document.createElementNS("http://www.w3.org/1999/xhtml", "canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const context = canvas.getContext("2d");
+      context.drawImage(bitmap, 0, 0);
+      bitmap.close();
+      const boxes = paintedBoxes(found?.boxes, canvas.width / across, canvas.width, canvas.height);
+      context.fillStyle = "black";
+      for (const [x, y, w, h] of boxes) {
+        context.fillRect(x, y, w, h);
+      }
+      const png = canvas.toDataURL("image/png").replace(/^data:image\/png;base64,/, "");
+      return { png, width: canvas.width, height: canvas.height, blackedOut: boxes.length, page: session.handle(tab) };
+    } catch (e) {
+      if (e instanceof Refusal) {
+        throw e;
+      }
+      throw new Refusal("no_picture", String(e?.message ?? e));
+    } finally {
+      this.#ask(tab, "unhide", {}).catch(() => {});
     }
   }
 
