@@ -57,8 +57,28 @@ No connection goes out. `docs/network.md` lists the listener.
   session file and doesn't join your closed tabs. Once Stop gives a tab back, it is yours like any
   other, and saved.
 
-## Not yet, unlike Search
+## Always allow
 
-- Always allow. Search remembers an agent by the code signature of the program that started it,
-  kept where only Search can write. On Windows any program running as you can write any file you
-  can, so this waits on a decision.
+As Search's AgentTrust. When an agent connects, Tranduil finds the program that started its client and
+checks that program's signature before the question goes up:
+
+- The client is the process that owns the loopback connection, from Windows' TCP table. Its parent comes
+  from the process list and must have started before it, so a process number reused since doesn't count.
+  The chain is read again after the check, and must be unchanged.
+- The parent's file is checked with WinVerifyTrust, with no revocation check and nothing fetched, and the
+  organisation on its certificate is read. Only `claude.exe` signed by "Anthropic, PBC" can be remembered.
+  Python, terminals, editors and shells never can: they run anything. Codex isn't signed, so it can't.
+- The question then offers "Always allow Claude Code", or says why it can't be remembered.
+- Ticked and allowed, it is let in without asking next time, while the program that started it passes
+  the same check and the client gives the same name. It never sees your tabs that way. The Stop card
+  says "Always allowed".
+- It lasts 30 days at most, and 7 after it was last used. Stop makes it ask again until "Always allow"
+  is ticked again. Settings › About › Developer lists each one with Forget. Turning the setting off or
+  on forgets everyone.
+- Register Claude Code with Python's full path, so `claude.exe` starts Python itself:
+  `claude mcp add tranduil -- C:\path\to\python.exe C:\path\to\tranduil-mcp`.
+
+Unlike Search, which keeps the list where only Search can write, the list is a file in the profile
+(`tranduil-agents-trusted.json`). Windows has no place only Tranduil can write: any program running as
+you could add itself to it. Tom accepted that, because an entry still only lets in a connection that
+Anthropic-signed `claude.exe` really started.

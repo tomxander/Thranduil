@@ -24,6 +24,7 @@
   let question = null;
   let card = null;
   let tabsTicked = false;
+  let alwaysTicked = false;
 
   /** A real press of a hand: a mouse, a pen or a finger, never a key or a made-up event; and on the
    *  question, not in its first half second, when a click already on its way would land on it. */
@@ -79,6 +80,7 @@
       question?.remove();
       question = null;
       tabsTicked = false;
+      alwaysTicked = false;
       return;
     }
     if (question?.session == session) {
@@ -87,6 +89,7 @@
     }
     question?.remove();
     tabsTicked = false;
+    alwaysTicked = false;
     question = make("div", "tranduil-agent-question");
     question.session = session;
     question.shownAt = Date.now();
@@ -114,17 +117,46 @@
       box.setAttribute("aria-checked", String(tabsTicked));
     });
 
+    // Offered only for a program its signature names (AgentTrust); otherwise, why not.
+    let always;
+    if (session.noAlways) {
+      always = make("div", "tranduil-agent-question-why", `Can't be remembered: ${session.noAlways}.`);
+    } else {
+      always = make("div", "tranduil-agent-tick");
+      always.setAttribute("role", "checkbox");
+      always.setAttribute("aria-checked", "false");
+      always.title = alwaysHelp(session);
+      always.append(make("span", "tranduil-agent-tick-box"), make("span", null, `Always allow ${session.client}`));
+      always.addEventListener("click", event => {
+        if (!byHand(event)) {
+          return;
+        }
+        alwaysTicked = !alwaysTicked;
+        always.setAttribute("aria-checked", String(alwaysTicked));
+      });
+    }
+
     const row = make("div", "tranduil-agent-question-buttons");
     row.append(
       handButton("tranduil-agent-quiet", "Don't Allow All",
         () => TranduilAgents.answer(session, false, { all: true }),
         "Refuse this agent and every one waiting to ask, and take no new ones for a few seconds."),
       handButton("tranduil-agent-quiet", "Don't Allow", () => TranduilAgents.answer(session, false)),
-      handButton("tranduil-agent-allow", "Allow", () => TranduilAgents.answer(session, true, { seesTabs: tabsTicked })),
+      handButton("tranduil-agent-allow", "Allow",
+        () => TranduilAgents.answer(session, true, { seesTabs: tabsTicked, always: alwaysTicked })),
     );
-    question.append(head, box, row);
+    question.append(head, box, always, row);
     document.body.append(question);
     place();
+  }
+
+  /** What ticking "Always allow" means, as Search's alwaysHelp. */
+  function alwaysHelp(session) {
+    const launcher = session.launcher;
+    const name = String(launcher?.path ?? "").split(/[\\/]/).pop();
+    return `Next time, if it is started by ${name}, signed by ${launcher?.signer}, and calls itself “${session.client}”, ` +
+      "it is let in without asking, for 30 days at most and 7 after it was last used, seeing only its own tabs. " +
+      "Stop shows as ever, and stopping it asks again next time. Forget it in Settings › About › Developer.";
   }
 
   /** At the foot of the page, in its middle. */
@@ -157,6 +189,15 @@
       row.toggleAttribute("busy", session.busy);
       row.title = `${session.client} is using Tranduil. Stop disconnects it; its tabs stay.`;
       const name = make("span", "tranduil-agent-name", session.client);
+      if (session.auto) {
+        // Let in without asking: always said.
+        const words = make("span", "tranduil-agent-words");
+        words.append(name, make("span", "tranduil-agent-always", "Always allowed"));
+        row.title = `${session.client} is using Tranduil, allowed automatically. Stop disconnects it; its tabs stay.`;
+        row.append(cursorMark(), words, handButton("tranduil-agent-stop", "Stop", () => TranduilAgents.stop(session),
+          "Disconnect it. Its tabs stay where they are."));
+        return row;
+      }
       row.append(cursorMark(), name, handButton("tranduil-agent-stop", "Stop", () => TranduilAgents.stop(session),
         "Disconnect it. Its tabs stay where they are."));
       return row;

@@ -61,7 +61,7 @@ carries. Nothing is downloaded, and blocked requests are stopped before they lea
 | Translating a page | `firefox.settings.services.mozilla.com`, `firefox-settings-attachments.cdn.mozilla.net` | Only with Settings › Offer to translate pages on (off by default): the list of languages (Remote Settings `main/translations-models-v2`, `main/translations-wasm-v2`) when a page asks, and each language's model the first time it's used. Not measured yet |
 | DNS over HTTPS | Your chosen provider | Off unless you turn it on |
 | Safe Browsing | Google | Off unless you turn it on |
-| Coding agents using Tranduil | None: Tranduil listens on `127.0.0.1` only, on a port the system picks | Only with Settings › About › Developer › Let coding agents use Tranduil on (off by default). Nothing goes out and nothing from the network can reach it; a coding agent on this PC connects with the secret in `%APPDATA%\Tranduil\Agent` (docs/agents.md) |
+| Coding agents using Tranduil | None: Tranduil listens on `127.0.0.1` only, on a port the system picks | Only with Settings › About › Developer › Let coding agents use Tranduil on (off by default). Nothing goes out and nothing from the network can reach it; a coding agent on this PC connects with the secret in `%APPDATA%\Tranduil\Agent` (docs/agents.md). Checking the signature of the program that started it (WinVerifyTrust, for Always allow) asks the network nothing: no revocation check, cached addresses only |
 
 ### Not measured yet
 
