@@ -5,6 +5,7 @@
  * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
 
 import { hidingCss, isPaused } from "resource://tranduil/tranduil-shield-rules.sys.mjs";
+import { hidingSheet } from "resource://tranduil/tranduil-filters.sys.mjs";
 
 export class TranduilShieldChild extends JSWindowActorChild {
   #worn = false;
@@ -28,7 +29,8 @@ export class TranduilShieldChild extends JSWindowActorChild {
     }
     try {
       this.contentWindow.windowUtils.loadSheetUsingURIString(
-        "data:text/css;charset=utf-8," + encodeURIComponent(hidingCss(location.hostname)),
+        "data:text/css;charset=utf-8," + encodeURIComponent(
+          hidingCss(location.hostname) + "\n" + hidingSheet(shared.cosmetic, location.hostname)),
         Ci.nsIDOMWindowUtils.AUTHOR_SHEET);
       this.#worn = true;
     } catch (e) {

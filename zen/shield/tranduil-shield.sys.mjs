@@ -9,18 +9,24 @@
  *
  *   tranduil.shield.on       true unless turned off
  *   tranduil.shield.paused   the sites it is off for, as a JSON list (Search's shield.paused)
+ *   tranduil.shield.custom   your own filters on (Search's shield.custom), off unless turned on
+ *   tranduil.shield.myFilters  your own filters' text (Search's shield.myFilters; tranduil-filters.sys.mjs)
  * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
 
 import { unwanted, isPaused, normalizedHost, siteBlocked } from "chrome://browser/content/zen-styles/tranduil-shield-rules.sys.mjs";
+import { parse, decide, typeOf } from "chrome://browser/content/zen-styles/tranduil-filters.sys.mjs";
 
 const ON = "tranduil.shield.on";
 const PAUSED = "tranduil.shield.paused";
+const CUSTOM = "tranduil.shield.custom";
+const MINE = "tranduil.shield.myFilters";
 const CHILD = "resource://tranduil/tranduil-shield-child.sys.mjs";
 const PARENT = "chrome://browser/content/zen-styles/tranduil-shield.sys.mjs";
 
 let registered = false;
 let on = true;
 let paused = [];
+let custom = null;
 
 function read() {
   on = Services.prefs.getBoolPref(ON, true);
@@ -30,7 +36,9 @@ function read() {
   } catch (e) {
     paused = [];
   }
-  Services.ppmm.sharedData.set("tranduil-shield", { on, paused });
+  custom = Services.prefs.getBoolPref(CUSTOM, false) ? parse(Services.prefs.getStringPref(MINE, "")) : null;
+  // The page side needs only the hiding rules, as plain data.
+  Services.ppmm.sharedData.set("tranduil-shield", { on, paused, cosmetic: custom?.cosmetic ?? [] });
   Services.ppmm.sharedData.flush();
 }
 
@@ -74,6 +82,24 @@ const observer = {
     } catch (e) {
       return;
     }
+    // Your own filters first: their exceptions let a request through, their blocks stop it, first
+    // party or not, as the rule says.
+    if (custom?.network.length) {
+      const top = topHost(channel);
+      const verdict = decide(custom.network, {
+        url: channel.URI.spec,
+        type: typeOf(loadInfo.externalContentPolicyType, Ci),
+        top,
+        thirdParty: !top || baseDomain(top) != baseDomain(host),
+      });
+      if (verdict == "allow" || (verdict && top && isPaused(paused, top))) {
+        return;
+      }
+      if (verdict == "block") {
+        channel.cancel(Cr.NS_ERROR_ABORT);
+        return;
+      }
+    }
     // A site's own ads that only that site's rules reach (SoundCloud's), first party or not.
     if (siteBlocked(host, channel.URI.filePath, topHost(channel)) && !isPaused(paused, topHost(channel) ?? "")) {
       channel.cancel(Cr.NS_ERROR_ABORT);
@@ -94,6 +120,11 @@ const observer = {
 export const TranduilShield = {
   get on() {
     return on;
+  },
+
+  /** How many of your filters are rules, and how many it skipped (Settings shows it). */
+  get custom() {
+    return custom ? { count: custom.count, skipped: custom.skipped } : null;
   },
 
   isPaused(host) {
@@ -128,6 +159,8 @@ export const TranduilShield = {
     read();
     Services.prefs.addObserver(ON, read);
     Services.prefs.addObserver(PAUSED, read);
+    Services.prefs.addObserver(CUSTOM, read);
+    Services.prefs.addObserver(MINE, read);
     Services.obs.addObserver(observer, "http-on-modify-request");
     try {
       ChromeUtils.registerWindowActor("TranduilShield", {

@@ -6,14 +6,17 @@
  * loads, and the field still floats over it. The wall comes off as soon as the tab goes somewhere.
  *
  *   tranduil.home.theme    off | solid | gradient | custom    (Search's home.theme)
- *   tranduil.home.tuning   one line of JSON: intensity, solid, gradientA, gradientB, angle
+ *   tranduil.home.tuning   one line of JSON: intensity, solid, gradientA, gradientB, angle, and the
+ *                          field over it: fieldPosition, fieldSize, fieldClarity
+ *   tranduil.home.behindTabs  the wall behind the column too, on a blank tab (home.theme.behindSidebar)
  *   tranduil.home.image    the kept copy of the picture, in the profile's Theme folder
  * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
 
 (() => {
-  const { readTuning, wallLayers } = ChromeUtils.importESModule(
+  const { readTuning, wallLayers, fieldLook } = ChromeUtils.importESModule(
     "chrome://browser/content/zen-styles/tranduil-wall.sys.mjs");
-  const PREFS = ["tranduil.home.theme", "tranduil.home.tuning", "tranduil.home.image", "zen.view.window.scheme"];
+  const BEHIND = "tranduil.home.behindTabs";
+  const PREFS = ["tranduil.home.theme", "tranduil.home.tuning", "tranduil.home.image", "zen.view.window.scheme", BEHIND];
   const dark = window.matchMedia("(prefers-color-scheme: dark)");
   // Tranduil's own Appearance decides (zen.view.window.scheme: 0 dark, 1 light, 2 as Windows).
   const isDark = () => {
@@ -44,6 +47,10 @@
       readTuning(Services.prefs.getStringPref("tranduil.home.tuning", "")),
       imageURL());
     const root = document.documentElement;
+    const look = fieldLook(readTuning(Services.prefs.getStringPref("tranduil.home.tuning", "")));
+    root.toggleAttribute("tranduil-field-upper", look.upper);
+    root.style.setProperty("--tr-field-scale", String(look.scale));
+    root.style.setProperty("--tr-field-ground", `${look.ground * 100}%`);
     if (layers) {
       root.style.setProperty("--tr-wall", isDark() ? layers.dark : layers.light);
       root.style.setProperty("--tr-wall-veil", String(layers.veil));
@@ -54,6 +61,16 @@
     for (const browser of gBrowser.browsers) {
       mark(browser);
     }
+    here();
+  }
+
+  // The tab in front shows the wall: the field over it takes its place, size and see-through look,
+  // and with Show behind the tabs the wall reaches behind the column (Omnibox.swift:89-98).
+  function here() {
+    const root = document.documentElement;
+    const shown = !!layers && blank(gBrowser.selectedBrowser);
+    root.toggleAttribute("tranduil-wall-here", shown);
+    root.toggleAttribute("tranduil-wall-behind", shown && Services.prefs.getBoolPref(BEHIND, false));
   }
 
   function blank(browser) {
@@ -76,6 +93,9 @@
       stack.append(wall);
     }
     wall?.toggleAttribute("shown", show);
+    if (browser == gBrowser.selectedBrowser) {
+      here();
+    }
   }
 
   const listener = {
@@ -92,6 +112,7 @@
   function start() {
     gBrowser.addTabsProgressListener(listener);
     gBrowser.tabContainer.addEventListener("TabOpen", e => Promise.resolve().then(() => mark(e.target.linkedBrowser)));
+    gBrowser.tabContainer.addEventListener("TabSelect", here);
     for (const pref of PREFS) {
       Services.prefs.addObserver(pref, readWall);
     }
