@@ -70,15 +70,21 @@ Bookmarks and History as submenus in Search's order and words, then Settings…,
 Tranduil. Each item shows its key and is greyed when Search's is. History lists the last eight
 places and the last ten closed tabs. Tabs has Search's split view items (`zen/tranduil-split.js`):
 Split Current Page (Separate Split Tabs on a split), Add Page to Split View, Focus Left and Right
-Page, Swap Pages, Separate Split Tabs, and Close Both (or All) Pages. Checked headless 18 Dec 2026.
+Page, Swap Pages, Separate Split Tabs, and Close Both (or All) Pages. Bookmarks lists the
+bookmarks after its own items, as Search's BookmarkMenu (Bookmarks.swift:1856-2120): a folder opens
+as a submenu made as it opens, "Empty" when it holds nothing and "Open All in New Tabs" at its foot
+when it holds two bookmarks or more; a bookmark wears its site's icon, or its first letter on a faint
+square when no icon is kept; one opens in place of a new tab, else in a new tab in front, and with
+Ctrl behind. Firefox's three roots read as Search's one list: the bar's first, then the menu's,
+then the others; Firefox's lines and saved searches are left out. Checked headless 18 Dec 2026.
 An empty page Zen hasn't been given an address goes when you leave it, where Search keeps it.
 
 Left out, because Tranduil can't do them yet: Profile, Export Spaces, Export History, Share,
 Export as PDF (Print offers it), Substitutions, Spelling and Grammar, Show Toolbar, Tabs Wear,
 Tab Memory, Fold and Unfold All Groups, the site-data reload, Side Panel, Summarize and Ask, Capture,
 Edit Site Style, Developer Mode, Previous and Next Visited Tab, Change Letter
-and pins as rows, Open in Small Window, Add This Page to New Tabs, Show Bookmarks Bar, the bookmarks
-listed under Bookmarks, Archived Tabs, What's New, Welcome, the Window menu and Help.
+and pins as rows, Open in Small Window, Add This Page to New Tabs, Show Bookmarks Bar, Archived Tabs,
+What's New, Welcome, the Window menu and Help.
 
 ## Right-click menus
 

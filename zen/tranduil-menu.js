@@ -105,6 +105,64 @@
     });
   }
 
+  // The bookmarks under the Bookmarks menu (BookmarkMenu, Bookmarks.swift:1856-2120). Search keeps
+  // one list; Firefox keeps three roots, so they read as one: the bar's, the menu's, then the others.
+  const ROOTS = () => [PlacesUtils.bookmarks.toolbarGuid, PlacesUtils.bookmarks.menuGuid, PlacesUtils.bookmarks.unfiledGuid];
+  const pretty = url => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+
+  // A folder's folders and bookmarks, in its order. Lines and Firefox's saved searches have no
+  // place in Search's list.
+  function bookmarks(guid) {
+    const root = PlacesUtils.getFolderContents(guid, false, false).root;
+    const out = [];
+    for (let i = 0; i < root.childCount; i++) {
+      const node = root.getChild(i);
+      if (node.type == node.RESULT_TYPE_FOLDER) {
+        out.push({ label: node.title, folder: node.bookmarkGuid });
+      } else if (node.type == node.RESULT_TYPE_URI && !node.uri.startsWith("place:")) {
+        // One without a name reads as its address.
+        out.push({ label: node.title?.trim() || pretty(node.uri), bookmark: node.uri });
+      }
+    }
+    root.containerOpen = false;
+    return out;
+  }
+
+  // As Search's openBookmark: in place of a new tab, else in a new tab in front; with Ctrl, behind.
+  function openBookmark(url, event) {
+    const behind = !!event?.ctrlKey;
+    const here = !behind && isBlank() && !tab().pinned;
+    openTrustedLinkIn(url, here ? "current" : "tab", {
+      inBackground: behind,
+      triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+    });
+  }
+
+  // A folder's own bookmarks, not those of the folders in it, each in a new tab behind, at the end.
+  function openAll(urls) {
+    for (const url of urls) {
+      openTrustedLinkIn(url, "tab", {
+        inBackground: true,
+        tabIndex: gBrowser.tabs.length,
+        triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+      });
+    }
+  }
+
+  // The bar's letter for a site whose icon isn't kept: the letter, muted, on a faint square.
+  function letter(url) {
+    let host = "";
+    try {
+      host = Services.io.newURI(url).host.replace(/^www\./, "");
+    } catch {}
+    const text = (host[0] ?? "\u2022").toUpperCase().replace(/[<>&]/g, "");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">` +
+      `<rect width="16" height="16" rx="3.5" fill="#808080" fill-opacity="0.16"/>` +
+      `<text x="8" y="8" dy="0.35em" text-anchor="middle" font-family="system-ui, sans-serif" ` +
+      `font-size="9" font-weight="500" fill="#8a8a8a">${text}</text></svg>`;
+    return "data:image/svg+xml," + encodeURIComponent(svg);
+  }
+
   /* ---------- the menu, as Search's menu bar has it ---------- */
 
   // An item: its words (or a function giving them), and a command id or a function to run.
@@ -256,6 +314,8 @@
       "Browser:AddBookmarkAs", { off: () => !isWeb() }),
     item("Bookmark All Tabs…", "Browser:BookmarkAllTabs"),
     item("Show Bookmarks…", "Browser:ShowAllBookmarks"),
+    SEP,
+    ...ROOTS().flatMap(bookmarks),
   ];
 
   const HISTORY = () => {
@@ -328,6 +388,14 @@
       if (entry.when && !entry.when()) {
         continue;
       }
+      if (entry.folder) {
+        made.push(folder(entry));
+        continue;
+      }
+      if (entry.bookmark) {
+        made.push(bookmark(entry));
+        continue;
+      }
       if (entry.items) {
         const sub = document.createXULElement("menu");
         sub.setAttribute("label", entry.label);
@@ -373,6 +441,56 @@
       made.pop();
     }
     popup.replaceChildren(...made);
+  }
+
+  // A bookmark folder: its items made as it opens, as Search's are.
+  function folder(entry) {
+    const sub = document.createXULElement("menu");
+    sub.setAttribute("label", entry.label);
+    sub.classList.add("menu-iconic", "bookmark-item");
+    sub.setAttribute("container", "true");
+    const inner = document.createXULElement("menupopup");
+    inner.addEventListener("popupshowing", event => {
+      if (event.target != inner) {
+        return;
+      }
+      const kids = bookmarks(entry.folder);
+      const made = kids.map(kid => (kid.folder ? folder(kid) : bookmark(kid)));
+      if (!made.length) {
+        const empty = document.createXULElement("menuitem");
+        empty.setAttribute("label", "Empty");
+        empty.setAttribute("disabled", "true");
+        made.push(empty);
+      }
+      const urls = kids.filter(kid => kid.bookmark).map(kid => kid.bookmark);
+      if (urls.length > 1) {
+        const all = document.createXULElement("menuitem");
+        all.setAttribute("label", "Open All in New Tabs");
+        all.addEventListener("command", () => openAll(urls));
+        made.push(document.createXULElement("menuseparator"), all);
+      }
+      inner.replaceChildren(...made);
+    });
+    sub.append(inner);
+    return sub;
+  }
+
+  // A bookmark: its site's icon, or the letter when none is kept.
+  function bookmark(entry) {
+    const el = document.createXULElement("menuitem");
+    el.setAttribute("label", entry.label);
+    el.classList.add("menuitem-iconic", "bookmark-item");
+    el.setAttribute("tooltiptext", entry.bookmark);
+    el.setAttribute("image", "page-icon:" + entry.bookmark);
+    try {
+      PlacesUtils.favicons.getFaviconForPage(Services.io.newURI(entry.bookmark)).then(icon => {
+        if (!icon) {
+          el.setAttribute("image", letter(entry.bookmark));
+        }
+      }, () => {});
+    } catch {}
+    el.addEventListener("command", event => openBookmark(entry.bookmark, event));
+    return el;
   }
 
   let hiddenAt = 0;

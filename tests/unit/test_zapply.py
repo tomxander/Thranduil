@@ -1012,3 +1012,16 @@ def test_an_empty_split_page_offers_open_tabs_as_searchs():
     assert "gURLBar._zenHandleUrlbarClose?.(true, true);" in script
     # The pick is told to the field before the tab changes, or Zen reads the switch as leaving.
     assert script.index("_zenHandleUrlbarClose?.(true, true)") < script.index("gBrowser.selectedTab = tab;")
+
+
+def test_the_bookmarks_menu_lists_the_bookmarks():
+    # Bookmarks.swift:1856-2120 (BookmarkMenu): after the Bookmarks menu's own items, a line, then
+    # the bookmarks. A folder opens as a submenu, filled as it opens: "Empty" when it holds nothing,
+    # and "Open All in New Tabs" at its foot when it holds two bookmarks or more. A bookmark wears its
+    # site's icon, or its first letter when the icon isn't kept. Firefox keeps three roots (the bar,
+    # the menu, other bookmarks); Search keeps one list, so they read as one, the bar's first.
+    menu = (zapply.ROOT / "zen" / "tranduil-menu.js").read_text(encoding="utf-8")
+    for part in ('"Empty"', '"Open All in New Tabs"', "PlacesUtils.getFolderContents(",
+                 "PlacesUtils.bookmarks.toolbarGuid", "PlacesUtils.bookmarks.menuGuid",
+                 "PlacesUtils.bookmarks.unfiledGuid", "getFaviconForPage", "folder:"):
+        assert part in menu, part
