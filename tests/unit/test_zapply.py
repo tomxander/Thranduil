@@ -1879,3 +1879,20 @@ def test_an_agent_can_be_always_allowed_by_the_program_that_started_it_as_search
     network = (ROOT / "docs" / "network.md").read_text(encoding="utf-8")
     assert "WinVerifyTrust" in network
 
+def test_zens_keys_that_close_every_tab_or_fire_from_any_app_are_off():
+    """Found in the 19 Dec audit: Zen's Ctrl+Shift+K closes every unpinned tab, which Search has no
+    key for (its Cmd+K is Search Tabs), and Zen's Alt+L opens a little window from any app."""
+    keys = (ROOT / "zen" / "tranduil-keys.js").read_text(encoding="utf-8")
+    assert '"zen-close-all-unpinned-tabs"' in keys
+    edits = [e for e in zapply.SOURCE_EDITS if e[0] == "prefs/zen/static.yaml"]
+    assert any("zen.keyboard.global-shortcuts.enabled" in old and "value: false" in new for _, old, new, *rest in edits)
+    assert "zen.keyboard.global-shortcuts.enabled" not in zapply.PREFS
+
+
+def test_a_split_tabs_menu_says_what_the_item_does_as_searchs():
+    """On a tab in a split, Zen's split item takes the tab out (Zen: Split Out Tab). Search's words
+    for that (TabBar.swift:2542-2556): Remove from Split View with more than two pages, else
+    Separate Split Tabs. Never Open in Split View there."""
+    menu = (ROOT / "zen" / "tranduil-tabmenu.js").read_text(encoding="utf-8")
+    assert '"Remove from Split View"' in menu and '"Separate Split Tabs"' in menu
+    assert 'tab()?.group?.hasAttribute("split-view-group")' in menu
