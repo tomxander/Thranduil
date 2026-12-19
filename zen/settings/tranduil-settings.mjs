@@ -481,6 +481,11 @@ const SECTIONS = [
           pick("Close tabs you leave alone", "tranduil.tabs.closeAfter.hours",
             [["Never", 0], ["After 12 hours", 12], ["After a day", 24], ["After a week", 168], ["After a month", 720]],
             { def: 0, detail: "Not pinned tabs, tabs in a folder, or tabs playing sound." }),
+          // Search's tabs.address, on unless turned off (SettingsIndex.swift:666-669; tranduil-rest.js).
+          sw("Show the address on the tab you're on", "tranduil.tabs.address", {
+            def: true,
+            detail: "Its site in place of its title; the title comes back under the pointer",
+          }),
         ],
       },
     ],
@@ -494,6 +499,11 @@ const SECTIONS = [
       sw("Swipe back closes a tab a link opened", "tranduil.tabs.swipeBackCloses", {
         def: true,
         detail: "Back to the tab you were on, as Safari and Arc do",
+      }),
+      // Search's swipe.history, off unless asked for (SettingsIndex.swift:1192-1195; tranduil-swipe.js).
+      sw("Hold a swipe to pick from history", "tranduil.swipe.history", {
+        def: false,
+        detail: "Keep your fingers down after a swipe back: the pages that way appear to pick from",
       }),
       // Search's tabs.shortcuts (SettingsIndex.swift:578-580; tranduil-numbers.js).
       sw("Show tab numbers while Ctrl is held", "tranduil.tabs.numbers", {
@@ -656,6 +666,15 @@ const SECTIONS = [
       sw("A + after the last space", "tranduil.spaces.plus", {
         def: true,
         detail: "Makes a new space, as New Space… in the space's menu does",
+      }),
+      // Search's spaces.heading and spaces.wrap, off unless turned on (SettingsIndex.swift:860-869).
+      sw("Space name above the tabs", "tranduil.spaces.heading", {
+        def: false,
+        detail: "The space's icon and name, as Arc shows it",
+      }),
+      sw("Wrap spaces at the ends", "zen.workspaces.wrap-around-navigation", {
+        def: false,
+        detail: "Past the last space comes the first, and before the first the last",
       }),
       // Search's tabs.pinCounts (Prefs.swift:305, 1156-1161; UnreadBadge.swift).
       sw("Show counts on pins", "tranduil.pins.counts", {

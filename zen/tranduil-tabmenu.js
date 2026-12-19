@@ -1,7 +1,8 @@
 /* Tranduil: Search's tab right-click menu (TabBar.swift:2212-2428), on Firefox's and Zen's.
  *
  *   [Move to Group] · [Move to Folder] · Pin / Unpin · [pin: Keep in Every Space or Only in This Space, Back to Pinned
- *   Page, Edit Pinned URL] · Open in Split View ·
+ *   Page, Edit Pinned URL] · Open in Split View, or on a split: Swap Pages · [Remove from Split View] ·
+ *   Separate Split Tabs · Close Both Pages ·
  *   Move to New Window
  *   ———
  *   Rename · Duplicate · Site Information… · [Block Ads and Trackers] · [Keep This Site Awake] ·
@@ -51,7 +52,8 @@
   const ORDER = [
     "tranduil-tab-group", "context_zenMoveToFolder", "context_pinTab", "context_unpinTab", "context_zen-add-essential",
     "context_zen-remove-essential", "context_zen-reset-pinned-tab",
-    "context_zen-edit-pinned-page", "context_zenSplitTabs", "context_openTabInWindow", "-",
+    "context_zen-edit-pinned-page", "tranduil-tab-swap", "context_zenSplitTabs", "tranduil-tab-separate",
+    "tranduil-tab-close-split", "context_openTabInWindow", "-",
     "context_zen-edit-tab-title", "context_duplicateTab", "tranduil-tab-info", "tranduil-tab-shield", "tranduil-tab-awake", "tranduil-tab-dusk", "tranduil-tab-copy",
     "tranduil-tab-copy-markdown", "tranduil-tab-copy-clean", "context_shareTabURL", "tranduil-tab-sidepanel",
     "context_toggleMuteTab",
@@ -84,6 +86,18 @@
     el.setAttribute("label", label);
     el.addEventListener("command", run);
     return el;
+  }
+
+  /** The tab's split brought to the front, as Search's focusPane does, then `run` on it. */
+  function onSplit(run) {
+    const t = tab();
+    if (!t || !window.TranduilSplit) {
+      return;
+    }
+    if (gBrowser.selectedTab !== t) {
+      gBrowser.selectedTab = t;
+    }
+    run(window.TranduilSplit);
   }
 
   function build(menu) {
@@ -120,6 +134,10 @@
       item("tranduil-tab-copy-markdown", "Copy as Markdown Link", () =>
         copy(tabs().map(t => `[${t.label}](${t.linkedBrowser.currentURI.displaySpec})`).join("\n"))),
       item("tranduil-tab-copy-clean", "Copy Clean Link", () => copy(tabs().map(t => cleanLink(t.linkedBrowser.currentURI)).join("\n"))),
+      // A split tab's own items (TabBar.swift:2542-2556), on the split it is in.
+      item("tranduil-tab-swap", "Swap Pages", () => onSplit(s => s.swap())),
+      item("tranduil-tab-separate", "Separate Split Tabs", () => onSplit(s => s.separate())),
+      item("tranduil-tab-close-split", "Close Both Pages", () => onSplit(s => s.closeAll())),
       // Search's Open in Side Panel (TabBar.swift:2622-2624).
       item("tranduil-tab-sidepanel", "Open in Side Panel", () => window.TranduilSidePanel?.thisPage(tab())),
     ];
@@ -191,13 +209,27 @@
     for (const sep of menu.querySelectorAll(":scope > menuseparator:not([tranduil-sep])")) {
       sep.hidden = true;
     }
-    // On a tab in a split, Zen's split item takes that tab out of it: Search's words for that
-    // (TabBar.swift:2542-2556), Remove from Split View with more than two pages, else Separate.
+    // On a tab in a split, Search's split items (TabBar.swift:2442-2556). Zen's split item takes
+    // that tab out of it: Remove from Split View, with more than two pages only; with two, Separate
+    // Split Tabs does the same. Pin pins the whole split, as Pin Split View.
     const split = document.getElementById("context_zenSplitTabs");
-    if (split && single && tab()?.group?.hasAttribute("split-view-group")) {
-      const pages = tab().group.tabs?.length ?? 2;
+    const inSplit = single && !!tab()?.group?.hasAttribute("split-view-group");
+    const pages = inSplit ? tab().group.tabs?.length ?? 2 : 0;
+    if (split && inSplit) {
       split.removeAttribute("data-l10n-id");
-      split.setAttribute("label", pages > 2 ? "Remove from Split View" : "Separate Split Tabs");
+      split.setAttribute("label", "Remove from Split View");
+      split.hidden = pages <= 2;
+    }
+    for (const id of ["tranduil-tab-swap", "tranduil-tab-separate", "tranduil-tab-close-split"]) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.hidden = !inSplit;
+      }
+    }
+    document.getElementById("tranduil-tab-close-split")?.setAttribute("label", pages > 2 ? "Close All Pages" : "Close Both Pages");
+    const pin = document.getElementById("context_pinTab");
+    if (pin && inSplit && !pin.hidden) {
+      pin.setAttribute("label", "Pin Split View");
     }
     // Keep in Every Space is a pin's (Search's pin menu): not offered on a tab that isn't pinned.
     const everywhere = document.getElementById("context_zen-add-essential");

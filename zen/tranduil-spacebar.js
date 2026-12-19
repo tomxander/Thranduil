@@ -16,12 +16,18 @@
  * name's first letter, as a pin without one does, where Zen drew a grey dot. Zen's own "too many
  * to fit" look, which turns the other spaces into dots, is kept off: the dots are Search's, here,
  * and only when asked for.
+ *
+ * Space name above the tabs (tranduil.spaces.heading, off unless turned on; Search's spaces.heading,
+ * Side.swift:3991-4015): Zen's own name line under the pinned squares, kept hidden otherwise, shown
+ * as Search's quiet heading, the icon in the space's colour, nothing to press. Not in a private
+ * window, and only with spaces on.
  * Search is MIT licensed: Copyright (c) 2026 Office Commun (see LICENSES/search.txt). */
 
 (() => {
   const { footMode, spaceColour } = ChromeUtils.importESModule(
     "chrome://browser/content/zen-styles/tranduil-spacebar.sys.mjs");
-  const PREFS = ["tranduil.spaces.on", "tranduil.spaces.buttons", "tranduil.spaces.dots", "tranduil.spaces.plus"];
+  const PREFS = ["tranduil.spaces.on", "tranduil.spaces.buttons", "tranduil.spaces.dots", "tranduil.spaces.plus",
+    "tranduil.spaces.heading"];
 
   const row = () => document.getElementById("zen-workspaces-button");
   const foot = () => document.getElementById("zen-sidebar-foot-buttons");
@@ -68,6 +74,23 @@
       button.querySelector("label.zen-workspace-icon")?.setAttribute("tranduil-letter", letter);
     }
     plusButton().hidden = !(mode == "buttons" && Services.prefs.getBoolPref("tranduil.spaces.plus", true));
+    heading(spaces);
+  }
+
+  /** Search's space heading: each space's line carries its colour; the root says whether to show it. */
+  function heading(spaces) {
+    const on = Services.prefs.getBoolPref("tranduil.spaces.heading", false) &&
+      Services.prefs.getBoolPref("tranduil.spaces.on", false) && !PrivateBrowsingUtils.isWindowPrivate(window);
+    document.documentElement.toggleAttribute("tranduil-heading", on);
+    for (const el of document.querySelectorAll("zen-workspace[id]")) {
+      const space = spaces.find(s => s.uuid == el.id);
+      const colour = space && spaceColour(space);
+      if (colour) {
+        el.style.setProperty("--tr-space-colour", colour);
+      } else {
+        el.style.removeProperty("--tr-space-colour");
+      }
+    }
   }
 
   /** A click on the space you're in opens its menu, as Search's does (SpaceButton, SpaceDot); Zen's

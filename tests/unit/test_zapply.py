@@ -1910,3 +1910,87 @@ def test_a_split_tabs_menu_says_what_the_item_does_as_searchs():
     menu = (ROOT / "zen" / "tranduil-tabmenu.js").read_text(encoding="utf-8")
     assert '"Remove from Split View"' in menu and '"Separate Split Tabs"' in menu
     assert 'tab()?.group?.hasAttribute("split-view-group")' in menu
+
+
+def _read(*parts):
+    return (ROOT.joinpath(*parts)).read_text(encoding="utf-8")
+
+
+def test_a_pin_folders_delete_keeps_its_tabs_as_searchs():
+    """Search's Delete Folder moves what the folder held up into its parent and closes nothing;
+    Delete Folder and Pins closes them, offered only when it holds some and isn't live
+    (BrowserPinFolders.swift:197-230, PinFolderViews.swift:247-251). Zen's Delete closes them."""
+    assert "tranduil-folders.js" in zapply.WINDOW_SCRIPTS
+    folders = _read("zen", "tranduil-folders.js")
+    assert '"Delete Folder"' in folders and '"Delete Folder and Pins"' in folders
+    assert '"context_zenFolderDelete"' in folders and '"context_zenFolderUnpack"' in folders
+
+
+def test_the_tab_youre_on_says_its_site_in_place_of_its_title_as_searchs():
+    """Search's tabs.address, on unless turned off (Prefs.swift:2498; AtRest.swift)."""
+    assert "tranduil-rest.js" in zapply.WINDOW_SCRIPTS
+    assert "tranduil-rest.sys.mjs" in zapply.TABS_FILES
+    rest = _read("zen", "tranduil-rest.js")
+    assert '"tranduil.tabs.address"' in rest
+    settings = _read("zen", "settings", "tranduil-settings.mjs")
+    assert 'sw("Show the address on the tab you\'re on", "tranduil.tabs.address"' in settings
+    assert "tr-rest" in _read("zen", "tranduil-look.css")
+
+
+def test_the_address_fields_commands_have_searchs_words():
+    """Search's address-bar commands (AddressCommands.swift:36-57): new tab, private tab, bookmarks,
+    history, downloads, passwords and sidebar, which Zen's quick actions lacked or named otherwise."""
+    edits = [e for e in zapply.SOURCE_EDITS if e[0] == "src/zen/urlbar/ZenUBGlobalActions.sys.mjs"]
+    added = "".join(new for _, old, new, *rest in edits)
+    for words in ("New Tab", "New Private Tab", "Bookmarks", "History", "Downloads", "Passwords", "Toggle Sidebar"):
+        assert f'tranduilLabel: "{words}"' in added
+    assert any("action.tranduilLabel ??" in new for _, old, new, *rest in edits)
+
+
+def test_a_split_tabs_menu_has_searchs_split_items():
+    """TabBar.swift:2442-2556: Pin Split View, Swap Pages, Remove from Split View (more than two),
+    Separate Split Tabs, Close Both Pages or Close All Pages."""
+    menu = _read("zen", "tranduil-tabmenu.js")
+    for words in ("Swap Pages", "Close Both Pages", "Close All Pages", "Pin Split View", "Separate Split Tabs"):
+        assert f'"{words}"' in menu
+
+
+def test_clear_history_offers_searchs_spans_and_a_custom_start():
+    """History.swift:480-503: the last hour, today, today and yesterday, last 24 hours, last 7 days,
+    last 30 days, all history, custom. Firefox's dialog had 1, 2 and 4 hours, today, everything."""
+    edits = {e[0]: e for e in zapply.ENGINE_EDITS}
+    san = [e for e in zapply.ENGINE_EDITS if e[0] == "browser/modules/Sanitizer.sys.mjs"]
+    joined = "".join(new for _, old, new, *rest in san)
+    for name in ("TIMESPAN_TODAY_AND_YESTERDAY", "TIMESPAN_7DAYS", "TIMESPAN_30DAYS", "TIMESPAN_CUSTOM"):
+        assert name in joined
+    dialog = "".join(e[2] for e in zapply.ENGINE_EDITS if e[0] == "browser/base/content/sanitize_v2.xhtml")
+    for words in ("The last hour", "Today and yesterday", "Last 24 hours", "Last 7 days", "Last 30 days", "All history", "Custom…"):
+        assert f'label="{words}"' in dialog
+    assert "browser/base/content/sanitizeDialog.js" in edits
+
+
+def test_clear_site_data_and_reload_asks_then_clears_the_site():
+    """SiteDataReload.swift: View › Clear Site Data and Reload…, and the reload button's menu
+    (TabBar.swift:958-970)."""
+    assert "tranduil-sitedata.js" in zapply.WINDOW_SCRIPTS
+    data = _read("zen", "tranduil-sitedata.js")
+    assert '"Clear Site Data and Reload…"' in data and '"Clear and Reload"' in data
+    assert "deleteDataFromSite" in data
+    assert '"Tranduil:ClearSiteAndReload"' in _read("zen", "tranduil-menu.js")
+
+
+def test_a_held_swipe_offers_the_pages_that_way_as_searchs():
+    """Search's swipe.history, off unless asked for (Tab.swift:5179-5181)."""
+    swipe = _read("zen", "tranduil-swipe.js")
+    assert '"tranduil.swipe.history"' in swipe and "stopsThatWay" in swipe
+    settings = _read("zen", "settings", "tranduil-settings.mjs")
+    assert 'sw("Hold a swipe to pick from history", "tranduil.swipe.history"' in settings
+
+
+def test_the_space_name_above_the_tabs_and_wrapping_spaces_are_switches():
+    """Search's spaces.heading and spaces.wrap, both off unless turned on (SettingsIndex.swift:860-869)."""
+    settings = _read("zen", "settings", "tranduil-settings.mjs")
+    assert 'sw("Space name above the tabs", "tranduil.spaces.heading"' in settings
+    assert 'sw("Wrap spaces at the ends", "zen.workspaces.wrap-around-navigation"' in settings
+    assert '"tranduil.spaces.heading"' in _read("zen", "tranduil-spacebar.js")
+    assert "tranduil-heading" in _read("zen", "tranduil-look.css")
