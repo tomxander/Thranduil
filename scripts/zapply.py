@@ -166,6 +166,17 @@ PREFS: dict[str, object] = {
 # many times]). Each must find Zen 1.26b's text exactly that often (once unless given), or ours
 # applied already, or fail loudly.
 SOURCE_EDITS: tuple[tuple, ...] = (
+    # Zen's Alt+L opened a little window from any app (found 19 Dec); Tranduil's keys work in its own
+    # windows only. Zen defines the switch as a static pref, on for Windows, which PREFS can't reach.
+    ("prefs/zen/static.yaml",
+     """- name: zen.keyboard.global-shortcuts.enabled
+  cpptype: bool
+  value: true
+""",
+     """- name: zen.keyboard.global-shortcuts.enabled
+  cpptype: bool
+  value: false
+"""),
     # Zen's library footer asks for donations to Zen. Search has no such button.
     ("src/zen/library/ZenLibrary.mjs",
      """      {
@@ -745,6 +756,9 @@ def _build_copy(zen: Path, rel: str) -> Path:
     parts = Path(rel).parts
     if parts[:4] == ("locales", "en-US", "browser", "browser"):
         return zen.joinpath("engine", "browser", "locales", "en-US", "browser", *parts[4:])
+    if parts[:1] != ("src",):
+        # Zen's prefs (prefs/*.yaml) have no copy: the prefs build writes them into engine/ anew.
+        return zen / "engine" / ".no-copy" / rel
     return zen / "engine" / Path(rel).relative_to("src")
 
 

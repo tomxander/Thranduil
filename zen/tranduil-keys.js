@@ -121,6 +121,7 @@
     "zen-copy-url-markdown", // Ctrl+Alt+Shift+C: copy as Markdown
     "key_browserConsole", // Ctrl+Shift+J: browser console
     "zen-new-empty-split-view", // Ctrl+Alt+N: Zen's empty split, which only added a page on a split
+    "zen-close-all-unpinned-tabs", // Ctrl+Shift+K: every unpinned tab closed; Search has no such key
   ];
 
   function switchOff() {

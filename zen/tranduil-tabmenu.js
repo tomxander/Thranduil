@@ -191,6 +191,14 @@
     for (const sep of menu.querySelectorAll(":scope > menuseparator:not([tranduil-sep])")) {
       sep.hidden = true;
     }
+    // On a tab in a split, Zen's split item takes that tab out of it: Search's words for that
+    // (TabBar.swift:2542-2556), Remove from Split View with more than two pages, else Separate.
+    const split = document.getElementById("context_zenSplitTabs");
+    if (split && single && tab()?.group?.hasAttribute("split-view-group")) {
+      const pages = tab().group.tabs?.length ?? 2;
+      split.removeAttribute("data-l10n-id");
+      split.setAttribute("label", pages > 2 ? "Remove from Split View" : "Separate Split Tabs");
+    }
     // Keep in Every Space is a pin's (Search's pin menu): not offered on a tab that isn't pinned.
     const everywhere = document.getElementById("context_zen-add-essential");
     if (everywhere) {
