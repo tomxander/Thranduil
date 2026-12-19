@@ -1,4 +1,5 @@
 import hashlib
+import json
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -87,3 +88,31 @@ def test_relative_paths_verify_too(tmp_path, monkeypatch):
 def test_the_feed_sits_where_the_browser_asks_for_it():
     # application.ini: https://HOST/updates/browser/%BUILD_TARGET%/%CHANNEL%/update.xml
     assert zrelease.FEED_PATH == "updates/browser/WINNT_x86_64-msvc-x64/tranduil/update.xml"
+
+def test_the_scoop_manifest_names_the_zip_its_hash_and_turns_tranduils_own_updates_off(tmp_path):
+    z = tmp_path / "tranduil-1.26b-t2.en-US.win64.zip"
+    z.write_bytes(b"a zip" * 100)
+    m = zrelease.scoop_manifest("1.26b-t2", "https://example.test/tranduil/tranduil-1.26b-t2.en-US.win64.zip", z)
+    assert m["version"] == "1.26b-t2"
+    assert m["url"] == "https://example.test/tranduil/tranduil-1.26b-t2.en-US.win64.zip"
+    assert m["hash"] == hashlib.sha256(z.read_bytes()).hexdigest()
+    assert m["extract_dir"] == "tranduil"
+    assert m["bin"] == "tranduil.exe"
+    assert m["shortcuts"] == [["tranduil.exe", "Tranduil"]]
+    assert m["license"] == "MIT"
+    assert "Search" not in json.dumps(m)
+    # Scoop updates it: Tranduil's own updater stays out of Scoop's folder (Firefox's policies file).
+    assert any("DisableAppUpdate" in line for line in m["post_install"])
+
+
+def test_the_scoop_manifest_only_takes_an_https_address(tmp_path):
+    z = tmp_path / "t.zip"
+    z.write_bytes(b"x")
+    with pytest.raises(ValueError):
+        zrelease.scoop_manifest("1.26b-t2", "http://example.test/t.zip", z)
+
+
+def test_the_bucket_holds_no_manifest_until_a_release_is_out():
+    assert (ROOT / "bucket" / "README.md").exists()
+    assert not (ROOT / "bucket" / "tranduil.json").exists()
+

@@ -9,6 +9,7 @@ not signed with our key.
 Run:
   python scripts/zrelease.py key                       (once)
   python scripts/zrelease.py make VERSION BASE_URL DEST   (after zbuild.py package)
+  python scripts/zrelease.py scoop VERSION ZIP_URL ZIP    (the Scoop manifest, once the zip is up)
 
 It releases only the release build (obj-release, made by zbuild.py) and refuses a developer build:
 an update must never turn an installed copy into one.
@@ -17,6 +18,7 @@ from __future__ import annotations
 
 import datetime
 import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -178,10 +180,45 @@ def make(version: str, base_url: str, dest: Path, keys: Path = KEYS, cert: Path 
     return dest
 
 
+def scoop_manifest(version: str, url: str, zip_path: Path) -> dict:
+    """Scoop's manifest for a release's portable zip (the bucket in bucket/). Scoop updates this
+    copy, so Tranduil's own updater is turned off in it with Firefox's policies file."""
+    if not url.startswith("https://"):
+        raise ValueError("the zip's address must be https")
+    digest = hashlib.sha256(Path(zip_path).read_bytes()).hexdigest()
+    policies = '{\"policies\":{\"DisableAppUpdate\":true}}'
+    return {
+        "version": version,
+        "description": "A quiet, private web browser for Windows.",
+        "homepage": "https://github.com/tomxander/Thranduil",
+        "license": "MIT",
+        "url": url,
+        "hash": digest,
+        "extract_dir": "tranduil",
+        "bin": "tranduil.exe",
+        "shortcuts": [["tranduil.exe", "Tranduil"]],
+        "post_install": [
+            "New-Item -ItemType Directory -Force \"$dir\\distribution\" | Out-Null",
+            f"Set-Content -Encoding ascii \"$dir\\distribution\\policies.json\" '{policies}'",
+        ],
+        "notes": "Scoop updates Tranduil here: run `scoop update tranduil`.",
+    }
+
+
+def write_scoop(version: str, url: str, zip_path: Path, bucket: Path = ROOT / "bucket") -> Path:
+    out = bucket / "tranduil.json"
+    out.write_text(json.dumps(scoop_manifest(version, url, zip_path), indent=4) + "\n", encoding="utf-8")
+    return out
+
+
 def main(argv: list[str]) -> int:
     if argv[:1] == ["make"] and len(argv) == 4:
         out = make(argv[1], argv[2], Path(argv[3]))
         print(f"release for {argv[1]} in {out}")
+        return 0
+    if argv[:1] == ["scoop"] and len(argv) == 4:
+        out = write_scoop(argv[1], argv[2], Path(argv[3]))
+        print(f"Scoop manifest for {argv[1]} in {out}")
         return 0
     if argv[:1] == ["key"]:
         keys = make_key()
