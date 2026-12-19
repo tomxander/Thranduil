@@ -32,3 +32,22 @@ test("lands on the tab viewed before, whatever sits beside it", () => {
 test("the cross sits where the arrow was, in the disc's middle", () => {
   assert.match(CROSS, /^M[\d. L]+Z$/);
 });
+
+// Hold a swipe to pick from history (Tab.swift:5170-5190; Swipe.swift:300-304).
+import { stopsThatWay, HOLD } from "../../zen/swipe/tranduil-swipe.sys.mjs";
+
+test("the pages that way, nearest first", () => {
+  const entries = ["a", "b", "c", "d", "e"].map(t => ({ title: t, url: `https://x/${t}` }));
+  assert.deepEqual(stopsThatWay(entries, 3, true).map(s => s.index), [2, 1, 0]);
+  assert.deepEqual(stopsThatWay(entries, 3, false).map(s => s.index), [4]);
+  assert.deepEqual(stopsThatWay(entries, 0, true), []);
+});
+
+test("a page without a title shows its address", () => {
+  const stops = stopsThatWay([{ title: "", url: "https://x/a" }, { title: "B", url: "https://x/b" }], 1, true);
+  assert.equal(stops[0].title, "https://x/a");
+});
+
+test("held for Search's 0.45 seconds before the list", () => {
+  assert.equal(HOLD, 450);
+});

@@ -259,6 +259,8 @@
       item("Unfold All Groups", "Tranduil:UnfoldAllGroups", { off: () => !window.TranduilGroups?.groups().length }),
       item("Reload Page", "Browser:Reload", { key: "key_reload" }),
       item("Reload Page From Origin", "Browser:ReloadSkipCache"),
+      // Search's Clear Site Data and Reload… (App.swift:269-271; tranduil-sitedata.js).
+      item("Clear Site Data and Reload…", "Tranduil:ClearSiteAndReload", { off: () => !window.TranduilSiteData?.site() }),
       item("Reading Mode", "View:ReaderView"),
       item("Float Video", "View:PictureInPicture"),
       // Websites in the side panel, only once they are on (Settings › General; App.swift:276-289).
