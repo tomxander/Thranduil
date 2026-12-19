@@ -4009,3 +4009,101 @@ tab-group:not([split-view-group]) > .tab-group-label-container > .tranduil-numbe
     display: none !important;
   }
 }
+
+/* The tab you're on says where its page is, in its title's place (tranduil-rest.js; Side.swift:3525,
+ * AtRestLine.swift:34-80, TitleAtRest). The site in the ink at medium weight, what comes before the
+ * registrable domain and a port after it in the muted grey; "Not secure" first, muted, on plain
+ * http. A file's name or "Not a website" at regular weight. Under the pointer the title is back in
+ * the same place, so the row doesn't move. Never while the tab is being renamed. */
+#tabbrowser-tabs .tabbrowser-tab .tr-rest {
+  display: none;
+}
+#tabbrowser-tabs .tabbrowser-tab[tranduil-rest]:not(:hover) .tab-label-container:not(.tab-label-container-editing) > .tr-rest {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--tr-ink);
+}
+#tabbrowser-tabs .tabbrowser-tab[tranduil-rest]:not(:hover) .tab-label-container:not(.tab-label-container-editing) > :is(.tab-label, .zen-tab-sublabel) {
+  display: none !important;
+}
+.tr-rest > :is(.tr-rest-warn, .tr-rest-lead, .tr-rest-tail) {
+  color: var(--tr-muted);
+}
+.tr-rest > .tr-rest-warn {
+  display: none;
+  flex: none;
+  margin-inline-end: 0.5em;
+}
+.tr-rest[kind="notSecure"] > .tr-rest-warn {
+  display: inline;
+}
+.tr-rest > :is(.tr-rest-lead, .tr-rest-name) {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tr-rest > .tr-rest-name {
+  font-weight: 500;
+}
+.tr-rest:is([kind="file"], [kind="other"]) > .tr-rest-name {
+  font-weight: normal;
+}
+.tr-rest > .tr-rest-tail {
+  flex: none;
+}
+/* Across the top a tab is a few words wide: a broken lock says Not secure in the room of one letter
+ * and the registrable domain alone stands for the host (AtRestLine.compact). */
+@media not -moz-pref("zen.tabs.vertical") {
+  .tr-rest > .tr-rest-lead {
+    display: none;
+  }
+  .tr-rest[kind="notSecure"] > .tr-rest-warn {
+    align-self: center;
+    width: 10px;
+    height: 10px;
+    margin-inline-end: 4px;
+    font-size: 0;
+    background-color: var(--tr-muted);
+    mask: url("chrome://global/skin/icons/security-broken.svg") center / contain no-repeat;
+  }
+}
+
+/* Space name above the tabs (tranduil-spacebar.js, tranduil-heading; Side.swift:3991-4015): Zen's own
+ * line under the pinned squares, as Search's SpaceHeading. One quiet line 28 high, 10 in from each
+ * side: the icon 16 wide in the space's colour (muted without one), 8 of gap, the name at the
+ * column's title size, semibold, in the muted ink. Nothing to press, so no hover and no chevron.
+ * Not in the column of icons, nor with the tabs across the top. */
+@media -moz-pref("zen.tabs.vertical") {
+  :root[tranduil-heading][zen-sidebar-expanded="true"] zen-workspace .zen-current-workspace-indicator {
+    display: flex !important;
+    min-height: 28px !important;
+    max-height: 28px !important;
+    padding: 0 10px !important;
+    gap: 8px !important;
+    pointer-events: none !important;
+  }
+  :root[tranduil-heading] zen-workspace .zen-current-workspace-indicator::before,
+  :root[tranduil-heading] zen-workspace .zen-current-workspace-indicator :is(.zen-current-workspace-indicator-chevron, .zen-workspaces-actions) {
+    display: none !important;
+  }
+  :root[tranduil-heading] zen-workspace .zen-current-workspace-indicator-stack {
+    width: 16px;
+    justify-content: center;
+  }
+  :root[tranduil-heading] zen-workspace .zen-current-workspace-indicator-icon {
+    width: 16px !important;
+    padding: 0 !important;
+    fill: var(--tr-space-colour, var(--tr-muted)) !important;
+    color: var(--tr-space-colour, var(--tr-muted)) !important;
+  }
+  :root[tranduil-heading] zen-workspace .zen-current-workspace-indicator-name {
+    font-size: var(--tr-title) !important;
+    font-weight: 600 !important;
+    color: var(--tr-muted) !important;
+  }
+}

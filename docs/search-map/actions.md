@@ -97,10 +97,15 @@ An empty page Zen hasn't been given an address goes when you leave it, where Sea
 
 Left out, because Tranduil can't do them yet: Profile, Export Spaces, Export History, Share,
 Export as PDF (Print offers it), Substitutions, Spelling and Grammar, Show Toolbar, Tabs Wear,
-Tab Memory, Fold and Unfold All Groups, the site-data reload, Side Panel, Summarize and Ask, Capture,
-Edit Site Style, Developer Mode, Previous and Next Visited Tab, Change Letter
-and pins as rows, Open in Small Window, Add This Page to New Tabs, Show Bookmarks Bar, Archived Tabs,
-What's New, Welcome, the Window menu and Help.
+Tab Memory, Summarize and Ask, Developer Mode, Previous and Next Visited Tab, Change Letter
+and pins as rows, Open in Small Window, Add This Page to New Tabs, What's New, Welcome, the Window
+menu and Help. (Fold and Unfold All Groups, Clear Site Data and Reload…, Side Panel, Capture…, Edit
+Site Style…, Show Bookmarks Bar and Archived Tabs have since come in.)
+
+The space keys are Zen's, as Windows has them: Alt+1 to 9 go to that space (Search's Ctrl+1 to 9, which
+are tabs on Windows), and Ctrl+Alt+Right and Left go to the next and previous space (Search has no key
+for those until you set one). With Settings › Spaces & Pins › Advanced › Wrap spaces at the ends, they
+go round past the last space and the first.
 
 ## Tabs across the top
 

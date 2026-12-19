@@ -166,6 +166,60 @@ PREFS: dict[str, object] = {
 # many times]). Each must find Zen 1.26b's text exactly that often (once unless given), or ours
 # applied already, or fail loudly.
 SOURCE_EDITS: tuple[tuple, ...] = (
+    # Search's address-bar commands (AddressCommands.swift:36-57), by Search's words: New Tab, New Private
+    # Tab, Bookmarks, History, Downloads, Passwords and Toggle Sidebar. Zen's quick actions had none of
+    # the first five and named the other two Open Private Window and Toggle Compact Mode. Each runs the
+    # command Tranduil's menu and keys run for it.
+    ("src/zen/urlbar/ZenUBGlobalActions.sys.mjs",
+     """const globalActionsTemplate = [
+  {
+    l10nId: "zen-action-toggle-compact-mode",
+""",
+     """const globalActionsTemplate = [
+  {
+    tranduilLabel: "New Tab",
+    command: "cmd_newNavigatorTab",
+    icon: "chrome://browser/skin/zen-icons/plus.svg",
+  },
+  {
+    tranduilLabel: "Bookmarks",
+    command: "Browser:ShowAllBookmarks",
+    icon: "chrome://browser/skin/zen-icons/bookmark.svg",
+  },
+  {
+    tranduilLabel: "History",
+    command: "Browser:ShowAllHistory",
+    icon: "chrome://browser/skin/zen-icons/history.svg",
+  },
+  {
+    tranduilLabel: "Downloads",
+    command: "Tools:Downloads",
+    icon: "chrome://browser/skin/zen-icons/downloads.svg",
+  },
+  {
+    tranduilLabel: "Passwords",
+    command: "Tranduil:Passwords",
+    icon: "chrome://browser/skin/zen-icons/passwords.svg",
+  },
+  {
+    tranduilLabel: "Toggle Sidebar",
+    l10nId: "zen-action-toggle-compact-mode",
+"""),
+    ("src/zen/urlbar/ZenUBGlobalActions.sys.mjs",
+     """    l10nId: "zen-action-open-private-window",
+""",
+     """    tranduilLabel: "New Private Tab",
+    l10nId: "zen-action-open-private-window",
+"""),
+    ("src/zen/urlbar/ZenUBGlobalActions.sys.mjs",
+     """  get label() {
+    return labelFor(action.l10nId);
+  },
+""",
+     """  get label() {
+    return action.tranduilLabel ?? labelFor(action.l10nId);
+  },
+"""),
     # Zen's Alt+L opened a little window from any app (found 19 Dec); Tranduil's keys work in its own
     # windows only. Zen defines the switch as a static pref, on for Windows, which PREFS can't reach.
     ("prefs/zen/static.yaml",
@@ -495,6 +549,181 @@ SOURCE_EDITS: tuple[tuple, ...] = (
 # Edits to Firefox's own files, which Zen doesn't carry in src/: surfer's import writes them fresh, so
 # they are made after every import (zbrand.py --after-import) and by apply().
 ENGINE_EDITS: tuple[tuple, ...] = (
+    # Search's Clear History spans (History.swift:480-527): the last hour, today, today and yesterday,
+    # last 24 hours, last 7 days, last 30 days, all history, and a custom start. Firefox's dialog had the
+    # last 1, 2 and 4 hours, today and everything. Custom… keeps its day in tranduil.sanitize.since (the
+    # local midnight it starts at, in milliseconds), set by the dialog's date box.
+    ("browser/modules/Sanitizer.sys.mjs",
+     """  TIMESPAN_24HOURS: 6,
+""",
+     """  TIMESPAN_24HOURS: 6,
+  TIMESPAN_TODAY_AND_YESTERDAY: 7,
+  TIMESPAN_7DAYS: 8,
+  TIMESPAN_30DAYS: 9,
+  TIMESPAN_CUSTOM: 10,
+  PREF_TRANDUIL_SINCE: "tranduil.sanitize.since",
+
+  /** Custom…'s start, in milliseconds, or null while it has none or it is still to come. */
+  get tranduilSince() {
+    const since = parseInt(Services.prefs.getStringPref("tranduil.sanitize.since", ""));
+    return Number.isFinite(since) && since <= Date.now() ? since : null;
+  },
+"""),
+    ("browser/modules/Sanitizer.sys.mjs",
+     """    get TIMESPAN_TODAY() {
+      return Date.now() - new Date().setHours(0, 0, 0, 0);
+    }, // time spent today
+""",
+     """    get TIMESPAN_TODAY() {
+      return Date.now() - new Date().setHours(0, 0, 0, 0);
+    }, // time spent today
+    get TIMESPAN_TODAY_AND_YESTERDAY() {
+      const start = new Date();
+      start.setHours(0, 0, 0, 0);
+      start.setDate(start.getDate() - 1);
+      return Date.now() - start.valueOf();
+    },
+    TIMESPAN_7DAYS: 604800000, // 7*24*60*60*1000
+    TIMESPAN_30DAYS: 2592000000, // 30*24*60*60*1000
+    get TIMESPAN_CUSTOM() {
+      const since = Sanitizer.tranduilSince;
+      return since === null ? 0 : Date.now() - since;
+    },
+"""),
+    ("browser/modules/Sanitizer.sys.mjs",
+     """      case Sanitizer.TIMESPAN_24HOURS:
+        startDate = endDate - 86400000000; // 24*60*60*1000000
+        break;
+""",
+     """      case Sanitizer.TIMESPAN_24HOURS:
+        startDate = endDate - 86400000000; // 24*60*60*1000000
+        break;
+      case Sanitizer.TIMESPAN_TODAY_AND_YESTERDAY:
+      case Sanitizer.TIMESPAN_7DAYS:
+      case Sanitizer.TIMESPAN_30DAYS:
+        startDate = endDate - 1000 * Sanitizer.timeSpanMsMap[{
+          [Sanitizer.TIMESPAN_TODAY_AND_YESTERDAY]: "TIMESPAN_TODAY_AND_YESTERDAY",
+          [Sanitizer.TIMESPAN_7DAYS]: "TIMESPAN_7DAYS",
+          [Sanitizer.TIMESPAN_30DAYS]: "TIMESPAN_30DAYS",
+        }[ts]];
+        break;
+      case Sanitizer.TIMESPAN_CUSTOM: {
+        // Nothing to clear without a day, or from a day still to come (Browser.clearHistory).
+        const since = Sanitizer.tranduilSince;
+        startDate = since === null ? endDate : since * 1000;
+        break;
+      }
+"""),
+    ("browser/base/content/sanitizeDialog.js",
+     """    const ALL_TIMESPANS = [
+      "TIMESPAN_HOUR",
+      "TIMESPAN_2HOURS",
+      "TIMESPAN_4HOURS",
+      "TIMESPAN_TODAY",
+      "TIMESPAN_EVERYTHING",
+    ];
+""",
+     """    const ALL_TIMESPANS = [
+      "TIMESPAN_HOUR",
+      "TIMESPAN_TODAY",
+      "TIMESPAN_TODAY_AND_YESTERDAY",
+      "TIMESPAN_24HOURS",
+      "TIMESPAN_7DAYS",
+      "TIMESPAN_30DAYS",
+      "TIMESPAN_CUSTOM",
+      "TIMESPAN_EVERYTHING",
+    ];
+"""),
+    ("browser/base/content/sanitizeDialog.js",
+     """      6: "TIMESPAN_24HOURS",
+    };
+""",
+     """      6: "TIMESPAN_24HOURS",
+      7: "TIMESPAN_TODAY_AND_YESTERDAY",
+      8: "TIMESPAN_7DAYS",
+      9: "TIMESPAN_30DAYS",
+      10: "TIMESPAN_CUSTOM",
+    };
+"""),
+    ("browser/base/content/sanitizeDialog.js",
+     """    document
+      .getElementById("sanitizeDurationChoice")
+      .addEventListener("select", () => this.selectByTimespan());
+""",
+     """    document
+      .getElementById("sanitizeDurationChoice")
+      .addEventListener("select", () => this.selectByTimespan());
+
+    // Tranduil: Custom… asks for the day to clear from (Search's History.Span.custom), today at first
+    // and never a day still to come. Its local midnight is kept for Sanitizer.getClearRange.
+    const since = document.getElementById("tranduilSince");
+    if (since) {
+      const day = date => {
+        const d = new Date(date);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      };
+      const keep = () => {
+        const [y, m, d] = (since.value || day(Date.now())).split("-").map(Number);
+        Services.prefs.setStringPref(Sanitizer.PREF_TRANDUIL_SINCE, String(new Date(y, m - 1, d).valueOf()));
+        this.updateDataSizesInUI();
+      };
+      const show = () => {
+        const custom = this.selectedTimespan === Sanitizer.TIMESPAN_CUSTOM;
+        since.hidden = !custom;
+        if (custom) {
+          since.max = day(Date.now());
+          if (!since.value) {
+            since.value = day(Sanitizer.tranduilSince ?? Date.now());
+          }
+          keep();
+        }
+      };
+      since.addEventListener("change", keep);
+      document.getElementById("sanitizeDurationChoice").addEventListener("select", show);
+      show();
+    }
+"""),
+    ("browser/base/content/sanitize_v2.xhtml",
+     """          <menuitem
+            data-l10n-id="clear-time-duration-value-last-hour"
+            value="1"
+          />
+          <menuitem
+            data-l10n-id="clear-time-duration-value-last-2-hours"
+            value="2"
+          />
+          <menuitem
+            data-l10n-id="clear-time-duration-value-last-4-hours"
+            value="3"
+          />
+          <menuitem
+            data-l10n-id="clear-time-duration-value-today"
+            value="4"
+            id="sanitizeSinceMidnight"
+          />
+          <menuseparator />
+          <menuitem
+            data-l10n-id="clear-time-duration-value-all-time"
+            value="0"
+          />
+        </menupopup>
+      </menulist>
+""",
+     """          <menuitem label="The last hour" value="1" />
+          <menuitem label="Today" value="4" />
+          <menuitem label="Today and yesterday" value="7" />
+          <menuitem label="Last 24 hours" value="6" />
+          <menuitem label="Last 7 days" value="8" />
+          <menuitem label="Last 30 days" value="9" />
+          <menuitem label="All history" value="0" />
+          <menuseparator />
+          <menuitem label="Custom…" value="10" />
+        </menupopup>
+      </menulist>
+      <html:input type="date" id="tranduilSince" hidden="hidden" aria-label="Clear from" />
+      <!-- Firefox names its Today item "Since midnight" by this id: a stand-in keeps Search's word. -->
+      <html:span id="sanitizeSinceMidnight" hidden="hidden" />
+"""),
     # Search's Ask for Touch ID before filling (Vault.FillProof): a saved password picked from the list
     # goes into the page only once Windows Hello says yes (zen/passwords/tranduil-fillproof.sys.mjs).
     ("toolkit/components/passwordmgr/LoginManagerParent.sys.mjs",
@@ -913,7 +1142,8 @@ WINDOW_SCRIPTS = ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js", "
                   "tranduil-downloads.js", "tranduil-sidepanel.js",
                   "tranduil-sidemarks.js", "tranduil-groups.js", "tranduil-trouble.js", "tranduil-numbers.js", "tranduil-folderpeek.js", "tranduil-tabcard.js",
                   "tranduil-bar.js", "tranduil-little.js", "tranduil-markdown.js",
-                  "tranduil-private.js", "tranduil-profiles.js", "tranduil-agents.js")
+                  "tranduil-private.js", "tranduil-profiles.js", "tranduil-agents.js",
+                  "tranduil-folders.js", "tranduil-rest.js", "tranduil-sitedata.js")
 SETTINGS_FILES = ("tranduil-settings.xhtml", "tranduil-settings.css", "tranduil-settings.mjs")
 SYNC_FILES = ("tranduil-sync-merge.sys.mjs", "tranduil-sync.sys.mjs")
 DUSK_FILES = ("tranduil-dusk-page.sys.mjs", "tranduil-dusk-child.sys.mjs", "tranduil-dusk.sys.mjs")
@@ -929,6 +1159,7 @@ WELCOME_FILES = ("tranduil-welcome.xhtml", "tranduil-welcome.css", "tranduil-wel
 SPLITPICK_FILES = ("tranduil-splitpick.sys.mjs",)
 UNREAD_FILES = ("tranduil-unread.sys.mjs",)
 SWIPE_FILES = ("tranduil-swipe.sys.mjs",)
+TABS_FILES = ("tranduil-rest.sys.mjs",)
 DOWNLOADS_FILES = ("tranduil-downloads.sys.mjs",)
 SIDEPANEL_FILES = ("tranduil-sidepanel.sys.mjs",)
 SIDEMARKS_FILES = ("tranduil-sidemarks.sys.mjs",)
@@ -978,6 +1209,8 @@ def apply(zen: Path = ZEN) -> None:
         add_content_file(zen, name, (ROOT / "zen" / "unread" / name).read_text(encoding="utf-8"))
     for name in SWIPE_FILES:
         add_content_file(zen, name, (ROOT / "zen" / "swipe" / name).read_text(encoding="utf-8"))
+    for name in TABS_FILES:
+        add_content_file(zen, name, (ROOT / "zen" / "tabs" / name).read_text(encoding="utf-8"))
     for name in DOWNLOADS_FILES:
         add_content_file(zen, name, (ROOT / "zen" / "downloads" / name).read_text(encoding="utf-8"))
     for name in SIDEPANEL_FILES:
