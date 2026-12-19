@@ -1143,7 +1143,7 @@ WINDOW_SCRIPTS = ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js", "
                   "tranduil-sidemarks.js", "tranduil-groups.js", "tranduil-trouble.js", "tranduil-numbers.js", "tranduil-folderpeek.js", "tranduil-tabcard.js",
                   "tranduil-bar.js", "tranduil-little.js", "tranduil-markdown.js",
                   "tranduil-private.js", "tranduil-profiles.js", "tranduil-agents.js",
-                  "tranduil-folders.js", "tranduil-rest.js", "tranduil-sitedata.js")
+                  "tranduil-folders.js", "tranduil-rest.js", "tranduil-sitedata.js", "tranduil-address.js")
 SETTINGS_FILES = ("tranduil-settings.xhtml", "tranduil-settings.css", "tranduil-settings.mjs")
 SYNC_FILES = ("tranduil-sync-merge.sys.mjs", "tranduil-sync.sys.mjs")
 DUSK_FILES = ("tranduil-dusk-page.sys.mjs", "tranduil-dusk-child.sys.mjs", "tranduil-dusk.sys.mjs")

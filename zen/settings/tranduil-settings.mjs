@@ -91,6 +91,9 @@ function pick(label, pref, options, opts = {}) {
   };
 }
 
+/** The address bar's own options show only while it is on (Search: parent address.shown). */
+const addressShown = () => getPref("tranduil.address.shown", false);
+
 const AGENTS_SWITCH = sw("Let coding agents use Tranduil", "tranduil.agents.enabled", {
   detail: "Claude Code or Codex can ask to browse in tabs of its own, while you watch",
 });
@@ -366,6 +369,23 @@ const SECTIONS = [
             get: () => getPref("tranduil.layout.cards", true),
             set: v => setPref("tranduil.layout.cards", v),
           },
+          // Search's address.shown and its own options (SettingsIndex.swift:332-347; AddressLine.swift).
+          sw("Always show the address bar", "tranduil.address.shown", {
+            icon: G + "link.svg",
+            detail: "The page's full address, always in sight to type in",
+          }),
+          sw("Ctrl+L opens the floating address field", "tranduil.address.floatingOnCommand", {
+            detail: "Click the address bar to type in it",
+            when: addressShown,
+          }),
+          sw("A click on the address bar opens the floating field", "tranduil.address.floatingOnClick", {
+            detail: "The whole address over the page to type in, as Arc's",
+            when: addressShown,
+          }),
+          sw("Show only the site in the address bar", "tranduil.address.siteOnly", {
+            detail: "searchbrowser.app, with a link before it that copies the whole address",
+            when: addressShown,
+          }),
           // Search's "Darken pages that stay light" (SettingsIndex.swift:230; Dusk.swift).
           sw("Darken pages that stay light", "tranduil.dusk.on", {
             icon: B + "zen-icons/selectable/moon.svg",
@@ -406,6 +426,14 @@ const SECTIONS = [
       sw("Back button", "tranduil.helm.back.hidden", { on: false, off: true, def: false }),
       sw("Forward button", "tranduil.helm.forward.hidden", { on: false, off: true, def: false }),
       sw("Reload button", "tranduil.helm.reload.hidden", { on: false, off: true, def: false }),
+      // Search's address.place (SettingsIndex.swift:356-360): with the tabs down a side.
+      pick("Address bar position", "tranduil.address.place", [["Sidebar", "side"], ["Above the page", "page"]], {
+        seg: true,
+        def: "side",
+        detail: "Above the page, the address has a row of its own across the top of the page, back, forward and reload before it. The sidebar gives those up while the row has them.",
+        when: addressShown,
+        prefs: ["tranduil.address.shown"],
+      }),
       // Tabs across the top (SettingsIndex: toolbar.left, tabs.compact).
       sw("Back, forward and reload on the left", "tranduil.strip.helmLeft", { detail: "With the tabs across the top: by the window's buttons." }),
       sw("Shorter tab bar", "tranduil.strip.short", { detail: "With the tabs across the top: 36 high instead of 52." }),

@@ -85,6 +85,16 @@
     window.addEventListener("load", start, { once: true });
   }
 
+  // A blank tab's field and Ctrl+T's float in the middle, even with the address bar always in sight
+  // (App.swift:1315; tranduil-address.js sends Ctrl+L to that bar).
+  function openFloating() {
+    if (window.TranduilAddress) {
+      window.TranduilAddress.openFloating();
+    } else {
+      document.getElementById("Browser:OpenLocation")?.doCommand();
+    }
+  }
+
   // Ctrl+T (and the + row) as Search's launch(): Firefox opens a real blank tab at the end; the field
   // then floats over it as Ctrl+L floats it, centred, so the address loads into that tab
   // (Browser.swift:5919-5971). A tab opened with an address of its own gets no field.
@@ -96,7 +106,7 @@
     if (tab !== before && !options?.url) {
       setTimeout(() => {
         if (gBrowser.selectedTab === tab) {
-          document.getElementById("Browser:OpenLocation")?.doCommand();
+          openFloating();
         }
       }, 0);
     }
@@ -144,7 +154,7 @@
     if (gURLBar.focused && gURLBar.hasAttribute("zen-floating-urlbar")) {
       return;
     }
-    document.getElementById("Browser:OpenLocation")?.doCommand();
+    openFloating();
   }
 
   function soon() {
