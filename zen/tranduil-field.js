@@ -103,6 +103,109 @@
     return result;
   };
 
+  // A blank tab keeps its field, as Search's does: the field shows while editing or while the tab is
+  // blank (Browser.swift:704), so clicking away from it on a blank tab never leaves nowhere to type
+  // (Tom, 19 Dec 2026). Selecting a blank tab puts the cursor in it (Browser.swift:6120). Zen closes
+  // its field in a few steps after a blur or a switch, so the field comes back a moment later.
+  const LATER = 80;
+  let sent = null; // the blank tab an address was just sent from: it is about to load, leave it be
+  let sentTimer = 0;
+
+  function isBlank(tab) {
+    if (!tab || tab.closing || tab.hasAttribute("busy") || tab.hasAttribute("pending")) {
+      return false;
+    }
+    if (tab.hasAttribute("zen-empty-tab") || tab.hasAttribute("tranduil-blank")) {
+      return true;
+    }
+    try {
+      const spec = tab.linkedBrowser?.currentURI?.spec || "";
+      return spec === "about:blank" || spec === "about:newtab" || spec === "about:home";
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Something else of the window's own is in use: a menu or panel open, or another text box.
+  function busyElsewhere() {
+    if (document.querySelector(':is(menupopup, panel)[state="open"]:not(#urlbar *)')) {
+      return true;
+    }
+    const focused = document.activeElement;
+    return !!focused && focused !== gURLBar.inputField && !gURLBar.contains(focused) &&
+      (focused.localName == "input" || focused.localName == "textarea" || focused.isContentEditable);
+  }
+
+  function keepField() {
+    const tab = gBrowser.selectedTab;
+    if (!isBlank(tab) || tab === sent || !document.hasFocus() || busyElsewhere()) {
+      return;
+    }
+    if (gURLBar.focused && gURLBar.hasAttribute("zen-floating-urlbar")) {
+      return;
+    }
+    document.getElementById("Browser:OpenLocation")?.doCommand();
+  }
+
+  function soon() {
+    setTimeout(keepField, LATER);
+  }
+
+  // An address sent from the field (Return, or a suggestion picked) loads into the blank tab: it isn't
+  // busy yet for a moment, so it is left alone until it is, and given up on after a few seconds.
+  function sending(event) {
+    if (event.type == "keydown" && (event.key != "Enter" || event.ctrlKey || event.altKey || event.metaKey)) {
+      return;
+    }
+    if (!isBlank(gBrowser.selectedTab)) {
+      return;
+    }
+    sent = gBrowser.selectedTab;
+    clearTimeout(sentTimer);
+    sentTimer = setTimeout(() => {
+      sent = null;
+      soon();
+    }, 3000);
+  }
+
+  // Escape on an empty blank tab takes it away, back to the tab touched last; anything typed is
+  // cleared first, by Firefox's own Escape. The only tab open stays (App.swift:2484-2502).
+  function escapeBlank(event) {
+    if (event.key != "Escape" || event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) {
+      return;
+    }
+    const tab = gBrowser.selectedTab;
+    if (!isBlank(tab) || gURLBar.value !== "" || gURLBar.searchMode) {
+      return;
+    }
+    const others = gBrowser.visibleTabs.filter(t => t !== tab && !t.closing);
+    if (!others.length) {
+      return;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const back = others.reduce((a, b) => ((b.lastAccessed || 0) > (a.lastAccessed || 0) ? b : a));
+    gBrowser.selectedTab = back;
+    gBrowser.removeTab(tab, { animate: true });
+  }
+
+  function keepOnBlank() {
+    gBrowser.tabContainer.addEventListener("TabSelect", soon);
+    gBrowser.tabContainer.addEventListener("TabClose", () => {
+      if (sent?.closing) {
+        sent = null;
+      }
+    });
+    window.addEventListener("focus", soon);
+    window.addEventListener("focusout", soon, true);
+    window.addEventListener("popuphidden", soon, true);
+    window.addEventListener("ZenURLBarClosed", soon);
+    gURLBar.inputField.addEventListener("keydown", sending, true);
+    gURLBar.inputField.addEventListener("keydown", escapeBlank, true);
+    gURLBar.view.panel.addEventListener("click", sending, true);
+    soon();
+  }
+
   // Ctrl+Return opens what is typed in a new tab behind, Ctrl+Shift+Return in a new tab in front, as
   // Search's Cmd+Return (App.swift:2550-2556). Firefox has those the other way round once its .com
   // completion is off (browser.urlbar.ctrlCanonizesURLs), so Shift is turned over.
@@ -125,5 +228,10 @@
     gURLBar.inputField.addEventListener("keydown", turnShift, true);
   } else {
     window.addEventListener("load", () => gURLBar.inputField.addEventListener("keydown", turnShift, true), { once: true });
+  }
+  if (document.readyState === "complete") {
+    keepOnBlank();
+  } else {
+    window.addEventListener("load", keepOnBlank, { once: true });
   }
 })();

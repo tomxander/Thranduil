@@ -1263,7 +1263,8 @@
   transition: opacity var(--tr-quick);
   z-index: 3;
 }
-:root:has(#urlbar[open][zen-floating-urlbar="true"]) #tabbrowser-tabbox::after {
+/* Not over a blank tab: there the field is the page, as in Search (App.swift:1315, over: !isBlank). */
+:root:has(#urlbar[open][zen-floating-urlbar="true"]):not(:has(.tabbrowser-tab[selected]:is([zen-empty-tab], [tranduil-blank]))) #tabbrowser-tabbox::after {
   opacity: 1;
 }
 
