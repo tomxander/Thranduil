@@ -572,8 +572,11 @@
   const PREF = "tranduil.sidebar.foldButton";
   // The row's 216 (tranduil-options.js) and the door with its 4 of air; the lights may give back
   // 8 of their 80 for it, down to Search's 72, the door 3 clear of the last light
-  // (Metrics.sideLightsLeast). Tranduil's menu door, which Search's row doesn't have, takes 30 more.
-  const FOLD_ROOM = 238;
+  // (Metrics.sideLightsLeast). Tranduil's menu door, which Search's row doesn't have, takes 30 more,
+  // so under 240 the row is squeezed a little further, to fit the column's default 232 (Tom's call,
+  // 19 Dec): the lights 1 clear of the door, 2 between the door and Back and before the menu door.
+  const FOLD_ROOM = 232;
+  const FOLD_SNUG = 240;
   const FOLD_EASY = 246;
   const root = document.documentElement;
   const folded = () => !!window.gZenCompactModeManager?.preference;
@@ -614,6 +617,7 @@
       const on = Services.prefs.getBoolPref(PREF, false) && width >= FOLD_ROOM;
       root.toggleAttribute("tranduil-fold-door", on);
       root.toggleAttribute("tranduil-fold-tight", on && width < FOLD_EASY);
+      root.toggleAttribute("tranduil-fold-snug", on && width < FOLD_SNUG);
     };
     const observer = { observe: mark };
     Services.prefs.addObserver(PREF, observer);

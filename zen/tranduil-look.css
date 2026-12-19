@@ -226,6 +226,17 @@
 :root[tranduil-fold-tight][zen-sidebar-expanded="true"] #zen-sidebar-top-buttons .titlebar-buttonbox-container {
   margin-inline-end: 3px !important;
 }
+/* Under 240 (Tom's call, 19 Dec), squeezed to fit the default 232: the lights 1 clear of the door, 2
+ * between the door and Back, 2 before the menu door. */
+:root[tranduil-fold-snug][zen-sidebar-expanded="true"] #zen-sidebar-top-buttons .titlebar-buttonbox-container {
+  margin-inline-end: 1px !important;
+}
+:root[tranduil-fold-snug][zen-sidebar-expanded="true"] #zen-sidebar-top-buttons #tranduil-fold-door.toolbarbutton-1 {
+  margin-inline-end: -2px !important;
+}
+:root[tranduil-fold-snug][zen-sidebar-expanded="true"] #zen-sidebar-top-buttons #reload-button.toolbarbutton-1 {
+  margin-inline-end: -2px !important;
+}
 @media not -moz-pref("zen.tabs.vertical") {
   #tranduil-fold-door {
     display: none !important;

@@ -1838,7 +1838,7 @@ def test_the_sidebar_button_folds_the_column_as_searchs():
     assert 'door.id = "tranduil-fold-door"' in column
     assert '"cmd_toggleCompactModeIgnoreHover"' in column
     assert '"Keep the Sidebar Out"' in column and '"Hide Sidebar"' in column
-    assert "FOLD_ROOM = 238" in column and "FOLD_EASY = 246" in column
+    assert "FOLD_ROOM = 232" in column and "FOLD_SNUG = 240" in column and "FOLD_EASY = 246" in column
     look = zapply.LOOK.read_text(encoding="utf-8")
     assert "#tranduil-fold-door" in look
     assert ':root:not([tranduil-fold-door]) #tranduil-fold-door' in look
