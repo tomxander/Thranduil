@@ -36,6 +36,10 @@ edit's name says which; fix it or ship without it and fix it in the next build.
    against `branding/mar/tranduil-mar.der`, and writes the feed where the browser asks for it
    (`updates/browser/WINNT_x86_64-msvc-x64/tranduil/update.xml`) and `SHA256SUMS`. It refuses a folder holding key material.
 6. **Publish:** upload the folder's contents to the site, MAR first, then `update.xml`.
+7. **Scoop:** once the portable zip (`dist\tranduil-<version>.en-US.win64.zip`) is up too,
+   `python scripts/zrelease.py scoop <version> https://<site>/tranduil/<zip name> <zip>` writes
+   `bucket/tranduil.json` with its hash; commit it. Scoop's copy has Tranduil's own updater off
+   (Firefox's `distribution/policies.json`), so `scoop update` is what updates it.
 
 **The MAR key** (`%USERPROFILE%\.tranduil-keys\mar`) must be backed up somewhere safe. Every
 installed copy only accepts updates signed with it, so without it they can't be updated. It is
