@@ -566,6 +566,31 @@ def test_a_blank_tab_keeps_its_field_as_searchs():
     assert ':root:has(#urlbar[open][zen-floating-urlbar="true"]):not(:has(.tabbrowser-tab[selected]:is([zen-empty-tab], [tranduil-blank]))) #tabbrowser-tabbox::after' in css
 
 
+def test_the_address_bar_can_always_be_in_sight_as_searchs():
+    # Search's Settings > Appearance > Window > Always show the address bar (AddressLine.swift,
+    # Toolbar.swift, SettingsIndex.swift:332-360). Off by default; on, a 28 px line at the top of the
+    # column, or a row above the page with back, forward and reload before it. A click edits in place,
+    # its suggestions under the line; Ctrl+L uses the line unless the floating field is chosen.
+    assert "tranduil-address.js" in zapply.WINDOW_SCRIPTS
+    js = (zapply.ROOT / "zen" / "tranduil-address.js").read_text(encoding="utf-8")
+    assert '"tranduil.address.shown"' in js and '"tranduil.address.place"' in js
+    assert '"Search or enter address"' in js
+    assert "window.openLocation = " in js
+    assert "floatingOnCommand" in js and "floatingOnClick" in js and "siteOnly" in js
+    assert "window.TranduilAddress = " in js
+    settings = (zapply.ROOT / "zen" / "settings" / "tranduil-settings.mjs").read_text(encoding="utf-8")
+    for words in ('"Always show the address bar"', '"Ctrl+L opens the floating address field"',
+                  '"A click on the address bar opens the floating field"', '"Show only the site in the address bar"',
+                  '"Address bar position"', '"Above the page"'):
+        assert words in settings, words
+    css = LOOK_TEXT()
+    assert "#tranduil-address-line" in css and "#tranduil-address-row" in css
+    assert "#urlbar#urlbar[tranduil-at-line][open]" in css
+    # A blank tab's field and Ctrl+T's stay floating in the middle, as Search's (App.swift:1315).
+    field = (zapply.ROOT / "zen" / "tranduil-field.js").read_text(encoding="utf-8")
+    assert "openFloating()" in field
+
+
 def test_a_blank_tile_shows_searchs_search_plus_mark():
     # SideIcons.swift:245-268: a blank tab's tile shows plus.magnifyingglass, 11 pt, ink when live.
     css = LOOK_TEXT()
