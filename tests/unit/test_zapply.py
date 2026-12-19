@@ -552,6 +552,20 @@ def test_ctrl_t_makes_a_blank_tab_at_once():
     assert "BrowserCommands.openTab" in field and '"Browser:OpenLocation"' in field
 
 
+def test_a_blank_tab_keeps_its_field_as_searchs():
+    # Browser.swift:704: the field shows while editing or while the tab is blank, so a blank tab never
+    # leaves you with nowhere to type (Tom, 19 Dec 2026). Selecting a blank tab puts the cursor in it
+    # (Browser.swift:6120). Escape on an empty blank tab takes it away, back to the tab touched last,
+    # unless it is the only tab (App.swift:2497-2502). No dim over a blank tab (App.swift:1315).
+    field = (zapply.ROOT / "zen" / "tranduil-field.js").read_text(encoding="utf-8")
+    assert "function keepField()" in field
+    assert 'gBrowser.tabContainer.addEventListener("TabSelect", soon)' in field
+    assert "function escapeBlank(event)" in field and "lastAccessed" in field
+    assert "busy" in field and "sent" in field
+    css = LOOK_TEXT()
+    assert ':root:has(#urlbar[open][zen-floating-urlbar="true"]):not(:has(.tabbrowser-tab[selected]:is([zen-empty-tab], [tranduil-blank]))) #tabbrowser-tabbox::after' in css
+
+
 def test_a_blank_tile_shows_searchs_search_plus_mark():
     # SideIcons.swift:245-268: a blank tab's tile shows plus.magnifyingglass, 11 pt, ink when live.
     css = LOOK_TEXT()
