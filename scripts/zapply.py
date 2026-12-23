@@ -1134,7 +1134,7 @@ def add_content_file(zen: Path, name: str, text: str) -> None:
 
 WINDOW_SCRIPTS = ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js", "tranduil-field.js",
                   "tranduil-options.js", "tranduil-column.js", "tranduil-keys.js",
-                  "tranduil-tabmenu.js", "tranduil-pagemenu.js", "tranduil-dusk.js",
+                  "tranduil-tabmenu.js", "tranduil-tabclicks.js", "tranduil-pagemenu.js", "tranduil-dusk.js",
                   "tranduil-veil.js", "tranduil-split.js", "tranduil-menu.js", "tranduil-spacebar.js",
                   "tranduil-wall.js", "tranduil-shield.js", "tranduil-welcome.js",
                   "tranduil-splitpick.js", "tranduil-undoclose.js",
@@ -1159,7 +1159,7 @@ WELCOME_FILES = ("tranduil-welcome.xhtml", "tranduil-welcome.css", "tranduil-wel
 SPLITPICK_FILES = ("tranduil-splitpick.sys.mjs",)
 UNREAD_FILES = ("tranduil-unread.sys.mjs",)
 SWIPE_FILES = ("tranduil-swipe.sys.mjs",)
-TABS_FILES = ("tranduil-rest.sys.mjs",)
+TABS_FILES = ("tranduil-rest.sys.mjs", "tranduil-goto.sys.mjs")
 DOWNLOADS_FILES = ("tranduil-downloads.sys.mjs",)
 SIDEPANEL_FILES = ("tranduil-sidepanel.sys.mjs",)
 SIDEMARKS_FILES = ("tranduil-sidemarks.sys.mjs",)
