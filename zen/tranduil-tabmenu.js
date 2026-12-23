@@ -14,7 +14,9 @@
  *
  * Firefox's and Zen's own items are moved into that order and given Search's words; the ones Search
  * doesn't have are hidden (by name only: anything Zen adds later stays visible). With several tabs
- * picked, Firefox's own counted words ("Close 3 Tabs") are kept. Block Ads and Trackers is the
+ * picked it is Search's menu for several (TabBar.swift:2339-2415): Move to Group · Pin or Unpin 3 Tabs ·
+ * Open 3 Tabs in Split View · Copy Addresses · Share… · Mute 3 Tabs · Put 3 Tabs to Sleep · Close 3 Tabs ·
+ * Close Other Tabs, Pin only when every one can be pinned. Block Ads and Trackers is the
  * switch Search's site card has (SiteCard.swift:715-733), here until Tranduil has a site card: off
  * for the tab's site and its subdomains, and the page reloads. Darken This Site is the card's dark
  * pages switch (SiteCard.swift:531-537, 694-718), with its key: on the page at once.
@@ -43,20 +45,39 @@
     "context_duplicateTab": "Duplicate",
     "context_unloadTab": "Put to Sleep",
     "context_zen-reset-pinned-tab": "Back to Pinned Page",
+    "context_closeTab": "Close Tab",
     "context_closeOtherTabs": "Close Other Tabs",
     "context_closeTabsToTheStart": "Close Tabs Above",
     "context_closeTabsToTheEnd": "Close Tabs Below",
     "context_shareTabURL": "Share…",
   };
+  // Search's words with several tabs picked, `n` of them.
+  const MANY = {
+    "context_pinSelectedTabs": n => `Pin ${n} Tabs`,
+    "context_unpinSelectedTabs": n => `Unpin ${n} Tabs`,
+    "context_zenSplitTabs": n => `Open ${n} Tabs in Split View`,
+    "context_unloadTab": n => `Put ${n} Tabs to Sleep`,
+    "context_closeTab": n => `Close ${n} Tabs`,
+    "context_closeOtherTabs": () => "Close Other Tabs",
+    "context_shareTabURL": () => "Share…",
+    "context_shareSelectedTabs": () => "Share…",
+  };
+  // What Search's menu for several tabs doesn't have.
+  const HIDE_MANY = ["context_reloadSelectedTabs", "context_duplicateTab", "context_duplicateTabs",
+    "context_bookmarkSelectedTabs", "context_zen-add-essential", "context_zen-remove-essential",
+    "context_zen-edit-tab-title", "context_closeTabsToTheStart",
+    "context_closeTabsToTheEnd", "context_undoCloseTab", "tranduil-tab-info", "tranduil-tab-copy-markdown",
+    "tranduil-tab-copy-clean"];
   // The order, top to bottom; "-" is a divider of ours. Missing ids are skipped.
   const ORDER = [
-    "tranduil-tab-group", "context_zenMoveToFolder", "context_pinTab", "context_unpinTab", "context_zen-add-essential",
+    "tranduil-tab-group", "context_zenMoveToFolder", "context_pinTab", "context_pinSelectedTabs",
+    "context_unpinTab", "context_unpinSelectedTabs", "context_zen-add-essential",
     "context_zen-remove-essential", "context_zen-reset-pinned-tab",
     "context_zen-edit-pinned-page", "tranduil-tab-swap", "context_zenSplitTabs", "tranduil-tab-separate",
     "tranduil-tab-close-split", "context_openTabInWindow", "-",
     "context_zen-edit-tab-title", "context_duplicateTab", "tranduil-tab-info", "tranduil-tab-shield", "tranduil-tab-awake", "tranduil-tab-dusk", "tranduil-tab-copy",
-    "tranduil-tab-copy-markdown", "tranduil-tab-copy-clean", "context_shareTabURL", "tranduil-tab-sidepanel",
-    "context_toggleMuteTab",
+    "tranduil-tab-copy-markdown", "tranduil-tab-copy-clean", "context_shareTabURL", "context_shareSelectedTabs", "tranduil-tab-sidepanel",
+    "context_toggleMuteTab", "context_toggleMuteSelectedTabs",
     "context_unloadTab", "-",
     "context_closeTab", "context_closeOtherTabs", "context_closeTabsToTheStart", "context_closeTabsToTheEnd",
     "context_undoCloseTab",
@@ -180,6 +201,25 @@
     }
   }
 
+  /** Several tabs picked: Search's words, and Pin or Unpin only when every one of them can take it. */
+  function forMany(picked) {
+    for (const [id, words] of Object.entries(MANY)) {
+      relabel(document.getElementById(id), words(picked.length), true);
+    }
+    const mute = document.getElementById("context_toggleMuteSelectedTabs");
+    // Firefox turns them all the way the clicked one isn't.
+    relabel(mute, `${tab().hasAttribute("muted") ? "Unmute" : "Mute"} ${picked.length} Tabs`, true);
+    const web = t => /^https?$/.test(t.linkedBrowser?.currentURI?.scheme ?? "");
+    const pin = document.getElementById("context_pinSelectedTabs");
+    const unpin = document.getElementById("context_unpinSelectedTabs");
+    if (pin) {
+      pin.hidden = !picked.every(t => !t.pinned && web(t));
+    }
+    if (unpin) {
+      unpin.hidden = !picked.every(t => t.pinned && !t.hasAttribute("zen-essential"));
+    }
+  }
+
   function onShowing(event) {
     const menu = event.target;
     if (menu.id != MENU) {
@@ -199,12 +239,23 @@
     for (const [id, words] of Object.entries(WORDS)) {
       relabel(document.getElementById(id), words, single);
     }
-    for (const id of HIDE) {
+    const picked = tabs();
+    if (!single) {
+      forMany(picked);
+    }
+    for (const id of single ? HIDE : [...HIDE, ...HIDE_MANY]) {
       const el = document.getElementById(id);
       if (el) {
         el.hidden = true;
       }
     }
+    for (const id of single ? HIDE_MANY.filter(i => i.startsWith("tranduil-")) : []) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.hidden = false;
+      }
+    }
+    document.getElementById("tranduil-tab-copy")?.setAttribute("label", single ? "Copy Address" : "Copy Addresses");
     // Firefox's own dividers go; ours stand where Search's are.
     for (const sep of menu.querySelectorAll(":scope > menuseparator:not([tranduil-sep])")) {
       sep.hidden = true;
@@ -275,7 +326,7 @@
     for (const id of ["context_closeOtherTabs", "context_closeTabsToTheStart", "context_closeTabsToTheEnd"]) {
       const el = document.getElementById(id);
       if (el) {
-        el.hidden = el.disabled;
+        el.hidden = el.disabled || (!single && HIDE_MANY.includes(id));
       }
     }
   }

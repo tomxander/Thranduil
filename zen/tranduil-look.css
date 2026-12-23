@@ -1138,6 +1138,26 @@
   background: var(--tr-hover) !important;
 }
 
+/* New tab position on Top (Side.swift:2598-2608, 1974-1976): the row stands above the loose tabs and
+ * under the groups, its gap below it instead of above. Across the top the plus stays after the tabs. */
+@media -moz-pref("zen.view.show-newtab-button-top") {
+  @media -moz-pref("zen.tabs.vertical") {
+    /* A group is drawn through (display: contents), so its parts carry the order. */
+    #tabbrowser-tabs .zen-workspace-normal-tabs-section > tab-group:not([split-view-group]),
+    #tabbrowser-tabs .zen-workspace-normal-tabs-section > tab-group:not([split-view-group]) > :is(.tab-group-label-container, .tab-group-container) {
+      order: -2;
+    }
+    #tabbrowser-tabs #tabs-newtab-button {
+      margin-block: 0 2px !important;
+    }
+  }
+  @media not -moz-pref("zen.tabs.vertical") {
+    #tabbrowser-tabs #tabbrowser-arrowscrollbox-periphery {
+      order: 0 !important;
+    }
+  }
+}
+
 /* The floating address field (Omnibox.swift:90-213, App.swift:1231-1239). Ctrl+L opens it over
  * the page: 50 high (a 22 px line with 14 above and below, 22 at the sides), 15.5 px regular ink
  * text, no icons at its left, radius 14, a 1 px hairline and a soft shadow. It is centred in the
@@ -4357,5 +4377,17 @@ tab-group:not([split-view-group]) > .tab-group-label-container > .tranduil-numbe
     font-size: var(--tr-title) !important;
     font-weight: 600 !important;
     color: var(--tr-muted) !important;
+  }
+}
+
+/* Dim sleeping tabs (Settings › Tabs › Advanced, tranduil.tabs.dimSleeping; Side.swift:3552, 3604,
+ * 3669): a tab whose page is let go has its icon and title at 45% until the pointer is on it or you
+ * go to it. Not a pinned square, nor a pin only waiting since launch (Tab.looksAsleep). */
+@media -moz-pref("tranduil.tabs.dimSleeping") {
+  #tabbrowser-tabs .tabbrowser-tab:not([zen-essential]) :is(.tab-icon-stack, .tab-label-container) {
+    transition: opacity var(--tr-quick);
+  }
+  #tabbrowser-tabs .tabbrowser-tab[pending]:not([zen-essential], [selected], :hover, [pinned]:not([discarded])) :is(.tab-icon-stack, .tab-label-container) {
+    opacity: 0.45 !important;
   }
 }

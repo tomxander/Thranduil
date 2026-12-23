@@ -493,7 +493,22 @@ const SECTIONS = [
     groups: [
       {
         rows: [
-          pick("New tab position", "browser.tabs.insertAfterCurrent", [["After current", true], ["Bottom", false]], { def: false }),
+          // Search's next, top and end (Prefs.swift:122). Zen's own switch puts new tabs, and the New
+          // tab row, at the top; Firefox's puts them after the one you're on.
+          pick("New tab position", "browser.tabs.insertAfterCurrent",
+            [["After current", "next"], ["Top", "top"], ["Bottom", "end"]], {
+              prefs: ["zen.view.show-newtab-button-top"],
+              get: () => {
+                if (getPref("browser.tabs.insertAfterCurrent", false)) {
+                  return "next";
+                }
+                return getPref("zen.view.show-newtab-button-top", false) ? "top" : "end";
+              },
+              set: v => {
+                setPref("browser.tabs.insertAfterCurrent", v == "next");
+                setPref("zen.view.show-newtab-button-top", v == "top");
+              },
+            }),
           // Zen's own choice is checked before Firefox's (Tabbrowser.sys.mjs:7572), so both are set.
           sw("Closing a tab goes back to the one before", "zen.tabs.select-recently-used-on-close", {
             def: true,
@@ -532,6 +547,16 @@ const SECTIONS = [
       sw("Hold a swipe to pick from history", "tranduil.swipe.history", {
         def: false,
         detail: "Keep your fingers down after a swipe back: the pages that way appear to pick from",
+      }),
+      // Search's tabs.clickRenames (SettingsIndex.swift:683; tranduil-tabclicks.js).
+      sw("Double click to rename", "tranduil.tabs.clickRenames", {
+        def: false,
+        detail: "A double-click on a tab opens its name to type over",
+      }),
+      // Search's tabs.sleep.dim (SettingsIndex.swift:627; tranduil-look.css).
+      sw("Dim sleeping tabs", "tranduil.tabs.dimSleeping", {
+        def: false,
+        detail: "A resting tab's title and icon fade until you go to it",
       }),
       // Search's tabs.shortcuts (SettingsIndex.swift:578-580; tranduil-numbers.js).
       sw("Show tab numbers while Ctrl is held", "tranduil.tabs.numbers", {
@@ -729,6 +754,11 @@ const SECTIONS = [
         rows: [
           button("Your passwords", "Open…", () => openInBrowser("about:logins"), { icon: B + "login.svg" }),
           sw("Offer to save passwords", "signon.rememberSignons", { def: true }),
+          // Search's passwords.generate (SettingsIndex.swift:1052-1058), by Firefox's own maker.
+          sw("Suggest strong passwords", "signon.generation.enabled", {
+            def: true,
+            detail: "Offers a new password when you sign up or change one",
+          }),
           // Search's Fill in sign-ins is the list under the field, which Firefox always offers; filling
           // in on its own as the page opens is Firefox's, off as Search never does it.
           sw("Fill in sign-ins as the page opens", "signon.autofillForms", {
@@ -867,6 +897,8 @@ const SECTIONS = [
       sw("Alt-click a link opens it in Split View", "zen.splitView.link-activation-method",
         { on: "alt", off: "none", def: "alt" }),
       sw("Drop a tab onto another to split them", "zen.splitView.enable-tab-drop", { def: true, detail: "Takes effect after a restart." }),
+      // Search's menu.goToSelection, on unless turned off (Prefs.swift:1865-1868; tranduil-pagemenu.js).
+      sw("Go to a selected address from the right-click menu", "tranduil.menu.goToSelection", { def: true }),
       sw("Backspace goes back", "browser.backspace_action", { on: 0, off: 2, def: 2 }),
       sw("Scroll with the middle button", "general.autoScroll", { def: true }),
       sw("Smooth scrolling", "general.smoothScroll", { def: true }),

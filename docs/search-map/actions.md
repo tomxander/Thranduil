@@ -122,6 +122,9 @@ at the top edge it comes down over the page with a shadow, and goes when the poi
 Checked headless 18 Dec 2026: switching both ways while running, 30 tabs, pins, the address field,
 fold and peek, light and dark.
 
+Alt+Shift-click puts a tab to sleep, or every picked one when it is among them (Sleep.swift:371). A
+double-click renames a tab only with Settings › Tabs › Double click to rename on.
+
 The empty strip moves the window; on Windows a double-click there maximizes it, as any title bar
 does (Search opens a new tab, a Mac habit). Tabs closed from the row with the cross or a middle-click
 leave the rest at their width until half a second passes with no other close, then they settle. The

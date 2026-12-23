@@ -2019,3 +2019,53 @@ def test_the_space_name_above_the_tabs_and_wrapping_spaces_are_switches():
     assert 'sw("Wrap spaces at the ends", "zen.workspaces.wrap-around-navigation"' in settings
     assert '"tranduil.spaces.heading"' in _read("zen", "tranduil-spacebar.js")
     assert "tranduil-heading" in _read("zen", "tranduil-look.css")
+
+
+def test_double_click_to_rename_is_a_switch_off_at_first_as_searchs():
+    """Search's tabs.clickRenames (SettingsIndex.swift:683), off unless asked for. Zen always renames
+    on a double-click, and its own switch would take Rename out of the menu too."""
+    assert "tranduil-tabclicks.js" in zapply.WINDOW_SCRIPTS
+    clicks = _read("zen", "tranduil-tabclicks.js")
+    assert '"tranduil.tabs.clickRenames"' in clicks and '"dblclick"' in clicks
+    settings = _read("zen", "settings", "tranduil-settings.mjs")
+    assert 'sw("Double click to rename", "tranduil.tabs.clickRenames"' in settings
+    assert "zen.tabs.rename-tabs" not in zapply.PREFS
+
+
+def test_alt_shift_click_puts_a_tab_to_sleep_as_searchs():
+    """Sleep.swift:371-385, TabBar.swift:2784: the tab, or every picked one when it is among them."""
+    clicks = _read("zen", "tranduil-tabclicks.js")
+    assert "explicitUnloadTabs" in clicks and "multiselected" in clicks
+    assert "altKey" in clicks and "shiftKey" in clicks
+
+
+def test_several_picked_tabs_have_searchs_counted_words():
+    """TabBar.swift:2339-2415."""
+    menu = _read("zen", "tranduil-tabmenu.js")
+    for words in ("Pin ${n} Tabs", "Unpin ${n} Tabs", "Open ${n} Tabs in Split View", "Put ${n} Tabs to Sleep",
+                  "Copy Addresses"):
+        assert words in menu
+    order = menu[menu.index("const ORDER"):menu.index("];", menu.index("const ORDER"))]
+    for item in ("context_pinSelectedTabs", "context_unpinSelectedTabs", "context_toggleMuteSelectedTabs"):
+        assert f'"{item}"' in order
+
+
+def test_the_page_menu_goes_to_a_link_or_a_selected_address_as_searchs():
+    """Tab.swift:4285-4302 and 4394-4408, GoToSelection.swift."""
+    assert "tranduil-goto.sys.mjs" in zapply.TABS_FILES
+    menu = _read("zen", "tranduil-pagemenu.js")
+    assert '"Open Link in New Tab and Go to It"' in menu
+    assert '"tranduil.menu.goToSelection"' in menu and "tranduil-goto.sys.mjs" in menu
+    settings = _read("zen", "settings", "tranduil-settings.mjs")
+    assert '"tranduil.menu.goToSelection"' in settings
+
+
+def test_strong_passwords_dimmed_sleepers_and_the_new_tabs_place_have_rows():
+    """SettingsIndex.swift:1053, 627 and 519; Prefs.swift:122 (next, top, end)."""
+    settings = _read("zen", "settings", "tranduil-settings.mjs")
+    assert 'sw("Suggest strong passwords", "signon.generation.enabled"' in settings
+    assert 'sw("Dim sleeping tabs", "tranduil.tabs.dimSleeping"' in settings
+    assert '["After current", "next"], ["Top", "top"], ["Bottom", "end"]' in settings
+    assert '"zen.view.show-newtab-button-top"' in settings
+    look = _read("zen", "tranduil-look.css")
+    assert '-moz-pref("tranduil.tabs.dimSleeping")' in look

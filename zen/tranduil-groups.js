@@ -155,7 +155,7 @@
     }
   }
 
-  // A tab moved, or a group made or let go of, may leave a tab in none above a group: the groups go
+  // A tab opened (at the top) or moved, or a group made or let go of, may leave a tab in none above a group: the groups go
   // back above them.
   function keepAbove() {
     for (const workspace of document.querySelectorAll("zen-workspace")) {
@@ -469,7 +469,7 @@
     if (SessionStore.getCustomWindowValue(window, FOLDED)) {
       restoreFolded();
     }
-    for (const type of ["TabMove", "TabGrouped", "TabUngrouped", "TabGroupCreate"]) {
+    for (const type of ["TabOpen", "TabMove", "TabGrouped", "TabUngrouped", "TabGroupCreate"]) {
       window.addEventListener(type, () => requestAnimationFrame(keepAbove));
     }
     // A group left empty waits for Zen's closing animation before it goes, and that animation never
