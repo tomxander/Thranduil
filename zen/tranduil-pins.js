@@ -55,7 +55,7 @@
   // A tab that has just opened or been pinned grows in (tranduil-look.css, tr-row-in): marked
   // for a moment, so moving it later doesn't play that again.
   function arrive(tab) {
-    if (!tab?.setAttribute) {
+    if (!tab?.setAttribute || document.documentElement.hasAttribute("tranduil-starting")) {
       return;
     }
     tab.setAttribute("tranduil-new", "");

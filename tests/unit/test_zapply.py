@@ -2069,3 +2069,30 @@ def test_strong_passwords_dimmed_sleepers_and_the_new_tabs_place_have_rows():
     assert '"zen.view.show-newtab-button-top"' in settings
     look = _read("zen", "tranduil-look.css")
     assert '-moz-pref("tranduil.tabs.dimSleeping")' in look
+
+
+def test_the_last_tab_closes_as_searchs():
+    """Browser.swift:7131-7234; Prefs.swift:972-998. Closing the last tab made a new one for ever."""
+    assert "tranduil-lasttab.js" in zapply.WINDOW_SCRIPTS and "tranduil-lasttab.sys.mjs" in zapply.TABS_FILES
+    assert zapply.PREFS["zen.workspaces.open-new-tab-if-last-unpinned-tab-is-closed"] is True
+    last = _read("zen", "tranduil-lasttab.js")
+    # Zen closes tabs of its own too (syncing windows, folders): only what the user closes counts.
+    assert "isUserTriggered" in last or "metricsContext" in last
+    settings = _read("zen", "settings", "tranduil-settings.mjs")
+    assert '"Close the window with its last page"' in settings
+    assert '"Keep the window when its last tab closes", "tranduil.tabs.keepWindow"' in settings
+
+
+def test_a_start_brings_back_the_tab_you_were_on_and_no_blank_ones():
+    """Browser.swift:4550-4590 and restoreRow. Each start added a blank tab beside the saved ones."""
+    assert zapply.PREFS["zen.workspaces.continue-where-left-off"] is True
+    edits = [e for e in zapply.SOURCE_EDITS if "tranduilSelected" in e[2]]
+    assert {e[0] for e in edits} == {"src/zen/sessionstore/ZenSessionManager.sys.mjs",
+                                     "src/zen/spaces/ZenSpaceManager.mjs"}
+
+
+def test_the_rows_stay_hidden_until_the_window_has_settled():
+    assert "tranduil-starting.js" in zapply.WINDOW_SCRIPTS
+    assert ":root[tranduil-starting]" in _read("zen", "tranduil-look.css")
+    # A blank tab that is loading a blank page keeps its wall: taking it off flashed white.
+    assert "TranduilBlank" in _read("zen", "tranduil-wall.js")

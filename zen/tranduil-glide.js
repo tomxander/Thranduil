@@ -101,7 +101,7 @@
     const top = r.top - c.top;
     const left = r.left - c.left;
     const now = performance.now();
-    if (animate && !moved && !reducedMotion() && glide.style.opacity === "1") {
+    if (animate && !moved && !reducedMotion() && !document.documentElement.hasAttribute("tranduil-starting") && glide.style.opacity === "1") {
       glidingUntil = now + GLIDE_MS;
     } else if (moved) {
       glidingUntil = 0;

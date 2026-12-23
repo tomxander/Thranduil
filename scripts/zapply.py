@@ -55,6 +55,11 @@ PREFS: dict[str, object] = {
     # is Search's "floating new tab", off by default. The blank tab is blank, not Firefox's page.
     "zen.urlbar.replace-newtab": False,
     "browser.newtabpage.enabled": False,
+    # A start brings back the tab you were on (Browser.swift:4550). Zen went to its own empty tab, which
+    # is off here, and so opened one more blank tab at every start.
+    "zen.workspaces.continue-where-left-off": True,
+    # The last page closed beside pins leaves a blank tab, not a pin you hadn't asked for (Prefs.swift:972).
+    "zen.workspaces.open-new-tab-if-last-unpinned-tab-is-closed": True,
     # Ctrl+Tab is Search's recent-tabs switcher with pictures of the pages (Shortcuts.swift:318).
     "browser.ctrlTab.sortByRecentlyUsed": True,
     # Saved passwords are offered under a sign-in box when it is clicked, never filled in as the
@@ -543,6 +548,57 @@ SOURCE_EDITS: tuple[tuple, ...] = (
                 duration: 0.25,
                 ease: (p) => p >= 1 ? 1 : (1 - (1 + 17 * p * 0.25) * Math.exp(-34 * p * 0.25)) / 0.998932,
 """, 2),
+    # A blank tab is never brought back at a start (Search's restoreRow: "an empty page is never
+    # written"), and the tab you were on is found by its own id: Zen counted places, which moved.
+    ("src/zen/sessionstore/ZenSessionManager.sys.mjs",
+     """    const sidebar = this.#sidebar;
+    if (!sidebar) {
+      return;
+    }
+    // If we should only sync""",
+     """    const sidebar = this.#sidebar;
+    if (!sidebar) {
+      return;
+    }
+    const tranduilSelected =
+      aWindowData.tabs?.[(aWindowData.selected || 0) - 1]?.zenSyncId;
+    // If we should only sync"""),
+    ("src/zen/sessionstore/ZenSessionManager.sys.mjs",
+     """    // Folders are always pinned, so we dont need to check for the pinned state here.
+    aWindowData.folders = sidebar.folders;
+""",
+     """    aWindowData.tabs = aWindowData.tabs.filter(
+      tab =>
+        tab.pinned ||
+        tab.groupId ||
+        tab.splitViewId ||
+        !this.#isBlankTabData(tab)
+    );
+    aWindowData.tranduilSelected = aWindowData.tabs.some(
+      tab => tab.zenSyncId === tranduilSelected
+    )
+      ? tranduilSelected
+      : null;
+
+    // Folders are always pinned, so we dont need to check for the pinned state here.
+    aWindowData.folders = sidebar.folders;
+"""),
+    ("src/zen/spaces/ZenSpaceManager.mjs",
+     """      this._sessionSelected = aWinData.selected;
+""",
+     """      this._sessionSelected = aWinData.selected;
+      this._tranduilSelected = aWinData.tranduilSelected;
+"""),
+    # With "Open a New Tab page" the start is on a blank tab, whatever was in front before.
+    ("src/zen/spaces/ZenSpaceManager.mjs",
+     """        this._tabToSelect = this._sessionSelected - 1;
+""",
+     """        this._tabToSelect =
+          this._tranduilSelected &&
+          Services.prefs.getIntPref("browser.startup.page") == 3
+            ? tabs.findIndex(tab => tab.id === this._tranduilSelected)
+            : -1;
+"""),
 )
 
 
@@ -1132,7 +1188,7 @@ def add_content_file(zen: Path, name: str, text: str) -> None:
         "jar.inc.mn"), crlf)
 
 
-WINDOW_SCRIPTS = ("tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js", "tranduil-field.js",
+WINDOW_SCRIPTS = ("tranduil-starting.js", "tranduil-lasttab.js", "tranduil-glide.js", "tranduil-pins.js", "tranduil-room.js", "tranduil-field.js",
                   "tranduil-options.js", "tranduil-column.js", "tranduil-keys.js",
                   "tranduil-tabmenu.js", "tranduil-tabclicks.js", "tranduil-pagemenu.js", "tranduil-dusk.js",
                   "tranduil-veil.js", "tranduil-split.js", "tranduil-menu.js", "tranduil-spacebar.js",
@@ -1159,7 +1215,7 @@ WELCOME_FILES = ("tranduil-welcome.xhtml", "tranduil-welcome.css", "tranduil-wel
 SPLITPICK_FILES = ("tranduil-splitpick.sys.mjs",)
 UNREAD_FILES = ("tranduil-unread.sys.mjs",)
 SWIPE_FILES = ("tranduil-swipe.sys.mjs",)
-TABS_FILES = ("tranduil-rest.sys.mjs", "tranduil-goto.sys.mjs")
+TABS_FILES = ("tranduil-rest.sys.mjs", "tranduil-goto.sys.mjs", "tranduil-lasttab.sys.mjs")
 DOWNLOADS_FILES = ("tranduil-downloads.sys.mjs",)
 SIDEPANEL_FILES = ("tranduil-sidepanel.sys.mjs",)
 SIDEMARKS_FILES = ("tranduil-sidemarks.sys.mjs",)

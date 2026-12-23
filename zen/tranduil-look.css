@@ -1776,6 +1776,13 @@ zen-workspace {
   animation-name: tr-tile-in;
 }
 
+/* The rows of a window that is still opening: hidden until they are all in place, then there at once
+ * (zen/tranduil-starting.js). */
+:root[tranduil-starting] :is(#tabbrowser-tabs, #zen-essentials) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 /* Reduce motion: Search's transitions become instant. */
 @media (prefers-reduced-motion: reduce) {
   :root {

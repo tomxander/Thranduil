@@ -296,7 +296,27 @@ const SECTIONS = [
     advanced: [
       sw("Confirm before quitting", "browser.warnOnQuitShortcut", { def: true }),
       sw("Always show the downloads button", "browser.download.autohideButton", { on: false, off: true, def: true }),
-      sw("Close the window with its last tab", "browser.tabs.closeWindowWithLastTab", { def: true }),
+      // Search's two ends of the same choice (Prefs.swift:978-998): turning one on turns the other off.
+      sw("Close the window with its last page", "browser.tabs.closeWindowWithLastTab", {
+        detail: "Instead of leaving a blank tab. Only when the page is the window's only tab.",
+        prefs: ["tranduil.tabs.keepWindow"],
+        set: v => {
+          setPref("browser.tabs.closeWindowWithLastTab", v);
+          if (v) {
+            setPref("tranduil.tabs.keepWindow", false);
+          }
+        },
+      }),
+      sw("Keep the window when its last tab closes", "tranduil.tabs.keepWindow", {
+        detail: "Ctrl+W on the last, blank tab leaves it",
+        prefs: ["browser.tabs.closeWindowWithLastTab"],
+        set: v => {
+          setPref("tranduil.tabs.keepWindow", v);
+          if (v) {
+            setPref("browser.tabs.closeWindowWithLastTab", false);
+          }
+        },
+      }),
       // Search's sitesInPanel (Prefs.swift:1935; SidePanel.swift:16-22).
       sw("Websites in the side panel", "tranduil.sidepanel.sites", {
         def: true,

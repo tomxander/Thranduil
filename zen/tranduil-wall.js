@@ -73,9 +73,23 @@
     root.toggleAttribute("tranduil-wall-behind", shown && Services.prefs.getBoolPref(BEHIND, false));
   }
 
+  // Where each tab that is loading is going. A blank tab loads its blank page too (every one brought
+  // back at a start does): its wall stays, or the page would flash white between the two.
+  const going = new WeakMap();
+
   function blank(browser) {
     const spec = browser.currentURI?.spec ?? "about:blank";
-    return isBlankPageURL(spec) && !browser.webProgress?.isLoadingDocument;
+    return isBlankPageURL(spec) &&
+      (!browser.webProgress?.isLoadingDocument || isBlankPageURL(going.get(browser) ?? ""));
+  }
+  window.TranduilBlank = blank;
+
+  function destination(request) {
+    try {
+      return request.QueryInterface(Ci.nsIChannel).originalURI.spec;
+    } catch (e) {
+      return "";
+    }
   }
 
   /** One wall per blank tab, laid over its (empty) page in the tab's stack. */
@@ -104,6 +118,9 @@
     },
     onStateChange(browser, webProgress, request, flags) {
       if (webProgress.isTopLevel && flags & (Ci.nsIWebProgressListener.STATE_START | Ci.nsIWebProgressListener.STATE_STOP)) {
+        if (flags & Ci.nsIWebProgressListener.STATE_START) {
+          going.set(browser, destination(request));
+        }
         mark(browser);
       }
     },
